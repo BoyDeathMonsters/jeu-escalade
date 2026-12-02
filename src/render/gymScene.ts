@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { computeNav, wallIssues, type Rect, type WallSpec, type ZoneSpec } from '../sim/building';
 import type { GameState } from '../sim/state';
 import { CameraRig } from './cameraRig';
+import { PeopleLayer } from './people';
 import { disposeTree, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
@@ -35,6 +36,8 @@ export class GymScene {
   private readonly raycaster = new THREE.Raycaster();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly center: THREE.Vector3;
+  private readonly people: PeopleLayer;
+  private elapsed = 0;
 
   constructor(private readonly container: HTMLElement, state: GameState) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -49,6 +52,7 @@ export class GymScene {
     this.addLights(b.widthM, b.depthM);
     this.addBuilding(state);
     this.scene.add(this.world, this.ghost, this.selection);
+    this.people = new PeopleLayer(this.scene);
     this.rig = new CameraRig(this.renderer.domElement, { minX: 0, maxX: b.widthM, minZ: 0, maxZ: b.depthM });
 
     new ResizeObserver(() => this.resize()).observe(container);
@@ -226,9 +230,11 @@ export class GymScene {
     this.rig.resize(w, h);
   }
 
-  render(dtMs: number): void {
+  render(dtMs: number, state: GameState): void {
     this.rig.update(dtMs);
     this.updateCutaway();
+    this.elapsed += dtMs / 1000;
+    this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed);
     this.renderer.render(this.scene, this.rig.camera);
   }
 }

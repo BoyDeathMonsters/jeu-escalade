@@ -27,6 +27,8 @@ Règle d'or : l'UI n'écrit jamais dans l'état. Elle envoie une **commande** (`
 ## Temps
 - ×1 = temps réel. Le jeu continue à ×1 même fermé : au retour, le temps écoulé est rattrapé.
 - ×3 et ×10 ne s'appliquent que pendant que tu joues. Sauvegarde automatique toutes les 30 s et en quittant.
+- Au retour, la fenêtre « Pendant ton absence » résume clients, recettes, blocs enchaînés et avis.
+- Un seul onglet joue à la fois : un 2ᵉ onglet propose « Jouer ici ».
 
 ## Contrôles
 - Espace : pause · 1 / 2 / 3 : vitesse ×1 / ×3 / ×10

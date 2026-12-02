@@ -271,8 +271,8 @@ export function dayStats(state: GameState): DayStats {
 
 // ---------------------------------------------------------------- Lieux
 
-/** Point au sol devant un bloc (sur les tapis), et le nombre de mouvements de main. */
-export function blocSpot(state: GameState, b: Bloc): { at: Point; handMoves: number } | null {
+/** Point au sol devant un bloc (sur les tapis), axes du pan et nombre de mouvements de main. */
+export function blocSpot(state: GameState, b: Bloc): { at: Point; along: Point; out: Point; handMoves: number } | null {
   const wall = state.gym.walls.find((w) => w.id === b.wallId);
   if (!wall) return null;
   const hands = state.gym.holds.filter((h) => h.blocId === b.id && h.role !== 'foot');
@@ -280,5 +280,5 @@ export function blocSpot(state: GameState, b: Bloc): { at: Point; handMoves: num
   const { vMax } = profileMetrics(wall.segments);
   const v = vMax + 1;
   const f = wallFrame(wall.rot);
-  return { at: [wall.x + f.tx * u + f.nx * v, wall.z + f.tz * u + f.nz * v], handMoves: Math.max(1, hands.length - 1) };
+  return { at: [wall.x + f.tx * u + f.nx * v, wall.z + f.tz * u + f.nz * v], along: [f.tx, f.tz], out: [f.nx, f.nz], handMoves: Math.max(1, hands.length - 1) };
 }

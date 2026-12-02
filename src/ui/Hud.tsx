@@ -4,6 +4,7 @@ import { SPEEDS } from '../sim/state';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
+import { Stars } from './StatsUi';
 
 export interface HudProps {
   game: Game;
@@ -59,6 +60,10 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
       <header class="hud">
         <div class="hud-block hud-name" title="Nom de la salle">{gym.name}</div>
         <div class="hud-block hud-money" data-testid="money">{formatMoney(gym.money)}</div>
+        <div class="hud-block hud-rep" title={`Réputation : ${gym.reputation.stars.toFixed(2)} / 5 · clients présents`}>
+          <Stars value={gym.reputation.stars} />
+          <span data-testid="clients">👥 {game.state.clients.length}</span>
+        </div>
         <div class="hud-block hud-time">
           <span data-testid="day">{dayName(time.day)} · Semaine {weekOf(time.day) + 1}</span>
           <strong data-testid="clock" class={clock.paused ? '' : 'running'}>

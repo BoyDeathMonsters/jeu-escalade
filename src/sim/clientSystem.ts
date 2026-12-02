@@ -246,8 +246,10 @@ export class ClientSystem implements System {
     const spot = blocSpot(s, bloc);
     if (!spot) return this.rest(game, c, now);
     c.goal = { kind: 'bloc', blocId: bloc.id };
-    const jitter = (nextFloat(s.rng) - 0.5) * 0.8;
-    this.walkTo(game, c, [spot.at[0] + jitter, spot.at[1] + jitter * 0.3], now);
+    // Chacun se place un peu à côté, le long du pan, pour ne pas se marcher dessus.
+    const side = (nextFloat(s.rng) - 0.5) * 2.2;
+    const back = nextFloat(s.rng) * 0.8;
+    this.walkTo(game, c, [spot.at[0] + spot.along[0] * side + spot.out[0] * back, spot.at[1] + spot.along[1] * side + spot.out[1] * back], now);
   }
 
   private rest(game: Game, c: Client, now: number): void {

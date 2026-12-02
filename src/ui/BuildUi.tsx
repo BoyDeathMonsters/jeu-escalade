@@ -20,6 +20,7 @@ import { stockTotal } from '../sim/holds';
 import { checkBloc } from '../sim/setting';
 import { dayName } from '../sim/time';
 import { Shop } from './Shop';
+import { StatsModal } from './StatsUi';
 import { WallEditor } from './WallEditor';
 import { formatMoney } from './format';
 import { useStore } from './store';
@@ -56,6 +57,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       <BuildingCard game={game} />
       {ui.editor && <WallEditor game={game} tools={tools} />}
       {ui.shopOpen && <Shop game={game} tools={tools} />}
+      {ui.statsOpen && <StatsModal game={game} tools={tools} />}
     </>
   );
 }
@@ -78,6 +80,7 @@ function Toolbar({ tools }: { tools: ToolController }) {
       {btn('demolish', '🔨 Démolir', 'Démolir (X)')}
       <hr />
       <button title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒 Prises</button>
+      <button title="Fréquentation, recettes et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊 Stats</button>
     </nav>
   );
 }

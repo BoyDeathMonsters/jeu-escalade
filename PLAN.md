@@ -173,19 +173,20 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair · ✅ prise trop proche, insert occupé, hors du pan, top inatteignable, départ trop haut, jeté dangereux, pas de pied ; tests |
 | 3.9 | Éditeur de pan en 3D (vrais angles : dévers, toit), vue à plat en option | ✅ pose, rôles, rotation et retrait directement sur le pan en 3D ; caméra orientable |
 
-### Phase 4 — Clients
+### Phase 4 — Clients 🟡 livrée le 2026-12-02, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 4.1 | Profils (débutant, habitué, fort grimpeur, famille, groupe, compétiteur) | Test : 1 000 clients générés suivent la répartition de niveaux attendue (±5 %) |
-| 4.2 | Arrivées selon l'heure et le jour | Graphique de fréquentation sur 1 semaine avec pics de 18 h à 21 h et le week-end |
-| 4.3 | Déplacements dans la salle (pathfinding) | Les bonshommes contournent les murs et ne se superposent pas (vérif visuelle) |
-| 4.4 | Choix d'un bloc (niveau, nouveauté, attente, style préféré) | Test : un débutant ne choisit jamais un 7A ; un bloc récent est plus choisi qu'un vieux |
-| 4.5 | Tentative : chance de réussite selon l'écart de niveau, la fatigue et la cotation « réelle » | Test statistique : client 6A sur bloc 6A ≈ 50 % (±10 %) |
-| 4.6 | Humeur et satisfaction (variété, affluence, propreté, réussite) | Une salle sans bloc de son niveau fait baisser l'humeur ; une bulle d'humeur s'affiche |
-| 4.7 | Animation simple du bonhomme : marcher, grimper le long du tracé, chuter, se reposer | Vérif visuelle sur un bloc complet |
-| 4.8 | Retour sur la cotation (« trop dur pour un vert ! ») | Si la cotation ressentie sort de la tranche de la couleur affichée, avis négatifs et baisse de réputation |
-| 4.9 | Simulation rapide de l'absence : on ne simule pas chaque client minute par minute, mais des résultats agrégés | Rattraper 7 jours d'absence en moins de 2 s ; les recettes et la fréquentation restent proches (±10 %) de la simulation détaillée |
-| 4.10 | Rapport « Pendant ton absence » (clients, recettes, incidents, avis) | S'affiche au retour avec des chiffres cohérents avec la compta |
+| 4.1 | Profils (débutant, habitué, fort grimpeur, famille, groupe, compétiteur) | Test : 1 000 clients générés suivent la répartition de niveaux attendue (±5 %) · ✅ 4 profils du MVP (découverte, débutant, habitué, fort) ; famille, groupe et compétiteur arrivent avec les événements (phase 8) |
+| 4.2 | Arrivées selon l'heure et le jour | Graphique de fréquentation sur 1 semaine avec pics de 18 h à 21 h et le week-end · ✅ test sur 7 jours + carte de chaleur heure × jour dans 📊 Stats |
+| 4.3 | Déplacements dans la salle (pathfinding) | Les bonshommes contournent les murs et ne se superposent pas (vérif visuelle) · ✅ A* sur la grille de 0,5 m, places réparties le long du pan, écartement à l'affichage |
+| 4.4 | Choix d'un bloc (niveau, nouveauté, attente, style préféré) | Test : un débutant ne choisit jamais un 7A ; un bloc récent est plus choisi qu'un vieux · ✅ tests (+ blocs déjà enchaînés et files d'attente) |
+| 4.5 | Tentative : chance de réussite selon l'écart de niveau, la fatigue et la cotation « réelle » | Test statistique : client 6A sur bloc 6A ≈ 50 % (±10 %) · ✅ chaque bloc a une difficulté réelle cachée (estimation ± erreur de l'ouvreur) |
+| 4.6 | Humeur et satisfaction (variété, affluence, propreté, réussite) | Une salle sans bloc de son niveau fait baisser l'humeur ; une bulle d'humeur s'affiche · ✅ test + bulles et phrases au-dessus des têtes (propreté : phase 6) |
+| 4.7 | Animation simple du bonhomme : marcher, grimper le long du tracé, chuter, se reposer | Vérif visuelle sur un bloc complet · ✅ vérifié dans le navigateur |
+| 4.8 | Retour sur la cotation (« trop dur pour un vert ! ») | Si la cotation ressentie sort de la tranche de la couleur affichée, avis négatifs et baisse de réputation · ✅ tests (salle mal cotée : 3× plus de plaintes, réputation plus basse) |
+| 4.9 | Simulation rapide de l'absence : on ne simule pas chaque client minute par minute, mais des résultats agrégés | Rattraper 7 jours d'absence en moins de 2 s ; les recettes et la fréquentation restent proches (±10 %) de la simulation détaillée · ✅ test (calcul agrégé au-delà de 30 min d'absence) |
+| 4.10 | Rapport « Pendant ton absence » (clients, recettes, incidents, avis) | S'affiche au retour avec des chiffres cohérents avec la compta · ✅ test + fenêtre « Pendant ton absence » |
+| 4.11 | Un seul onglet joue à la fois (la sauvegarde n'est jamais écrasée par un 2ᵉ onglet) | ✅ test ; écran « Le jeu est ouvert dans un autre onglet » avec « Jouer ici » |
 
 ### Phase 5 — Économie
 | # | Tâche | Critère d'acceptation |
