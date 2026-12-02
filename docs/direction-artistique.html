@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction artistique — planches v0.1</title>
+<style>
+  :root { --bg:#f6f1e7; --ink:#1f2430; --muted:#6b6f7a; --accent:#ff7a3d; --card:#fffdf8; --line:#e4dccb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  #c { position:fixed; top:0; left:0; pointer-events:none; z-index:2; }
+  main { max-width:1100px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:40px 0 4px; }
+  h2 small { color:var(--accent); font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; margin-right:8px; }
+  p.lead { color:var(--muted); margin:0 0 16px; max-width:760px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:10px; }
+  .sw { border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#fff; }
+  .sw i { display:block; height:56px; }
+  .sw div { padding:6px 8px; font-size:13px; }
+  .sw b { display:block; }
+  .sw span { color:var(--muted); font-size:12px; }
+  .group-title { font-size:13px; font-weight:600; color:var(--muted); margin:14px 0 8px; text-transform:uppercase; letter-spacing:.05em; }
+  .view { width:100%; border-radius:10px; touch-action:none; cursor:grab; }
+  .people .view { height:380px; }
+  .people-cap { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; font-size:14px; margin-top:8px; }
+  .people-cap span { color:var(--muted); display:block; font-size:12px; }
+  .holds { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:12px; }
+  .hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .hold .view { height:170px; cursor:default; }
+  .hold b { display:block; margin-top:6px; font-size:15px; }
+  .hold span { display:block; color:var(--muted); font-size:12.5px; }
+  .hold em { font-style:normal; font-size:12px; color:var(--accent); font-weight:600; }
+  .gym .view { height:560px; }
+  ul.q li { margin:4px 0; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+  <h1>Direction artistique — planches v0.1</h1>
+  <p class="lead">Tâche 0.4 du plan. Style : 3D low-poly avec facettes visibles, couleurs franches, ambiance de hangar chaleureux. Toutes les scènes ci-dessous sont en vraie 3D (Three.js), donc proches du rendu final.</p>
+
+  <h2><small>Planche 1</small>Palette</h2>
+  <div class="card">
+    <div class="group-title">Couleurs de niveaux (prises)</div>
+    <div class="swatches" id="grades"></div>
+    <div class="group-title">Salle</div>
+    <div class="swatches" id="env"></div>
+    <div class="group-title">Interface</div>
+    <div class="swatches" id="ui"></div>
+  </div>
+
+  <h2><small>Planche 2</small>Les bonhommes</h2>
+  <p class="lead">Silhouette trapue et grosse tête, lisible de loin en vue iso. Chaussons et sac à pof (magnésie) dans le dos. Une bulle d'humeur au-dessus de la tête résume ce que ressent le client.</p>
+  <div class="card people">
+    <div class="view" id="v-people"></div>
+    <div class="people-cap">
+      <div>😊 Content<span>« Plein de nouveaux blocs verts ! »</span></div>
+      <div>😐 Bof<span>« Trop de monde sur le dévers… »</span></div>
+      <div>😠 Frustré<span>« Ce bleu est un 6B, c'est sûr ! »</span></div>
+    </div>
+    <div class="hint">Glisser pour tourner · molette pour zoomer</div>
+  </div>
+
+  <h2><small>Planche 3</small>Les prises</h2>
+  <p class="lead">Chaque type a une silhouette reconnaissable, même sans légende. Elles sont montées sur un panneau de contreplaqué avec sa grille d'inserts, à taille réelle.</p>
+  <div class="holds" id="holds"></div>
+
+  <h2><small>Planche 4</small>La salle en vue de jeu</h2>
+  <p class="lead">Vue iso orthographique, comme en jeu. Un pan vertical, un dévers à 30°, des tapis, l'accueil et un banc. Une grimpeuse enchaîne le jaune, un client regarde le dévers et deux autres circulent.</p>
+  <div class="card gym">
+    <div class="view" id="v-gym"></div>
+    <div class="hint">Glisser pour tourner · clic droit pour se déplacer · molette pour zoomer</div>
+  </div>
+
+  <h2><small>À valider</small>Questions</h2>
+  <div class="card">
+    <ul class="q">
+      <li>Les bonshommes : est-ce que les proportions (grosse tête, corps trapu) te plaisent ? Plus ou moins « cartoon » ?</li>
+      <li>Les prises : est-ce que chaque type se reconnaît bien ? Lesquelles faut-il retravailler ?</li>
+      <li>Les murs : contreplaqué naturel, gris peint, ou les deux au choix du joueur ?</li>
+      <li>Les tapis : bleu nuit, ou une autre couleur ?</li>
+      <li>L'ambiance générale : la garder chaude et douce comme ici, ou la rendre plus contrastée ?</li>
+    </ul>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- Palette ----------
+const GRADES = [
+  ['Jaune',  '#f2c230', '3 à 4'],
+  ['Vert',   '#3fae5a', '4+ à 5'],
+  ['Bleu',   '#2f7fd6', '5+ à 6A'],
+  ['Rouge',  '#d6453d', '6A+ à 6B+'],
+  ['Noir',   '#2b2b30', '6C à 7A'],
+  ['Violet', '#8a4fc8', '7A+ à 7B+'],
+  ['Blanc',  '#f1f1ee', '7C et +'],
+];
+const G = Object.fromEntries(GRADES.map(([n, c]) => [n.toLowerCase(), c]));
+const ENV = {
+  ply: '#d8b98c', plyDark: '#6a6e75', concrete: '#c4beb2', mat: '#26406b',
+  wood: '#a87a4f', wall: '#e3dccd', steel: '#8d939b', tnut: '#3a332b', plant: '#4f9a5a',
+};
+function swatches(id, list) {
+  document.getElementById(id).innerHTML = list.map(([n, c, s]) =>
+    `<div class="sw"><i style="background:${c}"></i><div><b>${n}</b><span>${s}</span></div></div>`).join('');
+}
+swatches('grades', GRADES);
+swatches('env', [
+  ['Contreplaqué', ENV.ply, 'Pans de mur'], ['Gris peint', ENV.plyDark, 'Pans (variante)'],
+  ['Béton', ENV.concrete, 'Sol'], ['Tapis', ENV.mat, 'Réception'],
+  ['Bois', ENV.wood, 'Mobilier, volumes'], ['Murs du hangar', ENV.wall, 'Bâtiment'],
+]);
+swatches('ui', [
+  ['Fond', '#f6f1e7', 'Panneaux UI'], ['Encre', '#1f2430', 'Texte'],
+  ['Accent', '#ff7a3d', 'Actions, alertes'], ['Argent +', '#3fae5a', 'Gains'], ['Argent −', '#d6453d', 'Dépenses'],
+]);
+
+// ---------- Renderer (un seul canvas, plusieurs vues) ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const views = [];
+
+// ---------- Utilitaires ----------
+const mats = new Map();
+function mat(color, extra = {}) {
+  const key = color + JSON.stringify(extra);
+  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, flatShading: true, ...extra }));
+  return mats.get(key);
+}
+function rngFrom(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(x, y, z, s) { const r = v => Math.round(v * 1e4) / 1e4; const h = Math.sin(r(x) * 127.1 + r(y) * 311.7 + r(z) * 74.7 + s * 13.37) * 43758.5453; return h - Math.floor(h); }
+function jitter(geo, amt, seed) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    p.setXYZ(i, x + (hash(x, y, z, seed) - .5) * amt, y + (hash(y, z, x, seed + 1) - .5) * amt, z + (hash(z, x, y, seed + 2) - .5) * amt);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function flattenBack(geo, zScale = 1) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(0, p.getZ(i)) * zScale);
+  geo.computeVertexNormals();
+  return geo;
+}
+function mount(geo) { // dos de la prise posé sur le mur (z = 0), centrée en x/y
+  geo.computeBoundingBox();
+  const b = geo.boundingBox;
+  geo.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -b.min.z);
+  return geo;
+}
+// Profil 2D (u = sortie du mur, v) extrudé. orient 'h' : v vertical, extrusion horizontale. 'v' : v horizontal, extrusion verticale.
+function profile(pts, depth, orient, bevel = 0.005) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  s.splineThru(pts.slice(1).map(([u, v]) => new THREE.Vector2(u, v)));
+  s.lineTo(pts[0][0], pts[0][1]);
+  const geo = new THREE.ExtrudeGeometry(s, { depth, steps: 8, curveSegments: 7, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2 });
+  geo.translate(0, 0, -depth / 2);
+  // arrondit les extrémités : la prise « rentre » dans le mur vers ses bords (forme de coussin)
+  const p = geo.attributes.position, half = depth / 2 + bevel;
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.min(1, Math.abs(p.getZ(i)) / half), k = .3 + .7 * Math.sqrt(1 - t * t);
+    p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * (.75 + .25 * k));
+  }
+  if (orient === 'h') geo.rotateY(-Math.PI / 2);
+  else geo.applyMatrix4(new THREE.Matrix4().set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+function dome(r, w, h, d, seed, amt) {
+  const g = new THREE.SphereGeometry(r, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+  g.rotateX(Math.PI / 2);
+  g.scale(w, h, d);
+  return jitter(g, amt, seed);
+}
+
+// ---------- Prises ----------
+const JUG = [[0, -.065], [.035, -.058], [.064, -.025], [.078, .02], [.074, .05], [.058, .052], [.045, .025], [.028, .008], [.016, .03], [.008, .055], [0, .06]];
+function makeHold(type, color, seed = 1) {
+  const m = mat(color, color === G.blanc ? { roughness: .9 } : {});
+  let geo, extra = null;
+  switch (type) {
+    case 'bac': geo = profile(JUG, .16, 'h'); break;
+    case 'inversee': geo = profile(JUG, .15, 'h'); geo.rotateZ(Math.PI); break;
+    case 'laterale': geo = profile(JUG, .14, 'h'); geo.rotateZ(Math.PI / 2); break;
+    case 'reglette': geo = profile([[0, -.035], [.018, -.028], [.026, -.006], [.028, .011], [.023, .016], [.01, .018], [0, .022]], .12, 'h', .003); break;
+    case 'pince': geo = profile([[0, -.036], [.03, -.024], [.058, -.011], [.065, 0], [.058, .011], [.03, .024], [0, .036]], .17, 'v'); break;
+    case 'plat': {
+      geo = dome(.11, 1.2, .9, .45, seed, .01);
+      const p = geo.attributes.position; // le sommet du plat fuit vers le bas
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - p.getZ(i) * .5);
+      geo.computeVertexNormals(); break;
+    }
+    case 'bidoigt': {
+      geo = dome(.075, 1.1, .9, .6, seed, .006);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(.018, 12), mat('#141414'));
+      hole.scale.set(1.5, .65, 1); extra = hole; break;
+    }
+    case 'macro': {
+      geo = new THREE.IcosahedronGeometry(.2, 1); geo.scale(1.25, .9, 1);
+      jitter(geo, .05, seed); flattenBack(geo, .45); break;
+    }
+    case 'pied': {
+      geo = new THREE.IcosahedronGeometry(.035, 0); geo.scale(1.3, .8, 1);
+      jitter(geo, .01, seed); flattenBack(geo, .6); break;
+    }
+    case 'volume': {
+      geo = new THREE.ConeGeometry(.32, .24, 3, 1); geo.rotateX(Math.PI / 2); geo.rotateZ(Math.PI / 6);
+      const g = new THREE.Group(); const mesh = new THREE.Mesh(mount(geo), mat(ENV.wood));
+      mesh.castShadow = true; g.add(mesh); return g;
+    }
+  }
+  mount(geo);
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; g.add(mesh);
+  if (extra) { geo.computeBoundingBox(); extra.position.z = geo.boundingBox.max.z + .001; g.add(extra); }
+  return g;
+}
+
+// ---------- Pan de mur ----------
+function makePanel(W, H, color = ENV.ply, T = .12) {
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), mat(color));
+  board.position.y = H / 2; board.castShadow = board.receiveShadow = true; g.add(board);
+  const nx = Math.floor(W / .2), ny = Math.floor(H / .2);
+  const tn = new THREE.InstancedMesh(new THREE.CircleGeometry(.009, 6), mat(ENV.tnut), nx * ny);
+  const o = new THREE.Object3D(); let i = 0;
+  for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
+    o.position.set(-W / 2 + .1 + ix * .2 + (iy % 2) * .1 - .05, .1 + iy * .2, T / 2 + .0005); o.updateMatrix(); tn.setMatrixAt(i++, o.matrix);
+  }
+  g.add(tn);
+  g.userData = { W, H, T };
+  return g;
+}
+function addHold(panel, hold, x, y, rot = 0) { hold.position.set(x, y, panel.userData.T / 2); hold.rotation.z = rot; panel.add(hold); return hold; }
+function setRoute(panel, rng, { color, types, x0, spread = .6, yStart = .7, step = .55 }) {
+  const { W, H } = panel.userData; let x = x0, y = yStart, s = Math.floor(rng() * 1e6);
+  while (y < H - .35) {
+    x = THREE.MathUtils.clamp(x + (rng() - .5) * spread, -W / 2 + .3, W / 2 - .3);
+    addHold(panel, makeHold(types[Math.floor(rng() * types.length)], color, s++), x, y, (rng() - .5) * .8);
+    if (rng() < .85) addHold(panel, makeHold('pied', color, s++), x + (rng() - .5) * .5, y - .4, rng() * 6);
+    y += step * (.8 + rng() * .4);
+  }
+  addHold(panel, makeHold('bac', color, s++), x, H - .25, 0); // top
+}
+
+// ---------- Bonhomme ----------
+function bubbleTexture(fill, mood) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(64, 56, 54, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(50, 100); g.lineTo(78, 100); g.lineTo(64, 126); g.closePath(); g.fill();
+  g.fillStyle = fill; g.beginPath(); g.arc(64, 56, 46, 0, Math.PI * 2); g.fill();
+  g.fillStyle = g.strokeStyle = '#1f2430'; g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.arc(48, 46, 6, 0, Math.PI * 2); g.arc(80, 46, 6, 0, Math.PI * 2); g.fill();
+  g.beginPath();
+  if (mood === 'content') g.arc(64, 62, 20, .15 * Math.PI, .85 * Math.PI);
+  if (mood === 'bof') { g.moveTo(46, 76); g.lineTo(82, 76); }
+  if (mood === 'frustre') { g.arc(64, 90, 20, 1.2 * Math.PI, 1.8 * Math.PI); g.moveTo(38, 32); g.lineTo(56, 40); g.moveTo(90, 32); g.lineTo(72, 40); }
+  g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const MOODS = { content: '#7fd18b', bof: '#ffc562', frustre: '#ff7b6b' };
+function makePerson({ shirt, pants, skin, hair, shoes = '#c0392b', mood = null }) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const add = (parent, geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const limb = (r, l) => new THREE.CapsuleGeometry(r, l, 2, 6);
+  const legs = [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * .1, .82, 0); body.add(pivot);
+    add(pivot, limb(.08, .5), pants, 0, -.36, 0);
+    add(pivot, new THREE.BoxGeometry(.14, .09, .26), shoes, 0, -.77, .05);
+    return pivot;
+  });
+  const torso = add(body, new THREE.CapsuleGeometry(.19, .32, 3, 8), shirt, 0, 1.13, 0); torso.scale.z = .75;
+  add(body, new THREE.CylinderGeometry(.07, .06, .1, 7), '#f5f5f5', 0, .9, -.17); // sac à pof
+  const arms = [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * .25, 1.36, 0); body.add(pivot);
+    add(pivot, new THREE.SphereGeometry(.085, 7, 5), shirt, 0, -.02, 0);
+    add(pivot, limb(.058, .4), skin, 0, -.26, 0);
+    return pivot;
+  });
+  const head = new THREE.Group(); head.position.y = 1.7; body.add(head);
+  add(head, new THREE.IcosahedronGeometry(.2, 1), skin, 0, 0, 0);
+  const h = add(head, new THREE.SphereGeometry(.21, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2.1), hair, 0, .03, -.015); h.rotation.x = -.25;
+  add(head, new THREE.SphereGeometry(.025, 6, 4), '#1f2430', -.07, .01, .18);
+  add(head, new THREE.SphereGeometry(.025, 6, 4), '#1f2430', .07, .01, .18);
+  let bubble = null;
+  if (mood) {
+    bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(MOODS[mood], mood) }));
+    bubble.scale.set(.5, .5, 1); bubble.position.y = 2.25; root.add(bubble);
+  }
+  return { root, body, legs, arms, head, bubble };
+}
+const SKIN = ['#f1c7a5', '#c68a5e', '#8d5a3b', '#e9b48a'];
+
+function lights(scene, { shadow = false, intensity = 1.6 } = {}) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a990, 1.7));
+  const d = new THREE.DirectionalLight(0xfff3e0, intensity); d.position.set(3, 6, 7); scene.add(d);
+  if (shadow) {
+    d.castShadow = true; d.shadow.mapSize.set(2048, 2048);
+    Object.assign(d.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: .5, far: 40 });
+    d.position.set(6, 12, 7); d.shadow.bias = -.0005;
+  }
+}
+
+// ---------- Planche 2 : bonhommes ----------
+{
+  const el = document.getElementById('v-people');
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#efe7d8'); lights(scene);
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, .08, 24), mat(ENV.mat)); floor.position.y = -.04; scene.add(floor);
+  const ppl = [
+    makePerson({ shirt: '#3fae5a', pants: '#2d3a55', skin: SKIN[0], hair: '#6b3f1f', shoes: '#f2c230', mood: 'content' }),
+    makePerson({ shirt: '#ff7a3d', pants: '#46464f', skin: SKIN[2], hair: '#1b1b1b', shoes: '#2f7fd6', mood: 'bof' }),
+    makePerson({ shirt: '#8a4fc8', pants: '#1f2430', skin: SKIN[1], hair: '#c9a35b', shoes: '#d6453d', mood: 'frustre' }),
+  ];
+  ppl.forEach((p, i) => { p.root.position.x = (i - 1) * 1.3; scene.add(p.root); });
+  const cam = new THREE.PerspectiveCamera(32, 1, .1, 50); cam.position.set(.6, 2.2, 5.4);
+  const ctl = new OrbitControls(cam, el); ctl.target.set(0, 1.05, 0); ctl.enableDamping = true; ctl.enablePan = false;
+  views.push({ el, scene, camera: cam, update(t, a) {
+    cam.aspect = a; cam.updateProjectionMatrix(); ctl.update();
+    const [c, b, f] = ppl;
+    c.arms[1].rotation.z = 2.6 + Math.sin(t * 6) * .35;           // salue
+    c.body.position.y = Math.abs(Math.sin(t * 3)) * .04;
+    b.head.rotation.z = .2 + Math.sin(t * .8) * .05; b.body.rotation.y = Math.sin(t * .7) * .15;
+    f.arms[0].rotation.z = -.75; f.arms[1].rotation.z = .75;       // poings sur les hanches
+    f.arms[0].rotation.x = f.arms[1].rotation.x = -.3;
+    f.head.rotation.y = Math.sin(t * 7) * .3;
+    ppl.forEach((p, i) => { p.bubble.position.y = 2.25 + Math.sin(t * 2 + i) * .04; p.torsoBreath = 1; });
+  } });
+}
+
+// ---------- Planche 3 : prises ----------
+const HOLDS = [
+  ['bac', 'Bac', 'Jug', 'Toute la main rentre dedans. Très franc, pour débuter et pour les dévers.', '≈ 25–60 €', G.jaune],
+  ['reglette', 'Réglette', 'Crimp', 'Bord fin, 1 à 2 phalanges. Dur pour les doigts, typique des niveaux élevés.', '≈ 12–30 €', G.noir],
+  ['pince', 'Pince', 'Pinch', 'Se tient en serrant entre le pouce et les doigts.', '≈ 20–45 €', G.bleu],
+  ['plat', 'Plat', 'Sloper', 'Rond, sans bord : tout repose sur le frottement et la position du corps.', '≈ 30–80 €', G.rouge],
+  ['bidoigt', 'Bi-doigt', 'Pocket', 'Un trou pour 2 doigts. Exigeant pour les tendons.', '≈ 15–35 €', G.violet],
+  ['inversee', 'Inversée', 'Undercling', 'Le bord est dessous : on tire vers le haut.', '≈ 25–60 €', G.vert],
+  ['laterale', 'Latérale', 'Side-pull', 'Le bord est sur le côté : on tire en opposition.', '≈ 25–60 €', G.blanc],
+  ['macro', 'Macro', 'Macro', 'Énorme prise, souvent creuse. Change complètement le style du bloc.', '≈ 150–400 €', G.bleu],
+  ['pied', 'Prise de pied', 'Chip', 'Petites « chips » pour les pieds, discrètes et pas chères.', '≈ 3–8 €', G.rouge],
+  ['volume', 'Volume (v1)', 'Volume', 'Module en bois vissé sur le mur, sur lequel on peut fixer d\'autres prises.', '≈ 200–1 500 €', null],
+];
+{
+  const wrap = document.getElementById('holds');
+  HOLDS.forEach(([type, name, en, desc, price, color], idx) => {
+    const cell = document.createElement('div'); cell.className = 'hold';
+    cell.innerHTML = `<div class="view"></div><b>${name} <span style="display:inline;font-weight:400">· ${en}</span></b><span>${desc}</span><em>${price}</em>`;
+    wrap.appendChild(cell);
+    const el = cell.querySelector('.view');
+    const scene = new THREE.Scene(); scene.background = new THREE.Color('#efe7d8'); lights(scene);
+    const hold = makeHold(type, color ?? ENV.wood, idx + 3);
+    const box = new THREE.Box3().setFromObject(hold); const size = box.getSize(new THREE.Vector3());
+    const S = Math.max(.42, Math.max(size.x, size.y) * 1.7);
+    const panel = makePanel(S, S, ENV.ply, .025); panel.position.y = -S / 2; scene.add(panel);
+    addHold(panel, hold, 0, S / 2, 0);
+    if (type === 'volume') addHold(panel, makeHold('pied', G.vert, 9), .12, S / 2 - .03, 0).position.z = .14;
+    const cam = new THREE.PerspectiveCamera(30, 1, .01, 20); const dist = S * 2.1;
+    views.push({ el, scene, camera: cam, update(t, a) {
+      cam.aspect = a; cam.updateProjectionMatrix();
+      const ang = .35 + Math.sin(t * .6 + idx) * .55;
+      cam.position.set(Math.sin(ang) * dist * .9, dist * .5, Math.cos(ang) * dist * .9); cam.lookAt(0, 0, size.z * .5);
+    } });
+  });
+}
+
+// ---------- Planche 4 : la salle ----------
+{
+  const el = document.getElementById('v-gym');
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#e9e2d4'); lights(scene, { shadow: true, intensity: 2 });
+  const box = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  box(16, .1, 12, ENV.concrete, 0, -.05, 0);                 // sol
+  box(16, 5, .2, ENV.wall, 0, 2.5, -4.9);                     // murs du hangar
+  box(.2, 5, 12, ENV.wall, -8.1, 2.5, 0);
+  const rng = rngFrom(42);
+
+  // Pan A : vertical, 4 x 4.2 m
+  const A = makePanel(4, 4.2); A.position.set(-5, 0, -4.4); scene.add(A);
+  setRoute(A, rng, { color: G.jaune, types: ['bac', 'bac', 'laterale'], x0: -1.1, spread: .5 });
+  setRoute(A, rng, { color: G.bleu, types: ['pince', 'reglette', 'bac', 'plat'], x0: .3 });
+  setRoute(A, rng, { color: G.vert, types: ['bac', 'inversee', 'laterale'], x0: 1.3, spread: .4 });
+  addHold(A, makeHold('volume', ENV.wood, 5), .9, 2.1, 0);
+
+  // Pan B : dévers à 30°, 5 x 4.6 m de pan
+  const ang = THREE.MathUtils.degToRad(30), L = 4.6, Hb = L * Math.cos(ang), Db = L * Math.sin(ang);
+  const B = makePanel(5, L, ENV.plyDark); B.position.set(1, 0, -4.4); B.rotation.x = ang; scene.add(B);
+  setRoute(B, rng, { color: G.rouge, types: ['plat', 'bac', 'pince'], x0: -1.4 });
+  setRoute(B, rng, { color: G.noir, types: ['reglette', 'bidoigt', 'pince'], x0: .2, step: .6 });
+  setRoute(B, rng, { color: G.violet, types: ['reglette', 'plat', 'bidoigt'], x0: 1.6, step: .65 });
+  addHold(B, makeHold('macro', G.blanc, 77), -.3, 2.6, .4);
+  // joues et toit du dévers
+  const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(Db, Hb), new THREE.Vector2(0, Hb)]);
+  [-2.55, 2.55].forEach(dx => {
+    const g = new THREE.ExtrudeGeometry(tri, { depth: .1, bevelEnabled: false }); g.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(g, mat(ENV.steel)); m.position.set(1 + dx + .05, 0, -4.4 - .06); m.castShadow = true; scene.add(m);
+  });
+  box(5.2, .1, Db + .1, ENV.steel, 1, Hb + .05, -4.4 + Db / 2);
+
+  // Tapis (dalles de 2 m avec joints)
+  const mats_ = (x0, x1, z0, z1) => {
+    for (let x = x0; x < x1 - .01; x += 2) for (let z = z0; z < z1 - .01; z += 2) {
+      const w = Math.min(2, x1 - x), d = Math.min(2, z1 - z);
+      box(w - .04, .3, d - .04, ENV.mat, x + w / 2, .15, z + d / 2);
+    }
+  };
+  mats_(-7.2, -2.8, -4.3, -1.3);
+  mats_(-2.7, 3.7, -4.3, .6);
+
+  // Accueil, banc, plante
+  box(2.4, 1.05, .7, ENV.wood, 5.4, .525, 3.2); box(2.5, .06, .8, '#7a5536', 5.4, 1.08, 3.2);
+  box(.5, .35, .05, '#1f2430', 5, 1.3, 3.1);
+  box(2, .45, .45, ENV.wood, -5, .225, 1.2);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.25, .2, .45, 8), mat('#b5643c')); pot.position.set(7.2, .225, -4.2); pot.castShadow = true; scene.add(pot);
+  const leaves = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(.55, 1), .15, 3), mat(ENV.plant)); leaves.position.set(7.2, 1, -4.2); leaves.castShadow = true; scene.add(leaves);
+
+  // Personnages
+  const climber = makePerson({ shirt: '#ff7a3d', pants: '#2d3a55', skin: SKIN[3], hair: '#3b2416', shoes: '#f2c230' });
+  climber.root.rotation.y = Math.PI; climber.root.position.set(-6.1, .3, -4.4 + .06 + .3); scene.add(climber.root);
+  const watcher = makePerson({ shirt: '#2f7fd6', pants: '#46464f', skin: SKIN[1], hair: '#1b1b1b', mood: 'frustre' });
+  watcher.root.rotation.y = Math.PI; watcher.root.position.set(-.2, .3, -.6); watcher.head.rotation.x = .45; scene.add(watcher.root);
+  const sitter = makePerson({ shirt: '#3fae5a', pants: '#1f2430', skin: SKIN[0], hair: '#c9a35b', mood: 'content' });
+  sitter.legs.forEach(l => l.rotation.x = -Math.PI / 2); sitter.root.position.set(-5.3, -.33, 1.15); scene.add(sitter.root);
+  const walker = makePerson({ shirt: '#8a4fc8', pants: '#2d3a55', skin: SKIN[2], hair: '#6b3f1f', shoes: '#d6453d', mood: 'bof' }); scene.add(walker.root);
+  const staff = makePerson({ shirt: '#1f2430', pants: '#1f2430', skin: SKIN[0], hair: '#6b3f1f' });
+  staff.root.position.set(5.4, 0, 2.5); scene.add(staff.root);
+  const path = [[-3.8, 2.4], [3.6, 2.4], [3.6, 1.5], [-3.8, 1.5]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const pathLen = path.reduce((s, p, i) => s + p.distanceTo(path[(i + 1) % path.length]), 0);
+
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100); cam.position.set(12, 11, 13);
+  const ctl = new OrbitControls(cam, el); ctl.target.set(-.5, 1, -1); ctl.enableDamping = true;
+  ctl.maxPolarAngle = 1.35; ctl.minZoom = .6; ctl.maxZoom = 3;
+  views.push({ el, scene, camera: cam, update(t, a) {
+    const fh = 6.2; Object.assign(cam, { left: -fh * a, right: fh * a, top: fh, bottom: -fh }); cam.updateProjectionMatrix(); ctl.update();
+    // grimpeuse : monte, chute sur le tapis, recommence
+    const c = t % 9;
+    if (c < 6.5) {
+      const k = c / 6.5; climber.root.position.y = .3 + k * 2.5; climber.root.position.x = -6.1 + Math.sin(k * 5) * .25;
+      climber.arms[0].rotation.x = -2.7 + Math.sin(c * 3) * .4; climber.arms[1].rotation.x = -2.7 - Math.sin(c * 3) * .4;
+      climber.legs[0].rotation.x = -.6 - Math.sin(c * 3) * .4; climber.legs[1].rotation.x = -.6 + Math.sin(c * 3) * .4;
+    } else if (c < 7.1) {
+      const k = (c - 6.5) / .6; climber.root.position.y = .3 + 2.5 * (1 - k * k);
+      climber.arms.forEach(r => r.rotation.x = -2.2); climber.legs.forEach(r => r.rotation.x = -.2);
+    } else {
+      climber.root.position.y = .3; climber.arms.forEach(r => r.rotation.x = 0); climber.legs.forEach(r => r.rotation.x = 0);
+    }
+    // client qui marche
+    let d = (t * 1.1) % pathLen, i = 0;
+    while (true) { const seg = path[i].distanceTo(path[(i + 1) % path.length]); if (d <= seg) break; d -= seg; i++; }
+    const p0 = path[i], p1 = path[(i + 1) % path.length], dir = p1.clone().sub(p0).normalize();
+    walker.root.position.copy(p0).addScaledVector(dir, d); walker.root.rotation.y = Math.atan2(dir.x, dir.z);
+    const sw = Math.sin(t * 7) * .5; walker.legs[0].rotation.x = sw; walker.legs[1].rotation.x = -sw; walker.arms[0].rotation.x = -sw; walker.arms[1].rotation.x = sw;
+    [watcher, sitter, walker].forEach((p, j) => p.bubble.position.y = 2.25 + Math.sin(t * 2 + j) * .05);
+    watcher.head.rotation.y = Math.sin(t * .9) * .25;
+  } });
+}
+
+// ---------- Boucle de rendu ----------
+function frame(ms) {
+  const t = ms / 1000, W = document.documentElement.clientWidth, H = innerHeight;
+  const size = renderer.getSize(new THREE.Vector2());
+  if (size.x !== W || size.y !== H) renderer.setSize(W, H);
+  renderer.setScissorTest(false); renderer.setClearColor(0, 0); renderer.clear();
+  renderer.setScissorTest(true);
+  for (const v of views) {
+    const r = v.el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > H || r.width === 0) continue;
+    const b = H - r.bottom;
+    renderer.setViewport(r.left, b, r.width, r.height); renderer.setScissor(r.left, b, r.width, r.height);
+    v.update(t, r.width / r.height);
+    renderer.render(v.scene, v.camera);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

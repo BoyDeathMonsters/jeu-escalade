@@ -1,0 +1,282 @@
+# Jeu de gestion de salle d'escalade — Plan d'actions
+
+> Document vivant : on le modifie ensemble au fil du projet.
+> Nom de code provisoire : **« Crux Manager »** (à changer).
+> Dernière mise à jour : 2026-12-02
+
+---
+
+## 1. Analyse de l'existant
+
+### Jeux proches (décembre 2026)
+| Jeu | Genre | Ce qui est intéressant | Ce qui manque / notre angle |
+|---|---|---|---|
+| **Climbing Gym Simulator** (KindByte, Steam, pas encore sorti, playtest privé) | Gestion en vue à la 1re personne | Placer les prises librement sur n'importe quel mur, regrouper les prises en blocs avec un nom, une couleur et une cotation | Vue FPS centrée sur le geste ; peu de « tycoon » macro (compta, personnel, compétitions) |
+| **Climbing Gym Manager** (dev solo, Steam, sortie prévue décembre 2026) | Gestion « cozy » | Mode histoire qui part d'une petite salle d'entraînement + mode libre | Ton cozy, réalisme limité |
+| Jeux de grimpe physique (New Heights, Climbing Simplified…) | Simulation de grimpe ou puzzle | Le mouvement de grimpe, la lecture des prises | Pas de gestion |
+| Tycoons classiques (Two Point, Planet Coaster, The Sims) | Gestion / simulation de vie | Agents avec des besoins, une boucle économique lisible, des bonshommes expressifs | Pas d'escalade |
+
+**Conclusion :** le créneau « tycoon réaliste d'escalade » est encore presque vide. Les deux concurrents ne sont pas sortis. Notre différence :
+1. **Réalisme métier** : rotation hebdomadaire des secteurs, usure et lavage des prises, cotation contestée par les clients, normes de hauteur et de tapis, pics de fréquentation de 18 h à 21 h.
+2. **Éditeur de mur riche** : profils (dalle, vertical, dévers, toit, arête, dièdre), prises détaillées par type, volumes.
+3. **Macro-gestion** : personnel, compétitions, annexes (café, crossfit…), extensions.
+4. **Style simple et lisible** : petits bonshommes low-poly façon Sims, avec des bulles d'humeur.
+
+### Ce qui est faisable (solo ou petite équipe avec mon aide)
+- ✅ Simulation d'agents (clients) avec des besoins et des choix : classique, bien maîtrisé.
+- ✅ Éditeur de mur en vue de face 2D (comme un ouvreur devant son pan) : simple à coder et très lisible.
+- ✅ Vue de la salle en 3D low-poly avec une caméra isométrique (Three.js), avec des bonshommes simples et des animations basiques (marcher, grimper, chuter, s'asseoir).
+- ⚠️ Grimpe animée de façon réaliste (cinématique inverse prise par prise) : possible, mais coûteux. On commence avec une animation « symbolique » (le bonhomme monte le long du tracé), puis on améliore.
+- ⚠️ Cotation automatique d'un bloc à partir des prises : on fait d'abord une **heuristique** (distances, type de prise, angle du mur), qu'on raffinera plus tard.
+- ❌ À éviter : les noms de marques réelles (prises, boards LED) et toute ressemblance avec un jeu existant.
+
+---
+
+## 2. Architecture proposée
+
+### Choix technique (recommandé)
+**TypeScript + Vite + Three.js (rendu) + interface HTML/CSS (Preact) + Vitest (tests)**, empaqueté plus tard en application de bureau avec **Tauri**.
+
+Pourquoi :
+- Node est déjà installé. Je peux lancer, tester et **voir** le jeu directement dans le navigateur intégré. Chaque critère d'acceptation est donc vérifiable.
+- La simulation est du TypeScript pur, testable sans affichage.
+- L'interface de gestion (menus, compta, catalogues) est bien plus rapide à faire en HTML/CSS que dans un moteur.
+
+✅ **Choix validé le 2026-12-02.**
+
+### Découpage en couches
+```
+┌───────────────────────────────────────────────┐
+│ UI (Preact) : HUD, menus, compta, catalogues   │
+├───────────────────────────────────────────────┤
+│ Rendu (Three.js)    │ Éditeur de mur (2D face) │
+│ salle iso 3D, persos│ Canvas/SVG, placement    │
+├───────────────────────────────────────────────┤
+│ Couche jeu : commandes joueur → simulation     │
+│ (BuildWall, PlaceHold, SetPrice, Hire…)        │
+├───────────────────────────────────────────────┤
+│ SIMULATION (TS pur, déterministe, testable)    │
+│ Horloge · Économie · Clients · Ouverture ·     │
+│ Usure · Personnel · Événements · Réputation    │
+├───────────────────────────────────────────────┤
+│ Données (JSON) : prises, murs, annexes,        │
+│ profils clients, équilibrage                   │
+├───────────────────────────────────────────────┤
+│ Sauvegarde (JSON versionné) · RNG à graine     │
+└───────────────────────────────────────────────┘
+```
+
+**Principes :**
+- **La simulation ne connaît pas le rendu.** Le rendu lit l'état, l'UI envoie des commandes. → On peut tester la simulation seule.
+- **Temps discret** : 1 tick = 1 minute de jeu. La salle est ouverte, par exemple, de 10 h à 23 h. On peut accélérer (×1, ×3, ×10) ou passer la journée.
+- **Hasard reproductible** (générateur à graine) : un test donne toujours le même résultat.
+- **Contenu dans des fichiers de données** : ajouter une prise ou une annexe ne demande pas de code.
+- **Bus d'événements** (`client:arrive`, `bloc:enchaîné`, `prise:tournée`…) pour l'UI, les sons et les statistiques.
+
+### Arborescence cible
+```
+/src
+  /sim        horloge, rng, état, systèmes (economy, clients, setting, wear, staff, events)
+  /data       holds.json, walls.json, upgrades.json, archetypes.json, balance.json
+  /render     scène 3D, caméra, personnages, murs
+  /editor     éditeur de pan (vue de face)
+  /ui         composants Preact
+  /save       sérialisation et migrations
+/tests        tests Vitest (simulation + données)
+```
+
+### Modèle de données (première version)
+- **Salle** : surface au sol (grille de 1 m²), hauteur sous plafond, loyer, zones (bloc, voie, accueil, café…).
+- **Mur / pan** : largeur, hauteur, profil (angle par segment : dalle −10°, vertical 0°, dévers 15° à 45°, toit 90°), surface grimpable en m², grille d'inserts, tapis.
+- **Prise** : type, taille, positivité (prise franche ou fuyante), préhension (1 à 4 doigts, main entière, pince), couleur, matière, prix, usure, état (propre, gommée), modèle 2D ou 3D.
+- **Bloc / voie** : liste de prises (main, pied, départ, top), couleur, cotation affichée, cotation « ressentie » (le consensus des clients), date d'ouverture, ouvreur, popularité.
+- **Client** : niveau (Fontainebleau pour le bloc, cotation française pour la voie), profil, budget, type d'abonnement, motivation, fatigue, humeur, préférences de style, historique.
+- **Employé** : rôle (accueil, ouvreur, entraîneur, entretien, barista), compétence, vitesse, salaire, moral.
+
+---
+
+## 3. Références métier pour le réalisme
+
+> Ordres de grandeur pour la France, **à vérifier et calibrer** pendant l'équilibrage.
+
+| Élément | Ordre de grandeur |
+|---|---|
+| Entrée bloc adulte | 13 à 16 € |
+| Abonnement mensuel | 50 à 65 € · annuel ≈ 500 à 600 € · carnet de 10 entrées ≈ 120 € |
+| Location de chaussons | 3 à 4 € |
+| Construction du mur (structure, panneaux, inserts) | ≈ 400 à 700 € par m² grimpable |
+| Tapis de réception | ≈ 150 à 250 € par m² |
+| Prise de pied | 3 à 8 € |
+| Prise de main moyenne | 15 à 40 € |
+| Grosse prise | 60 à 150 € |
+| Macro | 150 à 400 € |
+| Volume | 200 à 1 500 € |
+| Ouvreur salarié | ≈ 2 000 à 2 500 € brut par mois |
+| Ouvreur indépendant | 250 à 400 € par jour (≈ 8 à 15 blocs par jour) |
+| Loyer d'entrepôt | 8 à 15 € par m² et par mois (selon la ville) |
+| Rotation | chaque bloc reste 4 à 8 semaines ; on change 1 secteur par semaine |
+| Hauteur de bloc | ≤ 4,5 m (norme EN 12572-2), tapis obligatoire sous toute la zone |
+| Fréquentation | pics en semaine de 18 h à 21 h et le week-end ; creux en journée et l'été |
+| Répartition des niveaux | la majorité des clients grimpe entre 4 et 6A ; peu dépassent 7A |
+
+**Types de prises à modéliser :** bac (jug), réglette (crimp), pince (pinch), plat (sloper), bi-doigt / mono (pocket), inversée (undercling), latérale (side-pull), arquée, macro, volume, prise de pied (chip), prise « dual-tex ».
+
+---
+
+## 4. Plan par phases
+
+Format de chaque sous-tâche : **Tâche → Critère d'acceptation (test ou vérification).**
+Une phase est terminée quand **tous** ses critères sont validés.
+
+### Phase 0 — Cadrage ✅ terminée le 2026-12-02
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 0.1 | Valider ce plan et le choix technique | ✅ Fait : les décisions sont notées dans la section 5 |
+| 0.2 | Écrire un mini GDD (boucle de jeu, progression sans fin, paliers de la carrière, règles du mode libre, faillite en mode difficile) | Le document fait au plus 2 pages et tu l'as validé · ✅ Validé : [docs/GDD.md](docs/GDD.md) |
+| 0.3 | Définir le périmètre du MVP | La liste « dans le MVP / hors MVP » est validée · ✅ Validé : [docs/MVP.md](docs/MVP.md) |
+| 0.4 | Esquisser la direction artistique (bonhomme, prises, palette) | 3 croquis ou moodboards validés · ✅ Validé : 4 planches 3D dans [docs/direction-artistique.html](docs/direction-artistique.html) |
+
+### Phase 1 — Fondations techniques 🟡 livrée le 2026-12-02, à valider
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 1.1 | Initialiser le projet (Vite, TS, Three.js, Preact, Vitest, ESLint) | `npm run dev` affiche une page ; `npm test` passe · ✅ dev, test, lint, typecheck et build OK |
+| 1.2 | Horloge de jeu : **×1 = temps réel**, journée de 24 h (ouverture de 10 h à 23 h), semaines, ×3 et ×10, pause | Test : à ×1, 1 h réelle = 60 min de jeu ; à ×10, 1 h réelle = 10 h de jeu ; la pause bloque le temps · ✅ `tests/clock.test.ts` (10 tests) |
+| 1.7 | **Jeu persistant** : la salle continue à ×1 quand le jeu est fermé, l'onglet caché ou le PC en veille. Les vitesses ×3 et ×10 ne servent qu'en présence du joueur | Test : jeu fermé 3 h = exactement 3 h de jeu au retour, même si on l'avait laissé en ×10 ou en pause · ✅ `tests/save.test.ts` + vérifié dans le navigateur (message « Pendant ton absence… ») |
+| 1.3 | RNG à graine | Test : la même graine donne la même suite de 1 000 tirages · ✅ `tests/rng.test.ts` (6 tests) |
+| 1.4 | État de jeu, commandes et bus d'événements | Test : une commande modifie l'état et émet l'événement attendu · ✅ `tests/commands.test.ts` (6 tests) |
+| 1.5 | Sauvegarde et chargement (JSON versionné et horodaté, sauvegarde auto toutes les 30 s et en quittant) | Test : sauvegarder puis recharger donne un état identique (deep-equal) · ✅ `tests/save.test.ts` (8 tests : reprise identique, migration v1 → v2, absence) |
+| 1.6 | Scène 3D vide avec caméra iso (zoom, pan, rotation) | Vérif visuelle : sol quadrillé, caméra fluide, 60 fps · ✅ vérifié dans le navigateur, 95 à 120 fps |
+
+### Phase 2 — Construire la salle
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés |
+| 2.2 | Placer des pans de mur sur la grille | On pose, tourne et supprime un pan ; collisions refusées |
+| 2.3 | Profils de mur (dalle, vertical, dévers, toit) et segments multiples | Un pan « vertical puis dévers à 30° » s'affiche correctement en 3D |
+| 2.4 | Coût de construction selon la surface grimpable | Test : un pan de 4 × 4 m vertical coûte 16 m² × prix/m² |
+| 2.5 | Tapis obligatoires et contrôle de sécurité | Un mur sans tapis est marqué « non conforme » et reste fermé au public |
+| 2.6 | Zones (accueil, vestiaire, circulation) | Ouverture impossible sans accueil ; zones visibles en surcouche |
+| 2.7 | Murs du bâtiment masqués côté caméra (« cutaway ») | Quelle que soit la rotation, aucun mur du bâtiment ne cache l'intérieur de la salle |
+
+### Phase 3 — Prises et ouverture *(cœur du jeu)*
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 3.1 | Catalogue de prises en JSON (≥ 30 prises, 10 types, prix réalistes) | Test : schéma JSON valide pour chaque entrée |
+| 3.2 | Rendu détaillé des prises (formes distinctes par type) | Vérif visuelle : on reconnaît un bac, une réglette, une pince et un plat sans légende |
+| 3.3 | Achat de lots (packs) et stock | Acheter débite l'argent et ajoute au stock ; impossible sans fonds |
+| 3.4 | Éditeur de pan en vue de face : placer, tourner, retirer une prise sur la grille d'inserts | On place 15 prises en moins de 2 min ; chaque prise s'accroche à un insert |
+| 3.5 | Créer un bloc : choisir la couleur (le niveau visé), marquer départ et top, indiquer les prises de main et de pied | Un bloc enregistré apparaît dans la liste et sur le mur en 3D, avec des prises de sa couleur |
+| 3.6 | Cotation : estimation automatique en Fontainebleau (heuristique), convertie en couleur ; comparaison avec la couleur choisie par l'ouvreur | Test : un bloc de bacs sur mur vertical est estimé jaune ou vert ; un bloc de réglettes en dévers à 30° est estimé noir ou violet ; l'éditeur avertit si la couleur choisie ne correspond pas à l'estimation |
+| 3.8 | Échelle de couleurs configurable (tableau de la section 5 par défaut) | Test : modifier une tranche reclasse les blocs existants ; la sauvegarde conserve l'échelle |
+| 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair |
+
+### Phase 4 — Clients
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 4.1 | Profils (débutant, habitué, fort grimpeur, famille, groupe, compétiteur) | Test : 1 000 clients générés suivent la répartition de niveaux attendue (±5 %) |
+| 4.2 | Arrivées selon l'heure et le jour | Graphique de fréquentation sur 1 semaine avec pics de 18 h à 21 h et le week-end |
+| 4.3 | Déplacements dans la salle (pathfinding) | Les bonshommes contournent les murs et ne se superposent pas (vérif visuelle) |
+| 4.4 | Choix d'un bloc (niveau, nouveauté, attente, style préféré) | Test : un débutant ne choisit jamais un 7A ; un bloc récent est plus choisi qu'un vieux |
+| 4.5 | Tentative : chance de réussite selon l'écart de niveau, la fatigue et la cotation « réelle » | Test statistique : client 6A sur bloc 6A ≈ 50 % (±10 %) |
+| 4.6 | Humeur et satisfaction (variété, affluence, propreté, réussite) | Une salle sans bloc de son niveau fait baisser l'humeur ; une bulle d'humeur s'affiche |
+| 4.7 | Animation simple du bonhomme : marcher, grimper le long du tracé, chuter, se reposer | Vérif visuelle sur un bloc complet |
+| 4.8 | Retour sur la cotation (« trop dur pour un vert ! ») | Si la cotation ressentie sort de la tranche de la couleur affichée, avis négatifs et baisse de réputation |
+| 4.9 | Simulation rapide de l'absence : on ne simule pas chaque client minute par minute, mais des résultats agrégés | Rattraper 7 jours d'absence en moins de 2 s ; les recettes et la fréquentation restent proches (±10 %) de la simulation détaillée |
+| 4.10 | Rapport « Pendant ton absence » (clients, recettes, incidents, avis) | S'affiche au retour avec des chiffres cohérents avec la compta |
+
+### Phase 5 — Économie
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 5.1 | Tarifs modifiables (entrée, carnet, abonnements, location de chaussons) | Changer un tarif modifie les revenus et l'affluence (élasticité testée) |
+| 5.2 | Abonnés : inscription, renouvellement, résiliation selon la satisfaction | Test : une satisfaction basse pendant 4 semaines fait monter les résiliations |
+| 5.3 | Charges fixes et variables (loyer, énergie, assurance, salaires, entretien) | Le bilan hebdomadaire équilibre : recettes − dépenses = variation de trésorerie |
+| 5.4 | Écran compta (graphiques semaine et mois, détail par poste) | Tous les postes sont visibles et cohérents avec les tests |
+| 5.5 | Emprunt bancaire, découvert et faillite (selon la difficulté) | Test en mode difficile : 3 semaines sous le seuil de découvert = faillite. Test en mode normal : pas de faillite, mais un découvert pénalisant (intérêts, achats bloqués). Le jeu tournant en ton absence, une alerte prévient bien avant la faillite |
+| 5.6 | Réputation et avis (étoiles), avec effet sur la fréquentation | Test : +1 étoile augmente les arrivées d'environ X % (valeur fixée à l'équilibrage) |
+
+> 🎯 **Jalon MVP** (fin de la phase 5, bloc uniquement) : je démarre avec un budget, je construis 2 pans, j'achète des prises, j'ouvre 10 blocs de couleurs différentes, les clients viennent, grimpent, paient, et je vois mon bilan. **On peut jouer 4 semaines de jeu sans bug bloquant.**
+
+### Phase 6 — Cycle hebdomadaire et personnel
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 6.1 | Ancienneté des blocs et rotation obligatoire d'un secteur par semaine | Notification en début de semaine ; un secteur trop vieux fait baisser la satisfaction |
+| 6.2 | Démontage, lavage et remontage (le secteur est fermé pendant l'ouverture) | Le secteur est indisponible pendant la durée calculée ; les prises reviennent au stock « à laver » |
+| 6.3 | Usure : prises gommées, tournées, cassées | Test : une prise très utilisée perd en adhérence ; une prise cassée génère un incident |
+| 6.4 | Recrutement (CV : compétence, style, vitesse, salaire) | Embaucher ajoute l'employé et son salaire aux charges |
+| 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation |
+| 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission |
+
+### Phase 7 — Améliorations et extensions
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON |
+| 7.2 | Café / bar | Revenus des consommations ; les clients y restent plus longtemps ; humeur en hausse |
+| 7.3 | Espace crossfit / musculation | Attire un nouveau profil de client ; abonnement « combo » possible |
+| 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques |
+| 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable |
+| 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
+
+### Phase 8 — Événements et animation
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 8.1 | Compétition locale (inscriptions, blocs dédiés, classement, prix) | Une compétition du début à la fin, avec un bilan financier et de réputation |
+| 8.2 | Cours et stages (entraîneur, créneaux) | Le créneau réserve un secteur et rapporte des revenus |
+| 8.3 | Anniversaires, groupes scolaires, entreprises | Réservations aux heures creuses avec effet sur le remplissage |
+| 8.4 | Événements aléatoires (panne, contrôle sécurité, influenceur, canicule…) | Au moins 10 événements, chacun avec un choix et une conséquence |
+
+### Phase 9 — Progression et équilibrage
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 9.1 | Mode carrière (objectifs par paliers, puis jeu sans fin) + mode libre (budget et réglages au choix) | 5 paliers jouables avec objectifs clairs ; après le dernier palier, on continue à agrandir sans limite |
+| 9.2 | Déblocages (catalogues de prises, annexes, murs de voie) | L'arbre de déblocage est visible ; chaque palier débloque quelque chose |
+| 9.3 | Simulation automatique de 52 semaines (bot joueur) pour l'équilibrage | Script `npm run balance` : un joueur « moyen » est rentable vers la semaine 20 à 30 |
+| 9.4 | Niveaux de difficulté (budget, loyer, exigence des clients ; faillite possible uniquement en difficile) | 3 niveaux (détente, normal, difficile) avec des différences mesurées par le script 9.3 |
+
+### Phase 10 — Finition
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 10.1 | Tutoriel guidé | Un nouveau joueur ouvre son premier bloc sans aide extérieure (test avec 2 personnes) |
+| 10.2 | Sons et musique | Sons pour l'achat, la chute, l'enchaînement et l'ambiance de salle |
+| 10.3 | Optimisation (200 clients simultanés) | ≥ 50 fps avec 200 agents (mesure en jeu) |
+| 10.4 | Paramètres, langues (FR/EN), accessibilité | Toutes les chaînes passent par l'i18n ; daltonisme pris en compte pour les couleurs de blocs |
+| 10.5 | Application de bureau (Tauri) | Un `.exe` installable qui fonctionne hors ligne |
+
+---
+
+## 5. Décisions
+- [x] **Technique** : TypeScript + Three.js
+- [x] **Vue** : 3D low-poly, caméra iso
+- [x] **MVP** : bloc uniquement. La voie viendra en extension, bien plus tard (phase 7.6)
+- [x] **Mode** : les deux, carrière (objectifs par paliers) et mode libre
+- [x] **Cotation affichée** : par couleur, comme en salle (voir le tableau ci-dessous)
+- [x] **Durée** : pas de fin de partie, on agrandit et on améliore à l'infini ou presque. **Faillite possible seulement dans les modes difficiles**
+- [ ] **Nom du jeu** : plus tard
+
+### Échelle de couleurs par défaut (modifiable par le joueur)
+En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le joueur voient la **couleur** de la tranche. Les prises d'un bloc ont toutes la couleur de son niveau.
+
+| Couleur | Tranche Fontainebleau | Public visé |
+|---|---|---|
+| 🟡 Jaune | 3 à 4 | Découverte, enfants |
+| 🟢 Vert | 4+ à 5 | Débutants |
+| 🔵 Bleu | 5+ à 6A | Débutants confirmés |
+| 🔴 Rouge | 6A+ à 6B+ | Habitués |
+| ⚫ Noir | 6C à 7A | Bons grimpeurs |
+| 🟣 Violet | 7A+ à 7B+ | Forts grimpeurs |
+| ⚪ Blanc | 7C et plus | Élite |
+
+> Réalisme : dans les vraies salles, la tranche d'une couleur se chevauche avec ses voisines et deux blocs « bleus » n'ont pas la même difficulté. Les clients le remarquent et le commentent (voir 4.8).
+
+## 6. Journal des décisions
+| Date | Décision | Raison |
+|---|---|---|
+| 2026-12-02 | Création du plan | — |
+| 2026-12-02 | TypeScript + Three.js, 3D low-poly iso | Tout le jeu est testable et visible dans le navigateur |
+| 2026-12-02 | MVP bloc uniquement, voie en extension tardive | Garder un périmètre réduit |
+| 2026-12-02 | Mode carrière + mode libre | Choix du joueur |
+| 2026-12-02 | Cotation par couleurs, Fontainebleau en interne | Comme dans les salles réelles |
+| 2026-12-02 | Jeu sans fin ; faillite uniquement en mode difficile | Le jeu reste détente, avec du défi pour qui le veut |
+| 2026-12-02 | ×1 = temps réel (journée de 24 h) ; le jeu continue à ×1 quand on le ferme ; ×3 et ×10 seulement en présence du joueur | Jeu persistant, la salle vit au rythme réel |
+| 2026-12-02 | Une nouvelle partie démarre au jour et à l'heure réels | À ×1, l'heure du jeu suit l'heure réelle |
+| 2026-12-02 | Commit et push sur un dépôt GitHub privé à chaque étape | Demande du joueur |
+| 2026-12-02 | GDD, périmètre MVP et direction artistique v0.1 validés : phase 0 terminée | Validation du joueur |
