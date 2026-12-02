@@ -1,0 +1,253 @@
+import {
+  ALLOWED_ANGLES,
+  ANGLE_LABELS,
+  CONSTRUCTION,
+  computeNav,
+  describeProfile,
+  gymStatus,
+  profileMetrics,
+  refundOf,
+  wallCosts,
+  wallIssues,
+  wallSurfaceM2,
+  ZONE_DEFS,
+  ZONE_TYPES,
+  type ZoneType,
+} from '../sim/building';
+import type { Game } from '../sim/game';
+import { dayName } from '../sim/time';
+import { formatMoney } from './format';
+import { useStore } from './store';
+import { WALL_PRESETS, type ToolController, type ToolKind } from './tools';
+
+const fmtM = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
+const ZONE_ICONS: Record<ZoneType, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️' };
+
+export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) {
+  const ui = useStore(tools.ui);
+  return (
+    <>
+      <Toolbar tools={tools} />
+      <aside class="side-panel">
+        {ui.tool === 'wall' && <WallPanel game={game} tools={tools} />}
+        {ui.tool === 'zone' && <ZonePanel tools={tools} />}
+        {ui.tool === 'demolish' && (
+          <section class="panel">
+            <h3>🔨 Démolir</h3>
+            <p class="muted">Clique sur un pan ou une zone. {Math.round(CONSTRUCTION.demolitionRefund * 100)} % du prix est remboursé.</p>
+          </section>
+        )}
+        {ui.tool === 'select' && ui.selection && <SelectionPanel game={game} tools={tools} />}
+        {ui.hover && ui.tool !== 'select' && (
+          <section class="panel hover">
+            <div>{ui.hover.label}</div>
+            {ui.hover.errors.map((e) => (
+              <div class="error" key={e}>⚠ {e}</div>
+            ))}
+          </section>
+        )}
+        {ui.message && <section class="panel error-box">⚠ {ui.message}</section>}
+      </aside>
+      <BuildingCard game={game} />
+    </>
+  );
+}
+
+function Toolbar({ tools }: { tools: ToolController }) {
+  const ui = useStore(tools.ui);
+  const btn = (tool: ToolKind, label: string, title: string, zone?: ZoneType) => {
+    const active = ui.tool === tool && (!zone || ui.zoneType === zone);
+    return (
+      <button class={active ? 'active' : ''} title={title} onClick={() => tools.setTool(tool, zone)}>
+        {label}
+      </button>
+    );
+  };
+  return (
+    <nav class="toolbar" aria-label="Outils">
+      {btn('select', '🖱️ Sélection', 'Sélectionner un pan ou une zone (V)')}
+      {btn('wall', '🧗 Pan', 'Construire un pan de bloc (M)')}
+      {ZONE_TYPES.map((z) => btn('zone', `${ZONE_ICONS[z]} ${ZONE_DEFS[z].label}`, `Aménager : ${ZONE_DEFS[z].label}`, z))}
+      {btn('demolish', '🔨 Démolir', 'Démolir (X)')}
+    </nav>
+  );
+}
+
+function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
+  const { wall } = useStore(tools.ui);
+  const metrics = profileMetrics(wall.segments);
+  const cost = wallCosts(wall);
+  const total = cost.wall + (wall.mats ? cost.mats : 0);
+  const tooHigh = metrics.height > CONSTRUCTION.maxBoulderHeightM + 1e-6;
+  const setSeg = (i: number, patch: Partial<{ length: number; angle: number }>) =>
+    tools.updateWall({ presetId: 'custom', segments: wall.segments.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+
+  return (
+    <section class="panel">
+      <h3>🧗 Nouveau pan</h3>
+      <div class="presets">
+        {WALL_PRESETS.map((p) => (
+          <button key={p.id} class={wall.presetId === p.id ? 'active' : ''} onClick={() => tools.applyPreset(p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <label class="row">
+        Largeur
+        <span class="stepper">
+          <button onClick={() => tools.updateWall({ width: Math.max(CONSTRUCTION.minWallWidthM, wall.width - 0.5) })}>−</button>
+          <b>{fmtM(wall.width)}</b>
+          <button onClick={() => tools.updateWall({ width: Math.min(CONSTRUCTION.maxWallWidthM, wall.width + 0.5) })}>+</button>
+        </span>
+      </label>
+
+      <div class="segments">
+        <div class="muted small">Profil, de bas en haut</div>
+        {wall.segments.map((s, i) => (
+          <div class="segment" key={i}>
+            <select value={s.angle} onChange={(e) => setSeg(i, { angle: Number((e.target as HTMLSelectElement).value) })}>
+              {ALLOWED_ANGLES.filter((a) => i > 0 || a !== 90).map((a) => (
+                <option value={a} key={a}>{ANGLE_LABELS[a]}</option>
+              ))}
+            </select>
+            <span class="stepper">
+              <button onClick={() => setSeg(i, { length: Math.max(CONSTRUCTION.minSegmentM, Math.round((s.length - 0.1) * 10) / 10) })}>−</button>
+              <b>{fmtM(s.length)}</b>
+              <button onClick={() => setSeg(i, { length: Math.min(CONSTRUCTION.maxSegmentM, Math.round((s.length + 0.1) * 10) / 10) })}>+</button>
+            </span>
+            {wall.segments.length > 1 && (
+              <button class="icon" title="Retirer ce segment" onClick={() => tools.updateWall({ presetId: 'custom', segments: wall.segments.filter((_, j) => j !== i) })}>
+                ✕
+              </button>
+            )}
+          </div>
+        ))}
+        {wall.segments.length < CONSTRUCTION.maxSegments && (
+          <button class="link" onClick={() => tools.updateWall({ presetId: 'custom', segments: [...wall.segments, { length: 1, angle: 30 }] })}>
+            + Ajouter un segment
+          </button>
+        )}
+      </div>
+
+      <label class="row check">
+        <input type="checkbox" checked={wall.mats} onChange={(e) => tools.updateWall({ mats: (e.target as HTMLInputElement).checked })} />
+        Poser les tapis ({formatMoney(cost.mats)})
+      </label>
+      <button class="wide" onClick={() => tools.rotate()}>↻ Tourner (R)</button>
+
+      <dl class="stats">
+        <dt>Hauteur</dt>
+        <dd class={tooHigh ? 'bad' : ''}>{fmtM(metrics.height)} {tooHigh && `(max ${fmtM(CONSTRUCTION.maxBoulderHeightM)})`}</dd>
+        <dt>Dévers</dt>
+        <dd>{fmtM(metrics.vMax)}</dd>
+        <dt>Surface grimpable</dt>
+        <dd>{(Math.round(wallSurfaceM2(wall) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
+        <dt>Pan</dt>
+        <dd>{formatMoney(cost.wall)}</dd>
+        <dt>Tapis</dt>
+        <dd>{wall.mats ? formatMoney(cost.mats) : '—'}</dd>
+        <dt>Total</dt>
+        <dd class={total > game.state.gym.money ? 'bad' : 'total'}>{formatMoney(total)}</dd>
+      </dl>
+      <p class="muted small">Clic gauche : poser · R : tourner · Échap : annuler</p>
+    </section>
+  );
+}
+
+function ZonePanel({ tools }: { tools: ToolController }) {
+  const { zoneType } = useStore(tools.ui);
+  const def = ZONE_DEFS[zoneType];
+  const hint: Record<ZoneType, string> = {
+    accueil: "Obligatoire pour ouvrir : caisse, badges, location de chaussons.",
+    vestiaire: 'Casiers et bancs. Les clients les apprécient (effet sur la satisfaction en phase 4).',
+    repos: 'Bancs pour souffler entre deux essais.',
+  };
+  return (
+    <section class="panel">
+      <h3>{ZONE_ICONS[zoneType]} {def.label}</h3>
+      <p class="muted">{hint[zoneType]}</p>
+      <dl class="stats">
+        <dt>Prix</dt>
+        <dd>{formatMoney(def.costPerM2Cents)} / m²</dd>
+        <dt>Surface min.</dt>
+        <dd>{def.minAreaM2} m²</dd>
+      </dl>
+      <p class="muted small">Clique-glisse sur le sol pour tracer la zone.</p>
+    </section>
+  );
+}
+
+function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) {
+  const { selection } = useStore(tools.ui);
+  if (!selection) return null;
+  const state = game.state;
+  const refund = tools.refundFor(selection) ?? 0;
+
+  if (selection.kind === 'wall') {
+    const w = state.gym.walls.find((x) => x.id === selection.id);
+    if (!w) return null;
+    const m = profileMetrics(w.segments);
+    const issues = wallIssues(state, w, computeNav(state));
+    return (
+      <section class="panel">
+        <h3>🧗 {w.name}</h3>
+        <p class="muted small">{describeProfile(w.segments)}</p>
+        <dl class="stats">
+          <dt>Largeur</dt>
+          <dd>{fmtM(w.width)}</dd>
+          <dt>Hauteur</dt>
+          <dd>{fmtM(m.height)}</dd>
+          <dt>Dévers</dt>
+          <dd>{fmtM(m.vMax)}</dd>
+          <dt>Surface</dt>
+          <dd>{(Math.round(wallSurfaceM2(w) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
+          <dt>Construit</dt>
+          <dd>{dayName(w.builtDay)} (jour {w.builtDay + 1})</dd>
+        </dl>
+        {issues.length === 0 ? (
+          <div class="ok">✅ Conforme, ouvert au public</div>
+        ) : (
+          <div class="error">
+            ⚠ Non conforme, fermé au public :
+            <ul>{issues.map((i) => <li key={i}>{i}</li>)}</ul>
+          </div>
+        )}
+        {!w.mats && (
+          <button class="wide primary" onClick={() => tools.run({ type: 'installMats', id: w.id })}>
+            Poser les tapis ({formatMoney(wallCosts(w).mats)})
+          </button>
+        )}
+        <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
+      </section>
+    );
+  }
+
+  const z = state.gym.zones.find((x) => x.id === selection.id);
+  if (!z) return null;
+  return (
+    <section class="panel">
+      <h3>{ZONE_ICONS[z.type]} {ZONE_DEFS[z.type].label}</h3>
+      <dl class="stats">
+        <dt>Taille</dt>
+        <dd>{z.w} × {z.d} m</dd>
+        <dt>Surface</dt>
+        <dd>{z.w * z.d} m²</dd>
+      </dl>
+      <button class="wide danger" onClick={() => tools.demolish(selection)}>Démonter (+{formatMoney(refundOf(z.costCents))})</button>
+    </section>
+  );
+}
+
+function BuildingCard({ game }: { game: Game }) {
+  const b = game.state.building;
+  const status = gymStatus(game.state);
+  return (
+    <section class="building-card">
+      <b>{game.state.gym.name}</b> · {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois
+      <div class={status.canOpen ? 'ok' : 'error'}>
+        {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}
+      </div>
+    </section>
+  );
+}

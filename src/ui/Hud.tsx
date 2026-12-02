@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { SPEEDS } from '../sim/state';
+import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
 
@@ -10,18 +11,13 @@ export interface HudProps {
   onNewGame: () => void;
   /** Message d'accueil (temps écoulé pendant l'absence…). */
   welcome: string | null;
-  /** Appelé par la boucle principale à chaque image où l'UI doit se rafraîchir. */
-  subscribeFrame: (fn: () => void) => () => void;
   getFps: () => number;
 }
 
 const SPEED_HINT: Record<number, string> = { 1: 'temps réel', 3: '3 fois plus vite', 10: '10 fois plus vite' };
 
-export function Hud({ game, onSave, onNewGame, welcome, subscribeFrame, getFps }: HudProps) {
-  const [, setFrame] = useState(0);
+export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   const [toast, setToast] = useState<{ text: string; ms: number } | null>(welcome ? { text: welcome, ms: 6000 } : null);
-
-  useEffect(() => subscribeFrame(() => setFrame((n) => n + 1)), [subscribeFrame]);
 
   useEffect(() => {
     if (!toast) return;
@@ -31,7 +27,7 @@ export function Hud({ game, onSave, onNewGame, welcome, subscribeFrame, getFps }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.code === 'Space') {
         e.preventDefault();
         game.dispatch({ type: 'togglePause' });
@@ -44,7 +40,10 @@ export function Hud({ game, onSave, onNewGame, welcome, subscribeFrame, getFps }
   }, [game]);
 
   const { time, clock, gym } = game.state;
-  const open = isOpen(time.minute);
+  const hours = isOpen(time.minute);
+  const status = gymStatus(game.state);
+  const open = hours && status.canOpen;
+  const statusTitle = !hours ? 'La salle ouvre de 10:00 à 23:00' : status.canOpen ? 'Les clients peuvent venir' : status.reasons.join(' · ');
   const [hh, mm] = formatClock(time.minute).split(':');
 
   const save = () => {
@@ -65,8 +64,10 @@ export function Hud({ game, onSave, onNewGame, welcome, subscribeFrame, getFps }
           <strong data-testid="clock" class={clock.paused ? '' : 'running'}>
             {hh}<span class="colon">:</span>{mm}
           </strong>
-          <em class={open ? 'open' : 'closed'} data-testid="status">{open ? 'Ouvert' : 'Fermé'}</em>
-          {!open && (
+          <em class={open ? 'open' : hours ? 'blocked' : 'closed'} data-testid="status" title={statusTitle}>
+            {open ? 'Ouvert' : hours ? 'Fermé ⚠' : 'Fermé'}
+          </em>
+          {!hours && (
             <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title="Saute la nuit jusqu'à 10:00">
               Passer à l'ouverture ⏭
             </button>

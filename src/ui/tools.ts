@@ -1,0 +1,271 @@
+import presets from '../data/wallPresets.json';
+import type { GymScene, Pick } from '../render/gymScene';
+import {
+  refundOf,
+  validateWallSpec,
+  validateZone,
+  wallCosts,
+  wallFootprint,
+  wallMatsRect,
+  zoneCost,
+  zoneRect,
+  ZONE_DEFS,
+  type Rot,
+  type Segment,
+  type WallSpec,
+  type ZoneSpec,
+  type ZoneType,
+} from '../sim/building';
+import type { Game } from '../sim/game';
+import { formatMoney } from './format';
+import { Store } from './store';
+
+export type ToolKind = 'select' | 'wall' | 'zone' | 'demolish';
+
+export interface WallDraft {
+  presetId: string;
+  width: number;
+  segments: Segment[];
+  rot: Rot;
+  mats: boolean;
+}
+
+export interface Hover {
+  errors: string[];
+  costCents: number;
+  label: string;
+}
+
+export interface UiState {
+  tool: ToolKind;
+  wall: WallDraft;
+  zoneType: ZoneType;
+  hover: Hover | null;
+  selection: Pick | null;
+  message: string | null;
+}
+
+export const WALL_PRESETS = presets as { id: string; label: string; segments: Segment[] }[];
+
+const snap = (v: number, step = 0.5) => Math.round(v / step) * step;
+const cell = (v: number, step = 0.5) => Math.floor(v / step) * step;
+
+/**
+ * Relie le pointeur et le clavier aux commandes de construction.
+ * Clic gauche = outil ; la caméra reste sur clic droit / molette.
+ */
+export class ToolController {
+  readonly ui = new Store<UiState>({
+    tool: 'select',
+    wall: { presetId: 'vertical', width: 4, segments: structuredClone(WALL_PRESETS[0]!.segments), rot: 0, mats: true },
+    zoneType: 'accueil',
+    hover: null,
+    selection: null,
+    message: null,
+  });
+  private pointer: { x: number; y: number } | null = null;
+  private dragStart: { x: number; z: number } | null = null;
+
+  constructor(private readonly game: Game, private readonly scene: GymScene) {
+    const c = scene.canvas;
+    c.addEventListener('pointermove', (e) => {
+      this.pointer = { x: e.clientX, y: e.clientY };
+      this.refresh();
+    });
+    c.addEventListener('pointerleave', () => {
+      this.pointer = null;
+      this.refresh();
+    });
+    c.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      this.pointer = { x: e.clientX, y: e.clientY };
+      this.onPrimaryDown(e);
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (e.button !== 0 || !this.dragStart) return;
+      this.pointer = { x: e.clientX, y: e.clientY };
+      this.onPrimaryUp();
+    });
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    this.ui.subscribe(() => this.refreshSelection());
+    const resync = () => {
+      this.scene.syncWorld(this.game.state);
+      this.dropStaleSelection();
+      this.refreshSelection();
+      this.refresh();
+    };
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'game:loaded'] as const)
+      game.bus.on(ev, resync);
+  }
+
+  // ------------------------------------------------------------ API pour l'UI
+
+  setTool(tool: ToolKind, zoneType?: ZoneType): void {
+    this.dragStart = null;
+    this.ui.set({ tool, ...(zoneType ? { zoneType } : {}), hover: null, message: null, ...(tool !== 'select' ? { selection: null } : {}) });
+    this.refresh();
+  }
+
+  updateWall(patch: Partial<WallDraft>): void {
+    this.ui.set((s) => ({ wall: { ...s.wall, ...patch } }));
+    this.refresh();
+  }
+
+  applyPreset(id: string): void {
+    const p = WALL_PRESETS.find((x) => x.id === id);
+    if (p) this.updateWall({ presetId: id, segments: structuredClone(p.segments) });
+  }
+
+  rotate(): void {
+    this.updateWall({ rot: (((this.ui.get().wall.rot + 1) % 4) as Rot) });
+  }
+
+  select(pick: Pick | null): void {
+    this.ui.set({ selection: pick, message: null });
+  }
+
+  /** Exécute une commande et affiche son éventuel refus. */
+  run(cmd: Parameters<Game['dispatch']>[0]): boolean {
+    const res = this.game.dispatch(cmd);
+    this.ui.set({ message: res.ok ? null : res.reason });
+    return res.ok;
+  }
+
+  // ------------------------------------------------------------ Pointeur
+
+  private wallSpecAt(p: { x: number; z: number }): WallSpec {
+    const w = this.ui.get().wall;
+    return { x: snap(p.x), z: snap(p.z), rot: w.rot, width: w.width, segments: w.segments, mats: w.mats };
+  }
+
+  private zoneSpecBetween(a: { x: number; z: number }, b: { x: number; z: number }): ZoneSpec {
+    const x0 = Math.min(cell(a.x), cell(b.x));
+    const z0 = Math.min(cell(a.z), cell(b.z));
+    const x1 = Math.max(cell(a.x), cell(b.x)) + 0.5;
+    const z1 = Math.max(cell(a.z), cell(b.z)) + 0.5;
+    return { type: this.ui.get().zoneType, x: x0, z: z0, w: x1 - x0, d: z1 - z0 };
+  }
+
+  private floorAtPointer(): { x: number; z: number } | null {
+    return this.pointer ? this.scene.pickFloor(this.pointer.x, this.pointer.y) : null;
+  }
+
+  /** Recalcule le fantôme et l'aperçu (coût, erreurs) sous le pointeur. */
+  refresh(): void {
+    const { tool } = this.ui.get();
+    const state = this.game.state;
+    const p = this.floorAtPointer();
+    let hover: Hover | null = null;
+
+    if (tool === 'wall' && p) {
+      const spec = this.wallSpecAt(p);
+      const errors = validateWallSpec(state, spec);
+      const c = wallCosts(spec);
+      const cost = c.wall + (spec.mats ? c.mats : 0);
+      if (!errors.length && cost > state.gym.money) errors.push(`Pas assez d'argent (${formatMoney(cost)})`);
+      this.scene.setGhostWall(spec, errors.length === 0);
+      hover = { errors, costCents: cost, label: `Coût : ${formatMoney(cost)}` };
+    } else if (tool === 'zone' && p) {
+      const spec = this.zoneSpecBetween(this.dragStart ?? p, p);
+      const errors = this.dragStart ? validateZone(state, spec) : [];
+      const cost = zoneCost(spec);
+      if (this.dragStart && !errors.length && cost > state.gym.money) errors.push(`Pas assez d'argent (${formatMoney(cost)})`);
+      this.scene.setGhostZone(spec, errors.length === 0);
+      hover = {
+        errors,
+        costCents: cost,
+        label: this.dragStart
+          ? `${spec.w} × ${spec.d} m = ${spec.w * spec.d} m² · ${formatMoney(cost)}`
+          : `Clique-glisse pour tracer (${ZONE_DEFS[spec.type].minAreaM2} m² min.)`,
+      };
+    } else {
+      this.scene.clearGhost();
+      if (tool === 'demolish' && this.pointer) {
+        const pick = this.scene.pickObject(this.pointer.x, this.pointer.y);
+        const refund = pick ? this.refundFor(pick) : null;
+        hover = refund === null ? null : { errors: [], costCents: -refund, label: `Démolir : +${formatMoney(refund)} remboursés` };
+        this.scene.setSelection(pick ? this.rectsFor(pick) : null);
+      }
+    }
+    this.ui.set({ hover });
+  }
+
+  private onPrimaryDown(e: PointerEvent): void {
+    const { tool, wall } = this.ui.get();
+    const p = this.floorAtPointer();
+    if (tool === 'wall' && p) {
+      this.run({ type: 'buildWall', spec: { ...this.wallSpecAt(p), segments: structuredClone(wall.segments) } });
+    } else if (tool === 'zone' && p) {
+      this.dragStart = p;
+      this.scene.canvas.setPointerCapture(e.pointerId);
+      this.refresh();
+    } else if (tool === 'select') {
+      this.select(this.pointer ? this.scene.pickObject(this.pointer.x, this.pointer.y) : null);
+    } else if (tool === 'demolish' && this.pointer) {
+      const pick = this.scene.pickObject(this.pointer.x, this.pointer.y);
+      if (pick) this.demolish(pick);
+    }
+  }
+
+  private onPrimaryUp(): void {
+    if (this.ui.get().tool !== 'zone' || !this.dragStart) return;
+    const p = this.floorAtPointer() ?? this.dragStart;
+    const spec = this.zoneSpecBetween(this.dragStart, p);
+    this.dragStart = null;
+    this.run({ type: 'buildZone', spec });
+    this.refresh();
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r' && this.ui.get().tool === 'wall') this.rotate();
+    else if (k === 'escape') {
+      this.setTool('select');
+      this.select(null);
+    } else if (k === 'v') this.setTool('select');
+    else if (k === 'm') this.setTool('wall');
+    else if (k === 'x') this.setTool('demolish');
+    else if (k === 'delete') {
+      const sel = this.ui.get().selection;
+      if (sel) this.demolish(sel);
+    }
+  }
+
+  // ------------------------------------------------------------ Sélection
+
+  demolish(pick: Pick): void {
+    this.run(pick.kind === 'wall' ? { type: 'demolishWall', id: pick.id } : { type: 'removeZone', id: pick.id });
+  }
+
+  refundFor(pick: Pick): number | null {
+    const g = this.game.state.gym;
+    if (pick.kind === 'wall') {
+      const w = g.walls.find((x) => x.id === pick.id);
+      return w ? refundOf(w.wallCostCents + w.matsCostCents) : null;
+    }
+    const z = g.zones.find((x) => x.id === pick.id);
+    return z ? refundOf(z.costCents) : null;
+  }
+
+  private rectsFor(pick: Pick) {
+    const g = this.game.state.gym;
+    if (pick.kind === 'wall') {
+      const w = g.walls.find((x) => x.id === pick.id);
+      return w ? [wallFootprint(w), wallMatsRect(w)] : null;
+    }
+    const z = g.zones.find((x) => x.id === pick.id);
+    return z ? [zoneRect(z)] : null;
+  }
+
+  private dropStaleSelection(): void {
+    const sel = this.ui.get().selection;
+    if (sel && this.refundFor(sel) === null) this.ui.set({ selection: null });
+  }
+
+  private refreshSelection(): void {
+    if (this.ui.get().tool === 'demolish') return;
+    const sel = this.ui.get().selection;
+    this.scene.setSelection(sel ? this.rectsFor(sel) : null);
+  }
+}

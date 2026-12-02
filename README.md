@@ -32,3 +32,5 @@ Règle d'or : l'UI n'écrit jamais dans l'état. Elle envoie une **commande** (`
 - Espace : pause · 1 / 2 / 3 : vitesse ×1 / ×3 / ×10
 - Clic droit glissé : tourner · Maj + clic droit ou molette enfoncée : déplacer · Molette : zoom
 - ZQSD / WASD / flèches : déplacer · A / E : pivoter de 45°
+- Construction : V sélection · M pan · R tourner le pan · X démolir · Suppr démolir la sélection · Échap annuler
+- Clic gauche : utiliser l'outil (poser un pan, tracer une zone en glissant, sélectionner)

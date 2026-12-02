@@ -149,16 +149,16 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 1.5 | Sauvegarde et chargement (JSON versionné et horodaté, sauvegarde auto toutes les 30 s et en quittant) | Test : sauvegarder puis recharger donne un état identique (deep-equal) · ✅ `tests/save.test.ts` (8 tests : reprise identique, migration v1 → v2, absence) |
 | 1.6 | Scène 3D vide avec caméra iso (zoom, pan, rotation) | Vérif visuelle : sol quadrillé, caméra fluide, 60 fps · ✅ vérifié dans le navigateur, 95 à 120 fps |
 
-### Phase 2 — Construire la salle
+### Phase 2 — Construire la salle 🟡 livrée le 2026-12-02, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés |
-| 2.2 | Placer des pans de mur sur la grille | On pose, tourne et supprime un pan ; collisions refusées |
-| 2.3 | Profils de mur (dalle, vertical, dévers, toit) et segments multiples | Un pan « vertical puis dévers à 30° » s'affiche correctement en 3D |
-| 2.4 | Coût de construction selon la surface grimpable | Test : un pan de 4 × 4 m vertical coûte 16 m² × prix/m² |
-| 2.5 | Tapis obligatoires et contrôle de sécurité | Un mur sans tapis est marqué « non conforme » et reste fermé au public |
-| 2.6 | Zones (accueil, vestiaire, circulation) | Ouverture impossible sans accueil ; zones visibles en surcouche |
-| 2.7 | Murs du bâtiment masqués côté caméra (« cutaway ») | Quelle que soit la rotation, aucun mur du bâtiment ne cache l'intérieur de la salle |
+| 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés · ✅ hangar de 250 m², 4,5 m, loyer 2 500 €/mois affiché ; test |
+| 2.2 | Placer des pans de mur sur la grille | On pose, tourne et supprime un pan ; collisions refusées · ✅ outil Pan (fantôme vert/rouge, R pour tourner), Démolir (30 % remboursés) ; tests de collisions (pans, tapis, zones, bâtiment, entrée) |
+| 2.3 | Profils de mur (dalle, vertical, dévers, toit) et segments multiples | Un pan « vertical puis dévers à 30° » s'affiche correctement en 3D · ✅ vérifié dans le navigateur ; 6 profils prédéfinis + éditeur de 1 à 3 segments |
+| 2.4 | Coût de construction selon la surface grimpable | Test : un pan de 4 × 4 m vertical coûte 16 m² × prix/m² · ✅ 16 m² × 500 € = 8 000 € (+ tapis 200 €/m²) |
+| 2.5 | Tapis obligatoires et contrôle de sécurité | Un mur sans tapis est marqué « non conforme » et reste fermé au public · ✅ étiquette ⚠, zone de réception en rouge, `isWallOpenToPublic` ; hauteur max 4,5 m |
+| 2.6 | Zones (accueil, vestiaires, coin repos) et circulation (chaque pan et l'accueil doivent être accessibles depuis l'entrée) | Ouverture impossible sans accueil ; zones visibles en surcouche · ✅ zones meublées et colorées ; statut « Prête à ouvrir » ou raisons ; test du mur qui coupe la salle |
+| 2.7 | Murs du bâtiment masqués côté caméra (« cutaway ») | Quelle que soit la rotation, aucun mur du bâtiment ne cache l'intérieur de la salle · ✅ les murs côté caméra passent en version basse |
 
 ### Phase 3 — Prises et ouverture *(cœur du jeu)*
 | # | Tâche | Critère d'acceptation |

@@ -1,4 +1,7 @@
 import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { BuildUi } from './ui/BuildUi';
+import { ToolController } from './ui/tools';
 import balance from './data/balance.json';
 import { GymScene } from './render/gymScene';
 import { SaveSlot, type LoadedSave } from './save/save';
@@ -53,7 +56,8 @@ function newGame(): void {
 }
 
 // ---------- Boucle d'affichage ----------
-const scene = new GymScene(document.getElementById('viewport') as HTMLElement);
+const scene = new GymScene(document.getElementById('viewport') as HTMLElement, game.state);
+const tools = new ToolController(game, scene);
 const frameListeners = new Set<() => void>();
 let uiDirty = true;
 game.bus.onAny(() => (uiDirty = true));
@@ -88,17 +92,18 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-render(
-  <Hud
-    game={game}
-    onSave={() => save()}
-    onNewGame={newGame}
-    welcome={welcome}
-    subscribeFrame={subscribeFrame}
-    getFps={() => fps}
-  />,
-  document.getElementById('app') as HTMLElement,
-);
+function App() {
+  const [, setFrame] = useState(0);
+  useEffect(() => subscribeFrame(() => setFrame((n) => n + 1)), []);
+  return (
+    <>
+      <Hud game={game} onSave={() => save()} onNewGame={newGame} welcome={welcome} getFps={() => fps} />
+      <BuildUi game={game} tools={tools} />
+    </>
+  );
+}
+
+render(<App />, document.getElementById('app') as HTMLElement);
 
 // Accès console pour le debug (window.__game.state, window.__driver…)
-Object.assign(window, { __game: game, __driver: driver });
+Object.assign(window, { __game: game, __driver: driver, __tools: tools, __scene: scene });
