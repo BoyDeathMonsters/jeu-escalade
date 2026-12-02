@@ -181,3 +181,9 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); backgr
 .shop-row .name { display: flex; flex-direction: column; }
 .shop-row .price { font-weight: 700; text-align: right; }
 .shop footer { min-height: 18px; }
+.editor-canvas { position: relative; }
+.editor-3d { flex: 1; min-height: 0; position: relative; }
+.editor-3d canvas { display: block; position: absolute; inset: 0; cursor: crosshair; }
+.view-toggle { position: absolute; top: 10px; right: 12px; z-index: 2; display: flex; gap: 4px; }
+.view-toggle button { background: var(--card) !important; }
+.view-toggle button.active { background: var(--accent) !important; color: #fff; }

@@ -5,6 +5,7 @@ import { COLOR_INFO, describeRange, gradeLabel, GRADE_COLORS, MAX_GRADE, type Gr
 import { HOLD_MODELS, HOLD_TYPE_INFO, holdModel, holdRadius, insertGrid, insertLocal, insertPoint, INSERT_STEP, stockOf } from '../sim/holds';
 import { canPlaceHold, checkBloc, ROLE_LABELS, type HoldRole, type PlacedHold } from '../sim/setting';
 import { HoldIcon, HoldShape } from './HoldIcon';
+import { WallEditorView, type EditorHandlers, type EditorSceneState, type WallHit } from '../render/wallEditorView';
 import { useStore } from './store';
 import type { ToolController } from './tools';
 
@@ -50,6 +51,14 @@ function nearestInsert(wall: Wall, u: number, s: number): Hover['insert'] {
   return Math.hypot(p.u - u, gs - s) < 0.16 ? { seg, ix, iy, u: p.u, s: gs } : null;
 }
 
+/** Insert le plus proche d'un point donné dans le repère d'un segment (vue 3D). */
+function insertFromSegment(wall: Wall, seg: number, u: number, sLocal: number): Hover['insert'] {
+  const len = (wall.segments[seg] as { length: number }).length;
+  return nearestInsert(wall, u, (segStarts(wall)[seg] as number) + Math.max(0, Math.min(sLocal, len - 1e-6)));
+}
+
+const NO_HOVER: Hover = { insert: null, holdId: null };
+
 export function WallEditor({ game, tools }: { game: Game; tools: ToolController }) {
   const ui = useStore(tools.ui);
   const editor = ui.editor;
@@ -58,8 +67,35 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
   const [hover, setHover] = useState<Hover>({ insert: null, holdId: null });
   const [newColor, setNewColor] = useState<GradeColor | null>(null);
   const [showScale, setShowScale] = useState(false);
+  const [mode, setMode] = useState<'3d' | 'flat'>('3d');
   const svgRef = useRef<SVGSVGElement>(null);
   const rotateRef = useRef<(delta: number) => void>(() => {});
+  const viewHost = useRef<HTMLDivElement>(null);
+  const view3d = useRef<WallEditorView | null>(null);
+  const handlersRef = useRef<EditorHandlers | null>(null);
+  const sceneRef = useRef<EditorSceneState | null>(null);
+
+  // Vue 3D : créée à l'ouverture (ou au retour en mode 3D), libérée à la fermeture.
+  useEffect(() => {
+    if (mode !== '3d' || !viewHost.current) return;
+    const v = new WallEditorView(viewHost.current, {
+      onHover: (h) => handlersRef.current?.onHover(h),
+      onClick: (h) => handlersRef.current?.onClick(h),
+      onContext: (h) => handlersRef.current?.onContext(h),
+      onRotate: (d, h) => handlersRef.current?.onRotate(d, h),
+    });
+    view3d.current = v;
+    if (sceneRef.current) v.update(sceneRef.current);
+    return () => {
+      v.dispose();
+      view3d.current = null;
+    };
+  }, [mode, editor?.wallId]);
+
+  // Après chaque rendu : la vue 3D reflète l'état courant.
+  useEffect(() => {
+    if (sceneRef.current) view3d.current?.update(sceneRef.current);
+  });
 
   useEffect(() => {
     document.body.classList.add('modal-open');
@@ -138,26 +174,19 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     return { insert: nearestInsert(wall, p.u, p.s), holdId: hit?.id ?? null };
   };
 
-  const onMove = (e: MouseEvent) => setHover(hitTest(e));
-
-  let hoveredHold = holds.find((h) => h.id === hover.holdId) ?? null;
+  const holdOf = (h: Hover) => holds.find((x) => x.id === h.holdId) ?? null;
+  const hoveredHold = holdOf(hover);
   const run = (cmd: Parameters<Game['dispatch']>[0]) => tools.run(cmd);
 
-  /** Met à jour le survol à partir de l'événement, puis renvoie le résultat. */
-  const at = (e: MouseEvent) => {
-    const h = hitTest(e);
-    setHover(h);
-    hoveredHold = holds.find((x) => x.id === h.holdId) ?? null;
-    return h;
-  };
-
-  const onClick = (e: MouseEvent) => {
-    const here = at(e);
-    if (hoveredHold) {
-      if (hoveredHold.blocId === active?.id) {
-        if (active.status === 'draft') run({ type: 'setHoldRole', id: hoveredHold.id, role: NEXT_ROLE[hoveredHold.role] });
+  // Actions communes aux deux vues : elles reçoivent ce qui est visé au moment de l'événement.
+  const doClick = (here: Hover) => {
+    setHover(here);
+    const hh = holdOf(here);
+    if (hh) {
+      if (hh.blocId === active?.id) {
+        if (active.status === 'draft') run({ type: 'setHoldRole', id: hh.id, role: NEXT_ROLE[hh.role] });
         else tools.ui.set({ message: 'Rouvre le bloc pour le modifier' });
-      } else tools.updateEditor({ blocId: hoveredHold.blocId });
+      } else tools.updateEditor({ blocId: hh.blocId });
       return;
     }
     if (!here.insert) return;
@@ -167,31 +196,52 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     run({ type: 'placeHold', blocId: active.id, model: editor.model, seg, ix, iy, rot: editor.rot });
   };
 
-  const onContext = (e: MouseEvent) => {
-    e.preventDefault();
-    at(e);
-    if (hoveredHold && hoveredHold.blocId === active?.id) run({ type: 'removeHold', id: hoveredHold.id });
+  const doContext = (here: Hover) => {
+    setHover(here);
+    const hh = holdOf(here);
+    if (hh && hh.blocId === active?.id) run({ type: 'removeHold', id: hh.id });
   };
 
-  const rotate = (delta: number) => {
-    if (hoveredHold && hoveredHold.blocId === active?.id && active.status === 'draft') run({ type: 'rotateHold', id: hoveredHold.id, rot: hoveredHold.rot + delta });
+  const doRotate = (delta: number, here: Hover | null) => {
+    const hh = here ? holdOf(here) : hoveredHold;
+    if (hh && hh.blocId === active?.id && active.status === 'draft') run({ type: 'rotateHold', id: hh.id, rot: hh.rot + delta });
     else tools.updateEditor({ rot: (((editor.rot + delta) % 360) + 360) % 360 });
   };
 
+  // Vue à plat (SVG)
+  const onMove = (e: MouseEvent) => setHover(hitTest(e));
+  const onClick = (e: MouseEvent) => doClick(hitTest(e));
+  const onContext = (e: MouseEvent) => {
+    e.preventDefault();
+    doContext(hitTest(e));
+  };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    at(e);
-    rotate(e.deltaY > 0 ? 15 : -15);
+    doRotate(e.deltaY > 0 ? 15 : -15, hitTest(e));
   };
 
-  rotateRef.current = rotate;
+  // Vue 3D : le rayon donne une prise ou un point d'un segment
+  const fromHit = (h: WallHit | null): Hover => {
+    if (!h) return NO_HOVER;
+    if (h.holdId !== null) return { insert: null, holdId: h.holdId };
+    return h.seg === null ? NO_HOVER : { insert: insertFromSegment(wall, h.seg, h.u, h.sLocal), holdId: null };
+  };
+  handlersRef.current = {
+    onHover: (h) => setHover(fromHit(h)),
+    onClick: (h) => doClick(fromHit(h)),
+    onContext: (h) => doContext(fromHit(h)),
+    onRotate: (d, h) => doRotate(d, fromHit(h)),
+  };
+  rotateRef.current = (delta) => doRotate(delta, null);
 
   // Aperçu de la prochaine prise sous le pointeur
   let ghost = null;
+  let ghost3d: EditorSceneState['ghost'] = null;
   if (hover.insert && !hoveredHold && active?.status === 'draft' && editor.model) {
     const m = holdModel(editor.model);
     const ref = { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy };
     const err = canPlaceHold(state, wall, ref, m.id) ?? (stockOf(state.gym.holdStock, m.id, active.color) < 1 ? 'Plus en stock' : null);
+    ghost3d = { ref, model: m.id, rot: editor.rot, color: active.color, valid: !err };
     ghost = (
       <g transform={`translate(${hover.insert.u} ${toSvgY(hover.insert.s)}) rotate(${editor.rot})`} pointer-events="none">
         <HoldShape type={m.type} w={m.widthCm / 100} color={active.color} opacity={0.55} />
@@ -208,6 +258,15 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     : hover.insert && active && editor.model
       ? canPlaceHold(state, wall, hover.insert, editor.model) ?? 'Clic : poser la prise'
       : '';
+
+  sceneRef.current = {
+    wall,
+    holds,
+    focusBlocId: active?.id ?? null,
+    hoverHoldId: hover.holdId,
+    hoverInsert: hover.insert ? { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy } : null,
+    ghost: ghost3d,
+  };
 
   return (
     <div class="modal-backdrop">
@@ -313,6 +372,14 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
         </aside>
 
         <div class="editor-canvas">
+          <div class="view-toggle">
+            <button class={mode === '3d' ? 'active' : ''} onClick={() => setMode('3d')}>Vue 3D</button>
+            <button class={mode === 'flat' ? 'active' : ''} onClick={() => setMode('flat')}>Vue à plat</button>
+            {mode === '3d' && <button onClick={() => view3d.current?.resetCamera()} title="Revenir face au pan">⟲ Recentrer</button>}
+          </div>
+          {mode === '3d' ? (
+            <div class="editor-3d" ref={viewHost} />
+          ) : (
           <svg
             ref={svgRef}
             viewBox={viewBox}
@@ -348,9 +415,14 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
             })}
             {ghost}
           </svg>
+          )}
           <div class="editor-status">
             <span>{status}</span>
-            <span class="muted">Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner</span>
+            <span class="muted">
+              {mode === '3d'
+                ? 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Clic droit glissé : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise'
+                : 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner'}
+            </span>
           </div>
         </div>
       </div>

@@ -134,15 +134,16 @@ export function holdGeometry(modelId: string): HoldGeo {
 }
 
 /** Une prise prête à poser (repère local de la prise). */
-export function buildHoldMesh(modelId: string, color: GradeColor): THREE.Group {
+export function buildHoldMesh(modelId: string, color: GradeColor, opacity = 1): THREE.Group {
   const g = holdGeometry(modelId);
   const root = new THREE.Group();
   const isWhite = color === 'blanc';
-  const body = new THREE.Mesh(g.body, mat(COLOR_INFO[color].hex, { roughness: isWhite ? 0.95 : 0.8 }));
+  const fade = opacity < 1 ? { transparent: true, opacity, depthWrite: false } : {};
+  const body = new THREE.Mesh(g.body, mat(COLOR_INFO[color].hex, { roughness: isWhite ? 0.95 : 0.8, ...fade }));
   body.castShadow = true;
   root.add(body);
   if (g.hole) {
-    const hole = new THREE.Mesh(g.hole.geo, mat('#141414'));
+    const hole = new THREE.Mesh(g.hole.geo, mat('#141414', fade));
     hole.position.z = g.hole.z;
     root.add(hole);
   }

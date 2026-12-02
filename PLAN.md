@@ -160,7 +160,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 2.6 | Zones (accueil, vestiaires, coin repos) et circulation (chaque pan et l'accueil doivent être accessibles depuis l'entrée) | Ouverture impossible sans accueil ; zones visibles en surcouche · ✅ zones meublées et colorées ; statut « Prête à ouvrir » ou raisons ; test du mur qui coupe la salle |
 | 2.7 | Murs du bâtiment masqués côté caméra (« cutaway ») | Quelle que soit la rotation, aucun mur du bâtiment ne cache l'intérieur de la salle · ✅ les murs côté caméra passent en version basse |
 
-### Phase 3 — Prises et ouverture *(cœur du jeu)* 🟡 livrée le 2026-12-02, à valider
+### Phase 3 — Prises et ouverture *(cœur du jeu)* ✅ validée le 2026-12-02
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 3.1 | Catalogue de prises en JSON (≥ 30 prises, 10 types, prix réalistes) | Test : schéma JSON valide pour chaque entrée · ✅ 32 modèles, 10 types, 6 packs, pack de départ de 80 prises ; tests de schéma et de prix |
@@ -171,6 +171,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 3.6 | Cotation : estimation automatique en Fontainebleau (heuristique), convertie en couleur ; comparaison avec la couleur choisie par l'ouvreur | Test : un bloc de bacs sur mur vertical est estimé jaune ou vert ; un bloc de réglettes en dévers à 30° est estimé noir ou violet ; l'éditeur avertit si la couleur choisie ne correspond pas à l'estimation · ✅ tests + estimation en direct dans l'éditeur |
 | 3.8 | Échelle de couleurs configurable (tableau de la section 5 par défaut) | Test : modifier une tranche reclasse les blocs existants ; la sauvegarde conserve l'échelle · ✅ tests + réglage dans l'éditeur |
 | 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair · ✅ prise trop proche, insert occupé, hors du pan, top inatteignable, départ trop haut, jeté dangereux, pas de pied ; tests |
+| 3.9 | Éditeur de pan en 3D (vrais angles : dévers, toit), vue à plat en option | ✅ pose, rôles, rotation et retrait directement sur le pan en 3D ; caméra orientable |
 
 ### Phase 4 — Clients
 | # | Tâche | Critère d'acceptation |

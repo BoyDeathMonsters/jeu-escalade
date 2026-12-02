@@ -8,10 +8,10 @@ import { ENV_COLORS } from './palette';
 
 export type GhostState = 'ok' | 'bad';
 
-const PANEL_T = 0.05; // épaisseur visible du contreplaqué
+export const PANEL_T = 0.05; // épaisseur visible du contreplaqué
 const MAT_H = 0.3;
 /** Les prises sont un peu grossies en 3D pour rester lisibles en vue iso (la simulation garde les vraies tailles). */
-const HOLD_VISUAL_SCALE = 1.3;
+export const HOLD_VISUAL_SCALE = 1.3;
 
 /**
  * Construit le pan en 3D dans son repère local (x = largeur, z = vers la salle, y = haut),
@@ -19,7 +19,14 @@ const HOLD_VISUAL_SCALE = 1.3;
  */
 export function buildWallMesh(
   spec: WallSpec,
-  opts: { ghost?: GhostState; issues?: string[]; id?: number; holds?: PlacedHold[] } = {},
+  opts: {
+    ghost?: GhostState;
+    issues?: string[];
+    id?: number;
+    holds?: PlacedHold[];
+    /** Éditeur : les prises des autres blocs sont estompées. */
+    focusBlocId?: number | null;
+  } = {},
 ): THREE.Group {
   const root = new THREE.Group();
   root.position.set(spec.x, 0, spec.z);
@@ -45,10 +52,13 @@ export function buildWallMesh(
     panel.position.set(0, (p0.y + p1.y) / 2 + (Math.sin(a) * PANEL_T) / 2, (p0.v + p1.v) / 2 - (Math.cos(a) * PANEL_T) / 2);
     panel.rotation.x = a;
     panel.castShadow = panel.receiveShadow = !ghost;
+    panel.userData.segment = i;
     root.add(panel);
     if (!ghost) {
       panel.add(tNuts(W, s.length));
-      for (const h of opts.holds ?? []) if (h.seg === i) panel.add(placeHold(h, W, s.length));
+      const focus = opts.focusBlocId;
+      for (const h of opts.holds ?? [])
+        if (h.seg === i) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus));
     }
   });
 
@@ -108,11 +118,11 @@ export function buildWallMesh(
 }
 
 /** Prise posée sur son insert, dans le repère du panneau (centre du segment), avec le scotch de départ / top. */
-function placeHold(h: PlacedHold, W: number, L: number): THREE.Group {
+function placeHold(h: PlacedHold, W: number, L: number, dim = false): THREE.Group {
   const { u, s } = insertLocal(W, h.ix, h.iy);
   const g = new THREE.Group();
   g.position.set(u, s - L / 2, PANEL_T / 2);
-  const mesh = buildHoldMesh(h.model, h.color);
+  const mesh = buildHoldMesh(h.model, h.color, dim ? 0.3 : 1);
   mesh.rotation.z = (-h.rot * Math.PI) / 180;
   mesh.scale.setScalar(HOLD_VISUAL_SCALE);
   g.add(mesh);
