@@ -5,6 +5,8 @@ import { defaultGradeScale, type GradeScale } from './grades';
 import { starterStock, type HoldStock } from './holds';
 import type { Bloc, PlacedHold } from './setting';
 import { createRng, type RngState } from './rng';
+import { DIFFICULTIES, initialFinance, type Difficulty, type Finance } from './economy';
+import type { WeekStats } from './money';
 
 export type Speed = 1 | 3 | 10;
 export const SPEEDS: readonly Speed[] = balance.time.speeds as Speed[];
@@ -48,9 +50,11 @@ export interface GameState {
     /** Prochain identifiant d'objet (pans, zones, prises, blocs). */
     nextId: number;
   };
+  /** Tarifs, abonnés, carnets, emprunts, découvert (phase 5). */
+  finance: Finance;
   /** Clients présents dans la salle. */
   clients: Client[];
-  stats: { days: DayStats[] };
+  stats: { days: DayStats[]; weeks: WeekStats[] };
 }
 
 export interface StartTime {
@@ -63,15 +67,20 @@ export function defaultBuilding(): Building {
   return { ...b, entrance: { ...b.entrance } };
 }
 
-export function createInitialState(seed: number, start: StartTime = { day: 0, minute: balance.time.openMinute }): GameState {
+export function createInitialState(
+  seed: number,
+  start: StartTime = { day: 0, minute: balance.time.openMinute },
+  difficulty: Difficulty = 'normal',
+): GameState {
   return {
     seed,
     rng: createRng(seed),
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    gym: { name: balance.start.gymName, money: DIFFICULTIES[difficulty].startMoneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    finance: initialFinance(difficulty),
     clients: [],
-    stats: { days: [] },
+    stats: { days: [], weeks: [] },
   };
 }

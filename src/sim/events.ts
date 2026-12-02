@@ -20,6 +20,8 @@ export interface GameEvents {
   'zone:built': { id: number };
   'zone:removed': { id: number };
   'decor:built': { id: number };
+  'finance:changed': Record<string, never>;
+  'gym:bankrupt': { day: number };
   'decor:removed': { id: number };
   'stock:changed': Record<string, never>;
   'setting:changed': { wallId: number };

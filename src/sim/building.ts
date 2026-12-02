@@ -397,6 +397,7 @@ export function gymStatus(state: GameState): { canOpen: boolean; reasons: string
   if (!accueil) reasons.push('Il manque un accueil');
   else if (!isRectReachable(nav, zoneRect(accueil))) reasons.push("L'accueil n'est pas accessible depuis l'entrée");
   if (!state.gym.walls.some((w) => isWallOpenToPublic(state, w, nav))) reasons.push('Aucun pan conforme (tapis, accès)');
+  if (state.finance?.bankrupt) reasons.push('Faillite');
   return { canOpen: reasons.length === 0, reasons };
 }
 

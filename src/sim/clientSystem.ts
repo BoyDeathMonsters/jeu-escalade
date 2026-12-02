@@ -9,7 +9,6 @@ import {
   blocSpot,
   chooseBloc,
   dayStats,
-  ENTRY_CENTS,
   gradeComplaint,
   hourIndex,
   moodOf,
@@ -27,7 +26,21 @@ import {
   type Review,
 } from './clients';
 import type { Game, System } from './game';
-import { changeMoney } from './money';
+import { changeMoney, weekStats } from './money';
+import {
+  annualChance,
+  CHARGES,
+  carnetChance,
+  carnetVisitsPerDay,
+  demandFactor,
+  EconomySystem,
+  joinChance,
+  MEMBER,
+  memberVisitsPerDay,
+  minuteShare,
+  shoeChance,
+  type Member,
+} from './economy';
 import { furnitureRects, restSeats, zoneLayout, type Seat } from './furniture';
 import { NavGrid, pathLength, type Point } from './nav';
 import { chance, nextFloat, nextInt, nextPoisson } from './rng';
@@ -38,7 +51,11 @@ import { CLOSE_MINUTE, isOpen } from './time';
 export interface AbsenceReport {
   minutes: number;
   visitors: number;
+  /** Recettes (entrées, carnets, abonnements, chaussons) et charges courantes pendant l'absence. */
   revenueCents: number;
+  expensesCents: number;
+  joins: number;
+  cancels: number;
   attempts: number;
   sends: number;
   reviews: number;
@@ -115,10 +132,7 @@ export class ClientSystem implements System {
     const w = this.world(s);
     const open = isOpen(s.time.minute) && w.canOpen;
 
-    if (open) {
-      const lambda = (baseRate(s.time.day, s.time.minute) / 60) * attractiveness(w.blocs.length, s.gym.reputation.stars);
-      for (let n = nextPoisson(s.rng, lambda); n > 0; n--) this.spawn(game, now);
-    }
+    if (open) this.arrivals(game, (pass, member) => this.spawn(game, now, pass, member));
 
     const crowded = s.clients.length > 1.3 * Math.max(1, w.blocs.length);
     for (const c of [...s.clients]) {
@@ -145,18 +159,95 @@ export class ClientSystem implements System {
     }
   }
 
-  // ------------------------------------------------------------ Agents
+  // ------------------------------------------------------------ Arrivées et caisse (5.1, 5.2)
 
-  private spawn(game: Game, now: number): void {
+  /**
+   * Trois flux d'arrivées : les visiteurs à l'unité (selon les blocs, la réputation et le prix d'entrée),
+   * les abonnés (selon leur nombre et leur satisfaction) et les détenteurs de carnet.
+   */
+  private arrivals(game: Game, visit: (pass: 'walkin' | 'carnet' | 'member', member: Member | null) => void): void {
     const s = game.state;
     const w = this.world(s);
-    const profile = pickProfile(s.rng);
+    const f = s.finance;
+    const share = minuteShare(s.time.day, s.time.minute);
+    const walk = (baseRate(s.time.day, s.time.minute) / 60) * attractiveness(w.blocs.length, s.gym.reputation.stars) * demandFactor(f.pricing);
+    for (let n = nextPoisson(s.rng, walk); n > 0; n--) visit('walkin', null);
+    for (let n = nextPoisson(s.rng, carnetVisitsPerDay(f) * share); n > 0 && f.carnetEntries > 0; n--) visit('carnet', null);
+    if (f.members.length) {
+      const inside = new Set(s.clients.map((c) => c.memberId));
+      for (let n = nextPoisson(s.rng, memberVisitsPerDay(f.members) * share); n > 0; n--) {
+        const m = f.members[nextInt(s.rng, 0, f.members.length - 1)]!;
+        if (!inside.has(m.id)) {
+          inside.add(m.id);
+          visit('member', m);
+        }
+      }
+    }
+  }
+
+  /** Passage en caisse : entrée, carnet ou abonnement ; location de chaussons ; consommables. */
+  private admit(game: Game, profile: Client['profile'], pass: 'walkin' | 'carnet' | 'member'): void {
+    const s = game.state;
+    const f = s.finance;
+    const st = dayStats(s);
+    const h = hourIndex(s.time.minute);
+    if (h >= 0 && h < st.visitorsByHour.length) st.visitorsByHour[h] = (st.visitorsByHour[h] ?? 0) + 1;
+    st.entries++;
+    weekStats(s).visitors++;
+    if (game.absent && game.absenceReport) game.absenceReport.visitors++;
+    if (pass === 'walkin') {
+      if (chance(s.rng, carnetChance(profile, f.pricing))) {
+        changeMoney(game, f.pricing.carnet10, 'Carnet de 10 entrées', 'carnets');
+        f.carnetEntries += 9;
+      } else changeMoney(game, f.pricing.entry, 'Entrée', 'entrees');
+    } else if (pass === 'carnet') f.carnetEntries = Math.max(0, f.carnetEntries - 1);
+    if (chance(s.rng, shoeChance(profile, f.pricing))) changeMoney(game, f.pricing.shoes, 'Location de chaussons', 'chaussons');
+    changeMoney(game, -CHARGES.cleaningPerVisitorCents, 'Consommables (magnésie, nettoyage)', 'entretien');
+  }
+
+  /** Fin de séance : un abonné met à jour sa satisfaction ; un client content peut s'abonner. */
+  private afterVisit(game: Game, c: { profile: Client['profile']; level: number; mood: number; memberId?: number }): void {
+    const s = game.state;
+    const f = s.finance;
+    if (c.memberId !== undefined) {
+      const m = f.members.find((x) => x.id === c.memberId);
+      if (m) {
+        m.sat = 0.75 * m.sat + 0.25 * c.mood;
+        m.visits++;
+      }
+      return;
+    }
+    if (!chance(s.rng, joinChance(c.profile, c.mood, f.pricing))) return;
+    const annual = chance(s.rng, annualChance(f.pricing));
+    f.members.push({
+      id: s.gym.nextId++,
+      profile: c.profile,
+      level: c.level,
+      plan: annual ? 'annual' : 'monthly',
+      joinedDay: s.time.day,
+      nextBillDay: s.time.day + (annual ? MEMBER.yearDays : MEMBER.monthDays),
+      sat: c.mood,
+      visits: 1,
+    });
+    changeMoney(game, annual ? f.pricing.annual : f.pricing.monthly, annual ? 'Abonnement annuel' : 'Abonnement mensuel', 'abonnements');
+    weekStats(s).joins++;
+    if (game.absent && game.absenceReport) game.absenceReport.joins++;
+  }
+
+  // ------------------------------------------------------------ Agents
+
+  private spawn(game: Game, now: number, pass: 'walkin' | 'carnet' | 'member' = 'walkin', member: Member | null = null): void {
+    const s = game.state;
+    const w = this.world(s);
+    const profile = member?.profile ?? pickProfile(s.rng);
     const p = PROFILES[profile];
     const session = nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]);
     const c: Client = {
       id: s.gym.nextId++,
       profile,
-      level: rollLevel(s.rng, profile),
+      pass,
+      ...(member ? { memberId: member.id } : {}),
+      level: member?.level ?? rollLevel(s.rng, profile),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
       mood: 0.65 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
@@ -178,16 +269,7 @@ export class ClientSystem implements System {
     };
     this.walkTo(game, c, this.floorPoint(game, w.desk[nextInt(s.rng, 0, w.desk.length - 1)]!), now, 'arriving');
     s.clients.push(c);
-    this.recordEntry(game);
-  }
-
-  private recordEntry(game: Game): void {
-    const st = dayStats(game.state);
-    const h = hourIndex(game.state.time.minute);
-    if (h >= 0 && h < st.visitorsByHour.length) st.visitorsByHour[h] = (st.visitorsByHour[h] ?? 0) + 1;
-    st.entries++;
-    st.revenueCents += ENTRY_CENTS;
-    changeMoney(game, ENTRY_CENTS, 'Entrées');
+    this.admit(game, profile, pass);
   }
 
   private walkTo(game: Game, c: Client, to: Point, now: number, state: Client['state'] = 'walking'): void {
@@ -450,6 +532,7 @@ export class ClientSystem implements System {
       const noBloc = c.sends.length === 0 && Object.keys(c.tries).length === 0;
       this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: starsFor(c.mood), text: reviewText(s.rng, c, noBloc), profile: c.profile });
     }
+    this.afterVisit(game, c);
     s.clients = s.clients.filter((x) => x !== c);
   }
 
@@ -476,20 +559,20 @@ export class ClientSystem implements System {
     for (const c of [...s.clients]) this.finish(game, c);
     const w = this.world(s);
     if (!isOpen(s.time.minute) || !w.canOpen) return;
-    const lambda = (baseRate(s.time.day, s.time.minute) / 60) * attractiveness(w.blocs.length, s.gym.reputation.stars);
-    for (let n = nextPoisson(s.rng, lambda); n > 0; n--) this.quickVisit(game);
+    this.arrivals(game, (pass, member) => this.quickVisit(game, pass, member));
   }
 
   /** Une visite entière résumée : mêmes règles que les agents, sans déplacements ni files d'attente. */
-  private quickVisit(game: Game): void {
+  private quickVisit(game: Game, pass: 'walkin' | 'carnet' | 'member', member: Member | null): void {
     const s = game.state;
     const w = this.world(s);
     const rep = game.absenceReport;
-    const profile = pickProfile(s.rng);
+    const profile = member?.profile ?? pickProfile(s.rng);
     const p = PROFILES[profile];
     const c = {
       profile,
-      level: rollLevel(s.rng, profile),
+      ...(member ? { memberId: member.id } : {}),
+      level: member?.level ?? rollLevel(s.rng, profile),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
       mood: 0.65 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
@@ -497,7 +580,7 @@ export class ClientSystem implements System {
       tries: {} as Record<string, number>,
       complaints: [] as string[],
     };
-    this.recordEntry(game);
+    this.admit(game, profile, pass);
     const st = dayStats(s);
     const ctx: ChoiceContext = { scale: s.gym.gradeScale, day: s.time.day, walls: w.walls, busy: new Map() };
     const cycles = Math.round(nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]) / 6.5);
@@ -535,17 +618,15 @@ export class ClientSystem implements System {
       c.mood = Math.max(0, Math.min(1, c.mood));
       if (c.fatigue > BEHAVIOUR.leaveFatigue || c.mood < BEHAVIOUR.leaveMood) break;
     }
-    if (rep) {
-      rep.visitors++;
-      rep.revenueCents += ENTRY_CENTS;
-    }
     if (chance(s.rng, BEHAVIOUR.reviewChance))
       this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: starsFor(c.mood), text: reviewText(s.rng, c, noBloc && !c.sends.length), profile });
+    this.afterVisit(game, c);
   }
 }
 
 /** Branche tous les systèmes de simulation sur une partie. */
 export function installSystems(game: Game): Game {
+  game.addSystem(new EconomySystem());
   game.addSystem(new ClientSystem(game));
   return game;
 }

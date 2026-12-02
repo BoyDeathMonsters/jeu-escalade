@@ -23,8 +23,8 @@ export interface Profile {
 export const PROFILES = data.profiles as Record<ProfileId, Profile>;
 export const PROFILE_IDS = Object.keys(PROFILES) as ProfileId[];
 export const BEHAVIOUR = data.behaviour;
-export const ENTRY_CENTS = data.pricing.entryCents;
 
+export type VisitPass = 'walkin' | 'carnet' | 'member';
 export type ClientState = 'arriving' | 'checkin' | 'walking' | 'waiting' | 'climbing' | 'resting' | 'leaving';
 export type Mood = 'content' | 'bof' | 'frustre';
 
@@ -69,6 +69,9 @@ export interface Client {
     | { kind: 'locker'; then: 'climb' | 'exit' };
   /** Attitude pendant une pause : assis par terre ou debout (jamais assis sur les tapis). */
   pose?: 'sit' | 'stand' | 'bench';
+  /** Comment il est entré : à l'unité, avec un carnet, ou abonné (memberId). */
+  pass?: VisitPass;
+  memberId?: number;
   /** Place assise sur un banc du coin repos (pose 'bench'). */
   seat?: { x: number; z: number; facing: number };
   attempt: Attempt | null;
@@ -99,6 +102,8 @@ export interface DayStats {
   reviews: number;
   starsSum: number;
   complaints: number;
+  /** Grand livre du jour (5.3). */
+  ledger?: import('./money').Ledger;
 }
 
 export interface Reputation {
@@ -140,6 +145,12 @@ export function hourIndex(minute: number): number {
 export function baseRate(day: number, minute: number): number {
   const table = dayOfWeek(day) >= 5 ? data.arrivals.weekend : data.arrivals.weekday;
   return table[hourIndex(minute)] ?? 0;
+}
+
+/** Somme des arrivées de référence sur une journée (semaine ou week-end). */
+export function dayRateTotal(day: number): number {
+  const table = dayOfWeek(day) >= 5 ? data.arrivals.weekend : data.arrivals.weekday;
+  return table.reduce((a, b) => a + b, 0);
 }
 
 /** Attractivité : nombre de blocs ouverts et réputation. */

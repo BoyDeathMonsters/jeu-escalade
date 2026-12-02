@@ -2,6 +2,7 @@ import { COMMAND_HANDLERS, type Command, type CommandResult } from './commands';
 import type { AbsenceReport } from './clientSystem';
 import { EventBus, type GameEvents } from './events';
 import { createInitialState, type GameState, type StartTime } from './state';
+import type { Difficulty } from './economy';
 import { CLOSE_MINUTE, DAYS_PER_WEEK, MINUTES_PER_DAY, OPEN_MINUTE } from './time';
 
 /**
@@ -27,7 +28,7 @@ export interface System {
 export const SUBSTEP_MS = 5000;
 
 export function emptyAbsenceReport(): AbsenceReport {
-  return { minutes: 0, visitors: 0, revenueCents: 0, attempts: 0, sends: 0, reviews: 0, starsSum: 0, complaints: [], quotes: [] };
+  return { minutes: 0, visitors: 0, revenueCents: 0, expensesCents: 0, joins: 0, cancels: 0, attempts: 0, sends: 0, reviews: 0, starsSum: 0, complaints: [], quotes: [] };
 }
 
 export class Game {
@@ -40,8 +41,8 @@ export class Game {
 
   constructor(public state: GameState) {}
 
-  static create(seed: number, start?: StartTime): Game {
-    return new Game(createInitialState(seed, start));
+  static create(seed: number, start?: StartTime, difficulty?: Difficulty): Game {
+    return new Game(createInitialState(seed, start, difficulty));
   }
 
   addSystem(system: System): void {

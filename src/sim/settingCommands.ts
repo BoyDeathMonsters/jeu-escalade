@@ -61,7 +61,7 @@ export const SETTING_HANDLERS: Handlers = {
     const broke = cannotAfford(game, cost);
     if (broke) return broke;
     addToStock(game.state.gym.holdStock, model, color, qty);
-    changeMoney(game, -cost, `Achat : ${qty} × ${m.name} ${COLOR_INFO[color].label.toLowerCase()}`);
+    changeMoney(game, -cost, `Achat : ${qty} × ${m.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
     game.bus.emit('stock:changed', {});
     return OK;
   },
@@ -72,7 +72,7 @@ export const SETTING_HANDLERS: Handlers = {
     const broke = cannotAfford(game, p.priceCents);
     if (broke) return broke;
     for (const it of p.items) addToStock(game.state.gym.holdStock, it.model, color, it.qty);
-    changeMoney(game, -p.priceCents, `Achat : ${p.name} ${COLOR_INFO[color].label.toLowerCase()}`);
+    changeMoney(game, -p.priceCents, `Achat : ${p.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
     game.bus.emit('stock:changed', {});
     return OK;
   },

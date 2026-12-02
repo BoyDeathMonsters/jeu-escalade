@@ -13,6 +13,7 @@ import {
 } from './building';
 import type { Game } from './game';
 import { cannotAfford, changeMoney } from './money';
+import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { SPEEDS, type Speed } from './state';
 import { isOpen, OPEN_MINUTE } from './time';
@@ -34,7 +35,8 @@ export type Command =
   | { type: 'removeZone'; id: number }
   | { type: 'placeDecor'; spec: DecorSpec }
   | { type: 'removeDecor'; id: number }
-  | SettingCommand;
+  | SettingCommand
+  | EconomyCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -54,6 +56,7 @@ const setPaused = (game: Game, paused: boolean): CommandResult => {
 
 export const COMMAND_HANDLERS: Handlers = {
   ...SETTING_HANDLERS,
+  ...ECONOMY_HANDLERS,
   setSpeed(game, { speed }) {
     if (!SPEEDS.includes(speed)) return fail(`Vitesse inconnue : ${String(speed)}`);
     if (game.state.clock.speed !== speed) {
@@ -111,7 +114,7 @@ export const COMMAND_HANDLERS: Handlers = {
       wallCostCents: cost.wall,
       matsCostCents: s.mats ? cost.mats : 0,
     });
-    changeMoney(game, -total, `Construction de ${name}`);
+    changeMoney(game, -total, `Construction de ${name}`, 'construction');
     game.bus.emit('wall:built', { id });
     return { ok: true, id };
   },
@@ -122,7 +125,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (!wall) return fail('Pan introuvable');
     stripWall(game, id); // les prises retournent au stock
     gym.walls.splice(gym.walls.indexOf(wall), 1);
-    changeMoney(game, refundOf(wall.wallCostCents + wall.matsCostCents), `Démolition de ${wall.name}`);
+    changeMoney(game, refundOf(wall.wallCostCents + wall.matsCostCents), `Démolition de ${wall.name}`, 'construction');
     game.bus.emit('wall:removed', { id });
     return OK;
   },
@@ -135,7 +138,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (broke) return broke;
     wall.mats = true;
     wall.matsCostCents = cost;
-    changeMoney(game, -cost, `Tapis de ${wall.name}`);
+    changeMoney(game, -cost, `Tapis de ${wall.name}`, 'construction');
     game.bus.emit('wall:updated', { id });
     return OK;
   },
@@ -148,7 +151,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (broke) return broke;
     const id = game.state.gym.nextId++;
     game.state.gym.zones.push({ ...s, id, costCents: cost });
-    changeMoney(game, -cost, `Aménagement : ${s.type}`);
+    changeMoney(game, -cost, `Aménagement : ${s.type}`, 'construction');
     game.bus.emit('zone:built', { id });
     return { ok: true, id };
   },
@@ -158,7 +161,7 @@ export const COMMAND_HANDLERS: Handlers = {
     const zone = zones[i];
     if (!zone) return fail('Zone introuvable');
     zones.splice(i, 1);
-    changeMoney(game, refundOf(zone.costCents), `Démontage : ${zone.type}`);
+    changeMoney(game, refundOf(zone.costCents), `Démontage : ${zone.type}`, 'construction');
     game.bus.emit('zone:removed', { id });
     return OK;
   },
@@ -171,7 +174,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (broke) return broke;
     const id = game.state.gym.nextId++;
     game.state.gym.decor.push({ ...s, id, costCents: cost });
-    changeMoney(game, -cost, `Décor : ${DECOR_DEFS[s.type].label}`);
+    changeMoney(game, -cost, `Décor : ${DECOR_DEFS[s.type].label}`, 'construction');
     game.bus.emit('decor:built', { id });
     return { ok: true, id };
   },
@@ -181,7 +184,7 @@ export const COMMAND_HANDLERS: Handlers = {
     const d = list[i];
     if (!d) return fail('Décor introuvable');
     list.splice(i, 1);
-    changeMoney(game, refundOf(d.costCents), `Retrait : ${DECOR_DEFS[d.type].label}`);
+    changeMoney(game, refundOf(d.costCents), `Retrait : ${DECOR_DEFS[d.type].label}`, 'construction');
     game.bus.emit('decor:removed', { id });
     return OK;
   },

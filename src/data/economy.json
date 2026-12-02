@@ -1,0 +1,56 @@
+{
+  "comment": "Économie (phase 5). Montants en centimes. Ordres de grandeur France 2026, à équilibrer en phase 9.",
+  "difficulties": {
+    "facile": { "label": "Facile", "startMoneyCents": 15000000, "overdraftLimitCents": 3000000, "bankruptcy": false },
+    "normal": { "label": "Normal", "startMoneyCents": 12000000, "overdraftLimitCents": 2000000, "bankruptcy": false },
+    "difficile": { "label": "Difficile", "startMoneyCents": 9000000, "overdraftLimitCents": 1000000, "bankruptcy": true }
+  },
+  "pricing": {
+    "reference": { "entry": 1400, "carnet10": 12000, "monthly": 5500, "annual": 55000, "shoes": 350 },
+    "min": { "entry": 500, "carnet10": 4000, "monthly": 2000, "annual": 20000, "shoes": 0 },
+    "max": { "entry": 3000, "carnet10": 25000, "monthly": 12000, "annual": 120000, "shoes": 1000 }
+  },
+  "demand": {
+    "entryElasticity": 1.3,
+    "minFactor": 0.25,
+    "maxFactor": 1.6
+  },
+  "shoes": {
+    "rentChance": { "decouverte": 0.9, "debutant": 0.45, "habitue": 0.05, "fort": 0.02 },
+    "elasticity": 1.2
+  },
+  "carnet": {
+    "buyChance": { "decouverte": 0.01, "debutant": 0.05, "habitue": 0.08, "fort": 0.06 },
+    "visitsPerEntryPerDay": 0.035
+  },
+  "members": {
+    "joinChance": { "decouverte": 0.004, "debutant": 0.015, "habitue": 0.035, "fort": 0.04 },
+    "annualShare": 0.2,
+    "priceElasticity": 1.5,
+    "visitsPerWeek": 1.8,
+    "churnBase": 0.04,
+    "churnSatisfaction": 1.2,
+    "churnSatisfactionThreshold": 0.65,
+    "churnPrice": 0.3,
+    "monthDays": 30,
+    "yearDays": 365
+  },
+  "charges": {
+    "staffHourlyCents": 1800,
+    "energyOpenPerM2HourCents": 0.6,
+    "energyClosedPerM2HourCents": 0.1,
+    "insuranceYearBaseCents": 150000,
+    "insuranceYearPerWallM2Cents": 1500,
+    "cleaningPerVisitorCents": 40,
+    "matsCleaningPerM2DayCents": 2
+  },
+  "bank": {
+    "loanRateYear": 0.055,
+    "loanMinCents": 1000000,
+    "loanMaxTotalCents": 20000000,
+    "loanMonths": [12, 24, 36, 60],
+    "overdraftRateYear": 0.16,
+    "bankruptcyDays": 21,
+    "warnRunwayDays": 21
+  }
+}

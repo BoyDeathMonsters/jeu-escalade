@@ -90,7 +90,7 @@ describe('Arrivées selon l’heure et le jour (4.2)', () => {
   it('sur une semaine : pics de 18 h à 21 h en semaine, plus de monde le week-end', () => {
     const game = testGym(TYPICAL);
     run(game, 7 * MINUTES_PER_DAY);
-    const days = game.state.stats.days;
+    const days = game.state.stats.days.filter((d) => d.day < 7); // le jour 7 commence (charges de minuit)
     expect(days).toHaveLength(7);
     const weekday = days.filter((d) => dayOfWeek(d.day) < 5);
     const weekend = days.filter((d) => dayOfWeek(d.day) >= 5);
@@ -240,8 +240,10 @@ describe('Absence (4.9, 4.10)', () => {
     expect(rep).not.toBeNull();
     expect(rep!.minutes).toBe(180);
     expect(rep!.visitors).toBeGreaterThan(10);
-    expect(rep!.revenueCents).toBe(rep!.visitors * 1400);
-    expect(game.state.gym.money - money0).toBe(rep!.revenueCents);
+    // Recettes : entrées, carnets, chaussons, abonnements ; charges : consommables par visiteur
+    expect(rep!.revenueCents).toBeGreaterThan(rep!.visitors * 1000);
+    expect(rep!.expensesCents).toBe(rep!.visitors * 40);
+    expect(game.state.gym.money - money0).toBe(rep!.revenueCents - rep!.expensesCents);
     expect(game.takeAbsenceReport()).toBeNull();
   });
 
