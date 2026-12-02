@@ -252,3 +252,23 @@ describe('Absence (4.9, 4.10)', () => {
     expect(game.state.clients.length).toBeGreaterThan(0);
   });
 });
+
+describe('Étiquette de cotation (changer la cotation sans rouvrir le bloc)', () => {
+  it('recoter un bloc trop dur fait disparaître les plaintes et change qui le choisit', () => {
+    const game = testGym([7]); // un vrai 6B…
+    const b = game.state.gym.blocs[0]!;
+    b.color = 'vert'; // … ouvert en prises vertes
+    const r = createRng(40);
+    const complaints = () => Array.from({ length: 200 }, () => gradeComplaint(r, scale, b, 6)).filter(Boolean).length;
+    expect(complaints()).toBeGreaterThan(150);
+    expect(game.dispatch({ type: 'setBlocLabel', id: b.id, color: 'rouge' })).toEqual({ ok: true });
+    expect(b.label).toBe('rouge');
+    expect(complaints()).toBeLessThan(40);
+    // Un débutant ne s'y risque plus : l'étiquette annonce un rouge
+    const ctx: ChoiceContext = { scale, day: 0, walls: new Map(), busy: new Map() };
+    expect(chooseBloc(r, { level: 2, profile: 'debutant', sends: [], tries: {} }, [b], ctx, false)).toBeNull();
+    // Remettre la couleur des prises efface l'étiquette
+    game.dispatch({ type: 'setBlocLabel', id: b.id, color: 'vert' });
+    expect(b.label).toBeNull();
+  });
+});

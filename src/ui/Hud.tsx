@@ -105,7 +105,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
         </div>
       </header>
       <div class="hud-help">
-        Clic droit : tourner · Maj + clic droit ou molette enfoncée : déplacer · Molette : zoom · ZQSD/flèches : déplacer · A/E : pivoter
+        Clic gauche glissé : déplacer (mode Sélection) · Molette enfoncée glissée : tourner · Molette : zoom · ZQSD/flèches : déplacer · A/E : pivoter
       </div>
       <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} fps</div>
       {toast && <div class="toast">{toast.text}</div>}

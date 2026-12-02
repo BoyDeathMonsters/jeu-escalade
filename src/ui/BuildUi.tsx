@@ -15,9 +15,10 @@ import {
   type ZoneType,
 } from '../sim/building';
 import type { Game } from '../sim/game';
+import { expectedVisitorsPerDay, openBlocs, REFERENCE_BLOCS } from '../sim/clients';
 import { COLOR_INFO, gradeLabel } from '../sim/grades';
 import { stockTotal } from '../sim/holds';
-import { checkBloc } from '../sim/setting';
+import { checkBloc, estimatedColorOf, gradeColorOf } from '../sim/setting';
 import { dayName } from '../sim/time';
 import { Shop } from './Shop';
 import { StatsModal } from './StatsUi';
@@ -230,7 +231,7 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
             Poser les tapis ({formatMoney(wallCosts(w).mats)})
           </button>
         )}
-        <WallBlocs game={game} wallId={w.id} />
+        <WallBlocs game={game} tools={tools} wallId={w.id} />
         <button class="wide primary" onClick={() => tools.openEditor(w.id)}>🧗 Ouvrir des blocs</button>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
       </section>
@@ -262,11 +263,12 @@ function BuildingCard({ game }: { game: Game }) {
       <div class={status.canOpen ? 'ok' : 'error'}>
         {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}
       </div>
+      {status.canOpen && <ExpectedAttendance game={game} />}
     </section>
   );
 }
 
-function WallBlocs({ game, wallId }: { game: Game; wallId: number }) {
+function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController; wallId: number }) {
   const blocs = game.state.gym.blocs.filter((b) => b.wallId === wallId);
   if (!blocs.length) return <p class="muted small">Aucun bloc sur ce pan. Stock : {stockTotal(game.state.gym.holdStock)} prises.</p>;
   return (
@@ -276,11 +278,33 @@ function WallBlocs({ game, wallId }: { game: Game; wallId: number }) {
         const label = b.status === 'open' ? (b.gradeIdx !== null ? gradeLabel(b.gradeIdx) : 'ouvert') : errors ? 'brouillon ⚠' : 'brouillon';
         return (
           <li key={b.id}>
-            <i class="dot" style={{ background: COLOR_INFO[b.color].hex }} /> {b.name}
+            <i class="dot" style={{ background: COLOR_INFO[gradeColorOf(b)].hex }} /> {b.name}
             <span class="muted">{label}</span>
+            {b.status === 'open' && (() => {
+              const est = estimatedColorOf(game.state.gym.gradeScale, b);
+              return est && est !== gradeColorOf(b) ? (
+                <button class="relabel" title="Changer l'étiquette de cotation, sans démonter le bloc" onClick={() => tools.run({ type: 'setBlocLabel', id: b.id, color: est })}>
+                  🏷️ coter <i class="dot" style={{ background: COLOR_INFO[est].hex }} />
+                </button>
+              ) : null;
+            })()}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** Pourquoi il y a (ou non) du monde : fréquentation attendue selon les blocs ouverts et la réputation. */
+function ExpectedAttendance({ game }: { game: Game }) {
+  const s = game.state;
+  const n = openBlocs(s).length;
+  const perDay = expectedVisitorsPerDay(s.time.day, n, s.gym.reputation.stars);
+  return (
+    <div class="expect">
+      👥 Fréquentation attendue : ~{Math.round(perDay)} clients aujourd'hui · {n} bloc{n > 1 ? 's' : ''} ouvert{n > 1 ? 's' : ''} ({REFERENCE_BLOCS} conseillés) · réputation{' '}
+      {s.gym.reputation.stars.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ★
+      {n < 10 && <b> · Ouvre plus de blocs pour attirer du monde</b>}
+    </div>
   );
 }

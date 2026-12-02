@@ -10,8 +10,9 @@ export interface Bounds {
 
 /**
  * Caméra iso orthographique, façon jeu de gestion :
- * - clic droit glissé : rotation · Maj + clic droit ou clic molette : déplacement · molette : zoom
- * - ZQSD / WASD / flèches : déplacement · A / E : rotation de 45° · le clic gauche reste libre pour les outils
+ * - clic gauche glissé : déplacement (en mode Sélection ; les autres outils gardent le clic gauche)
+ * - molette enfoncée glissée (ou clic droit glissé) : rotation · molette : zoom
+ * - ZQSD / WASD / flèches : déplacement · A / E : rotation de 45°
  */
 export class CameraRig {
   readonly camera: THREE.OrthographicCamera;
@@ -29,7 +30,7 @@ export class CameraRig {
     c.target.set(cx, 0, cz);
     c.enableDamping = true;
     c.dampingFactor = 0.12;
-    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+    c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
     c.screenSpacePanning = false; // le déplacement reste au ras du sol
     c.minPolarAngle = THREE.MathUtils.degToRad(25);
     c.maxPolarAngle = THREE.MathUtils.degToRad(70);
@@ -43,6 +44,11 @@ export class CameraRig {
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => this.keys.clear());
+  }
+
+  /** Le clic gauche déplace la vue seulement quand aucun outil de construction ne l'utilise. */
+  setLeftDragPan(enabled: boolean): void {
+    this.controls.mouseButtons.LEFT = enabled ? THREE.MOUSE.PAN : null;
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {

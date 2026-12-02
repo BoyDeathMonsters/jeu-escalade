@@ -3,7 +3,7 @@ import { ANGLE_LABELS, profilePoints, type Wall } from '../sim/building';
 import type { Game } from '../sim/game';
 import { COLOR_INFO, describeRange, gradeLabel, GRADE_COLORS, MAX_GRADE, type GradeColor } from '../sim/grades';
 import { HOLD_MODELS, HOLD_TYPE_INFO, holdModel, holdRadius, insertGrid, insertLocal, insertPoint, INSERT_STEP, stockOf } from '../sim/holds';
-import { canPlaceHold, checkBloc, ROLE_LABELS, type HoldRole, type PlacedHold } from '../sim/setting';
+import { canPlaceHold, checkBloc, gradeColorOf, ROLE_LABELS, type HoldRole, type PlacedHold } from '../sim/setting';
 import { HoldIcon, HoldShape } from './HoldIcon';
 import { WallEditorView, type EditorHandlers, type EditorSceneState, type WallHit } from '../render/wallEditorView';
 import { useStore } from './store';
@@ -263,6 +263,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     wall,
     holds,
     focusBlocId: active?.id ?? null,
+    labels: new Map(blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex])),
     hoverHoldId: hover.holdId,
     hoverInsert: hover.insert ? { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy } : null,
     ghost: ghost3d,
@@ -283,6 +284,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
               return (
                 <button key={b.id} class={`bloc-chip ${b.id === active?.id ? 'active' : ''}`} onClick={() => tools.updateEditor({ blocId: b.id })}>
                   <i style={{ background: COLOR_INFO[b.color].hex }} />
+                  {b.label && <i class="tag" title={`Coté ${COLOR_INFO[b.label].label.toLowerCase()}`} style={{ background: COLOR_INFO[b.label].hex }} />}
                   {b.name}
                   <span>{b.status === 'draft' ? 'brouillon' : b.gradeIdx !== null ? gradeLabel(b.gradeIdx) : 'ouvert'}</span>
                   {c && c.errors.length > 0 && <em>⚠</em>}
@@ -324,11 +326,31 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                 <div class="estimate">
                   Estimation : <b>{check.estimate.label}</b>{' '}
                   <i class="dot" style={{ background: COLOR_INFO[check.estimatedColor ?? 'blanc'].hex }} /> {COLOR_INFO[check.estimatedColor ?? 'blanc'].label.toLowerCase()}
-                  <span class="muted small"> · {COLOR_INFO[active.color].label} = {describeRange(state.gym.gradeScale, active.color)}</span>
+                  <span class="muted small"> · {COLOR_INFO[gradeColorOf(active)].label} = {describeRange(state.gym.gradeScale, gradeColorOf(active))}</span>
                 </div>
               ) : (
                 <div class="muted">Pose des prises pour obtenir une estimation.</div>
               )}
+              <div class="label-row">
+                <span class="muted small">Cotation affichée (étiquette) :</span>
+                <div class="colors">
+                  {GRADE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      class={`swatch small ${gradeColorOf(active) === c ? 'active' : ''}`}
+                      title={`Coter ${COLOR_INFO[c].label.toLowerCase()} (${describeRange(state.gym.gradeScale, c)})`}
+                      style={{ background: COLOR_INFO[c].hex }}
+                      onClick={() => run({ type: 'setBlocLabel', id: active.id, color: c })}
+                    />
+                  ))}
+                </div>
+                {check.estimatedColor && check.estimatedColor !== gradeColorOf(active) && (
+                  <button class="wide" onClick={() => run({ type: 'setBlocLabel', id: active.id, color: check.estimatedColor! })}>
+                    🏷️ Coter {COLOR_INFO[check.estimatedColor].label.toLowerCase()}, comme l'estimation
+                  </button>
+                )}
+                {active.label && <div class="muted small">Prises {COLOR_INFO[active.color].label.toLowerCase()}s, étiquette {COLOR_INFO[active.label].label.toLowerCase()} au départ.</div>}
+              </div>
               {check.errors.map((e) => <div class="error" key={e}>⛔ {e}</div>)}
               {check.warnings.map((w) => <div class="warn" key={w}>⚠ {w}</div>)}
               {active.status === 'draft' ? (
@@ -420,7 +442,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
             <span>{status}</span>
             <span class="muted">
               {mode === '3d'
-                ? 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Clic droit glissé : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise'
+                ? 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Molette enfoncée glissée : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise'
                 : 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner'}
             </span>
           </div>

@@ -22,6 +22,7 @@ export interface EditorSceneState {
   wall: Wall;
   holds: PlacedHold[];
   focusBlocId: number | null;
+  labels?: Map<number, string>;
   hoverHoldId: number | null;
   hoverInsert: InsertRef | null;
   ghost: { ref: InsertRef; model: string; rot: number; color: GradeColor; valid: boolean } | null;
@@ -59,7 +60,7 @@ export function insertFrame(wall: Wall, ref: InsertRef): { point: THREE.Vector3;
 
 /**
  * Vue 3D de l'éditeur de pan : le pan seul, vu de face, avec ses vrais angles (dévers, toit).
- * Clic gauche = outil · clic droit glissé = tourner · molette = zoom · Maj + molette = tourner la prise.
+ * Clic gauche = outil · molette enfoncée (ou clic droit) glissée = tourner · molette = zoom · Maj + molette = tourner la prise.
  */
 export class WallEditorView {
   private readonly renderer: THREE.WebGLRenderer;
@@ -91,7 +92,7 @@ export class WallEditorView {
     this.scene.add(floor, this.wallGroup, this.overlay);
 
     const c = new OrbitControls(this.camera, this.renderer.domElement);
-    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
     c.enableDamping = true;
     c.minDistance = 1;
     c.maxDistance = 25;
@@ -163,11 +164,11 @@ export class WallEditorView {
 
   update(s: EditorSceneState): void {
     this.wall = s.wall;
-    const key = JSON.stringify([s.wall.width, s.wall.segments, s.wall.mats, s.holds, s.focusBlocId]);
+    const key = JSON.stringify([s.wall.width, s.wall.segments, s.wall.mats, s.holds, s.focusBlocId, [...(s.labels ?? [])]]);
     if (key !== this.wallKey) {
       disposeTree(this.wallGroup);
       this.wallGroup.clear();
-      this.wallGroup.add(buildWallMesh({ ...s.wall, x: 0, z: 0, rot: 0 }, { holds: s.holds, focusBlocId: s.focusBlocId }));
+      this.wallGroup.add(buildWallMesh({ ...s.wall, x: 0, z: 0, rot: 0 }, { holds: s.holds, focusBlocId: s.focusBlocId, labels: s.labels }));
       this.wallKey = key;
     }
     const fit = JSON.stringify([s.wall.id, s.wall.width, s.wall.segments]);

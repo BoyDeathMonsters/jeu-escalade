@@ -26,6 +26,8 @@ export function buildWallMesh(
     holds?: PlacedHold[];
     /** Éditeur : les prises des autres blocs sont estompées. */
     focusBlocId?: number | null;
+    /** Étiquette de cotation par bloc (couleur du scotch de départ quand elle diffère des prises). */
+    labels?: Map<number, string>;
   } = {},
 ): THREE.Group {
   const root = new THREE.Group();
@@ -58,7 +60,7 @@ export function buildWallMesh(
       panel.add(tNuts(W, s.length));
       const focus = opts.focusBlocId;
       for (const h of opts.holds ?? [])
-        if (h.seg === i) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus));
+        if (h.seg === i) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId)));
     }
   });
 
@@ -118,7 +120,7 @@ export function buildWallMesh(
 }
 
 /** Prise posée sur son insert, dans le repère du panneau (centre du segment), avec le scotch de départ / top. */
-function placeHold(h: PlacedHold, W: number, L: number, dim = false): THREE.Group {
+function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: string): THREE.Group {
   const { u, s } = insertLocal(W, h.ix, h.iy);
   const g = new THREE.Group();
   g.position.set(u, s - L / 2, PANEL_T / 2);
@@ -130,7 +132,7 @@ function placeHold(h: PlacedHold, W: number, L: number, dim = false): THREE.Grou
     const r = holdRadius(holdModel(h.model));
     const tapes = h.role === 'top' ? [-0.025, 0.025] : [0];
     for (const dx of tapes) {
-      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.07), mat('#f7f5ee'));
+      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.07), mat(tagColor ?? '#f7f5ee'));
       tape.position.set(dx, -r * HOLD_VISUAL_SCALE - 0.045, 0.002);
       g.add(tape);
     }

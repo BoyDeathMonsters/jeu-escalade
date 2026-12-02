@@ -190,9 +190,10 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); backgr
 
 /* ---------- Clients, stats, absence ---------- */
 .hud-rep { gap: 10px; }
-.stars { color: #f2a730; letter-spacing: 1px; }
-.report, .stats { width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
-.report header, .stats header { flex-wrap: wrap; }
+.stars { position: relative; display: inline-block; white-space: nowrap; line-height: 1; letter-spacing: 1px; }
+.stars .on { position: absolute; left: 0; top: 0; overflow: hidden; color: #f2a730; }
+.report, .stats-modal { width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.report header, .stats-modal header { flex-wrap: wrap; }
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .kpis div { background: var(--bg); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; }
 .kpis b { font-size: 20px; }
@@ -210,3 +211,13 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); backgr
 .reviews li.bad { background: #fde9e6; }
 .reviews li.good { background: #e6f4e9; }
 .stars .off { color: #ddd4c4; }
+.label-row { margin: 6px 0; }
+.swatch.small { width: 20px; height: 20px; }
+.bloc-chip i.tag { width: 10px; height: 10px; margin-left: -6px; border-radius: 3px; }
+.panel button.relabel { margin-left: 6px; padding: 2px 6px; font-size: 11px; border: 1px solid var(--line); }
+.building-card .expect { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.side-panel { overflow-x: hidden; }
+.panel { min-width: 0; }
+.wall-blocs li { flex-wrap: wrap; }
+.wall-blocs li .muted { margin-left: auto; }
+.panel button.relabel { display: inline-flex; align-items: center; gap: 4px; margin-left: 0; text-align: center; }

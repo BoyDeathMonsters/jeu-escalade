@@ -4,7 +4,7 @@ import { COLOR_INFO, colorRange, MAX_GRADE, type GradeScale } from './grades';
 import { insertPoint } from './holds';
 import type { Point } from './nav';
 import { nextFloat, nextNormal, pick, type RngState } from './rng';
-import type { Bloc } from './setting';
+import { gradeColorOf, type Bloc } from './setting';
 import type { GameState } from './state';
 import { dayOfWeek, OPEN_MINUTE } from './time';
 
@@ -133,7 +133,7 @@ export function baseRate(day: number, minute: number): number {
 /** Attractivité : nombre de blocs ouverts et réputation. */
 export function attractiveness(openBlocs: number, stars: number): number {
   if (openBlocs <= 0) return 0;
-  const blocs = Math.pow(Math.min(1.3, openBlocs / data.arrivals.referenceBlocs), 0.7);
+  const blocs = Math.pow(Math.min(1.3, openBlocs / data.arrivals.referenceBlocs), 0.5);
   return blocs * (0.4 + 0.2 * stars);
 }
 
@@ -149,6 +149,14 @@ export function openBlocs(state: GameState, nav?: NavMap): Bloc[] {
     return ok.get(b.wallId) as boolean;
   });
 }
+
+/** Clients attendus sur une journée d'ouverture complète. */
+export function expectedVisitorsPerDay(day: number, openBlocsCount: number, stars: number): number {
+  const table = dayOfWeek(day) >= 5 ? data.arrivals.weekend : data.arrivals.weekday;
+  return table.reduce((a, b) => a + b, 0) * attractiveness(openBlocsCount, stars);
+}
+
+export const REFERENCE_BLOCS = data.arrivals.referenceBlocs;
 
 // ---------------------------------------------------------------- Choix du bloc (4.4)
 
@@ -166,7 +174,7 @@ export interface ChoiceContext {
 
 /** Note d'envie d'un client pour un bloc (0 = jamais). */
 export function blocAppeal(c: Pick<Client, 'level' | 'profile' | 'sends' | 'tries'>, b: Bloc, ctx: ChoiceContext, warmup: boolean): number {
-  const [lo, hi] = colorRange(ctx.scale, b.color);
+  const [lo, hi] = colorRange(ctx.scale, gradeColorOf(b));
   if (lo > c.level + 1.5) return 0; // la couleur annonce un bloc trop dur : il ne s'y risque pas
   const expected = (lo + Math.min(hi, MAX_GRADE)) / 2;
   const target = c.level - (warmup ? 2 : 0.5);
@@ -219,8 +227,8 @@ export function attemptDurationMs(handMoves: number): number {
  */
 export function gradeComplaint(r: RngState, scale: GradeScale, b: Bloc, level: number): string | null {
   const felt = trueGrade(b) + nextNormal(r, 0, 0.35 + 0.1 * Math.abs(trueGrade(b) - level));
-  const [lo, hi] = colorRange(scale, b.color);
-  const color = COLOR_INFO[b.color].label.toLowerCase();
+  const [lo, hi] = colorRange(scale, gradeColorOf(b));
+  const color = COLOR_INFO[gradeColorOf(b)].label.toLowerCase();
   if (felt > hi + BEHAVIOUR.complaintThreshold) return pick(r, [`Trop dur pour un ${color} !`, `Ce ${color} est sous-coté…`, `${b.name} : vraiment pas un ${color}`]);
   if (felt < lo - BEHAVIOUR.complaintThreshold) return pick(r, [`Trop facile pour un ${color}`, `${b.name} : surcoté`, `Un ${color} ? C'est un échauffement…`]);
   return null;

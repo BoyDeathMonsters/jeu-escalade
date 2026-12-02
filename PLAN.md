@@ -187,6 +187,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 4.9 | Simulation rapide de l'absence : on ne simule pas chaque client minute par minute, mais des résultats agrégés | Rattraper 7 jours d'absence en moins de 2 s ; les recettes et la fréquentation restent proches (±10 %) de la simulation détaillée · ✅ test (calcul agrégé au-delà de 30 min d'absence) |
 | 4.10 | Rapport « Pendant ton absence » (clients, recettes, incidents, avis) | S'affiche au retour avec des chiffres cohérents avec la compta · ✅ test + fenêtre « Pendant ton absence » |
 | 4.11 | Un seul onglet joue à la fois (la sauvegarde n'est jamais écrasée par un 2ᵉ onglet) | ✅ test ; écran « Le jeu est ouvert dans un autre onglet » avec « Jouer ici » |
+| 4.12 | Changer la cotation affichée d'un bloc (étiquette) sans le rouvrir ; fréquentation attendue affichée | ✅ test (plus de plaintes après recotation) ; bouton « 🏷️ coter » dans la fiche du pan et dans l'éditeur |
 
 ### Phase 5 — Économie
 | # | Tâche | Critère d'acceptation |

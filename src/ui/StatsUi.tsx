@@ -7,11 +7,12 @@ import { formatMoney } from './format';
 import type { ToolController } from './tools';
 
 export function Stars({ value }: { value: number }) {
-  const full = Math.round(value);
+  // Remplissage exact : 2,56 → 2 étoiles pleines et un peu plus de la moitié de la 3ᵉ.
+  const pct = (Math.max(0, Math.min(5, value)) / 5) * 100;
   return (
-    <span class="stars" title={`${value.toFixed(2)} / 5`}>
-      {'★'.repeat(full)}
-      <span class="off">{'★'.repeat(5 - full)}</span>
+    <span class="stars" title={`${value.toFixed(2)} / 5`} aria-label={`${value.toFixed(1)} étoiles sur 5`}>
+      <span class="off">★★★★★</span>
+      <span class="on" style={{ width: `${pct}%` }}>★★★★★</span>
     </span>
   );
 }
@@ -69,7 +70,7 @@ export function StatsModal({ game, tools }: { game: Game; tools: ToolController 
   const close = () => tools.ui.set({ statsOpen: false });
   return (
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div class="modal stats">
+      <div class="modal stats-modal">
         <header>
           <h3>📊 Fréquentation et avis</h3>
           <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>

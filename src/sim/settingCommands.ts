@@ -20,7 +20,8 @@ export type SettingCommand =
   | { type: 'finishBloc'; id: number }
   | { type: 'reopenBloc'; id: number }
   | { type: 'removeBloc'; id: number }
-  | { type: 'setGradeScale'; scale: GradeScale };
+  | { type: 'setGradeScale'; scale: GradeScale }
+  | { type: 'setBlocLabel'; id: number; color: GradeColor };
 
 type Handlers = {
   [K in SettingCommand['type']]: (game: Game, cmd: Extract<SettingCommand, { type: K }>) => CommandResult;
@@ -164,6 +165,15 @@ export const SETTING_HANDLERS: Handlers = {
     gym.holds = gym.holds.filter((h) => h.blocId !== id);
     gym.blocs = gym.blocs.filter((b) => b.id !== id);
     game.bus.emit('stock:changed', {});
+    changed(game, bloc.wallId);
+    return OK;
+  },
+  /** Change la cotation affichée (étiquette) sans démonter ni rouvrir le bloc. */
+  setBlocLabel(game, { id, color }) {
+    const bloc = game.state.gym.blocs.find((b) => b.id === id);
+    if (!bloc) return fail('Bloc introuvable');
+    if (!isColor(color)) return fail('Couleur inconnue');
+    bloc.label = color === bloc.color ? null : color;
     changed(game, bloc.wallId);
     return OK;
   },

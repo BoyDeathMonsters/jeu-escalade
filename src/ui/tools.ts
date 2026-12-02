@@ -80,6 +80,7 @@ export class ToolController {
   });
   private pointer: { x: number; y: number } | null = null;
   private dragStart: { x: number; z: number } | null = null;
+  private selectDown: { x: number; y: number } | null = null;
 
   constructor(private readonly game: Game, private readonly scene: GymScene) {
     const c = scene.canvas;
@@ -97,7 +98,12 @@ export class ToolController {
       this.onPrimaryDown(e);
     });
     window.addEventListener('pointerup', (e) => {
-      if (e.button !== 0 || !this.dragStart) return;
+      if (e.button !== 0) return;
+      // Sélection : un clic sans glisser sélectionne ; un clic glissé déplace la vue.
+      const down = this.selectDown;
+      this.selectDown = null;
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) this.select(this.scene.pickObject(e.clientX, e.clientY));
+      if (!this.dragStart) return;
       this.pointer = { x: e.clientX, y: e.clientY };
       this.onPrimaryUp();
     });
@@ -117,6 +123,7 @@ export class ToolController {
 
   setTool(tool: ToolKind, zoneType?: ZoneType): void {
     this.dragStart = null;
+    this.scene.rig.setLeftDragPan(tool === 'select');
     this.ui.set({ tool, ...(zoneType ? { zoneType } : {}), hover: null, message: null, ...(tool !== 'select' ? { selection: null } : {}) });
     this.refresh();
   }
@@ -239,7 +246,7 @@ export class ToolController {
       this.scene.canvas.setPointerCapture(e.pointerId);
       this.refresh();
     } else if (tool === 'select') {
-      this.select(this.pointer ? this.scene.pickObject(this.pointer.x, this.pointer.y) : null);
+      this.selectDown = { x: e.clientX, y: e.clientY };
     } else if (tool === 'demolish' && this.pointer) {
       const pick = this.scene.pickObject(this.pointer.x, this.pointer.y);
       if (pick) this.demolish(pick);

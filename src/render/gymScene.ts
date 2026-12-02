@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { computeNav, wallIssues, type Rect, type WallSpec, type ZoneSpec } from '../sim/building';
 import type { GameState } from '../sim/state';
+import { COLOR_INFO } from '../sim/grades';
 import { CameraRig } from './cameraRig';
 import { PeopleLayer } from './people';
 import { disposeTree, lineMat, mat, textSprite } from './materials';
@@ -145,8 +146,11 @@ export class GymScene {
     disposeTree(this.world);
     this.world.clear();
     const nav = computeNav(state);
+    const labels = new Map(state.gym.blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex]));
     for (const w of state.gym.walls)
-      this.world.add(buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id) }));
+      this.world.add(
+        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels }),
+      );
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id }));
   }
 

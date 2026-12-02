@@ -31,6 +31,16 @@ export interface Bloc {
   gradeIdx: number | null;
   /** Difficulté réelle, cachée (estimation ± erreur de l'ouvreur) : c'est elle que ressentent les clients. */
   trueIdx?: number | null;
+  /**
+   * Cotation affichée (étiquette au départ) quand elle diffère de la couleur des prises.
+   * Changer l'étiquette ne demande pas de démonter le bloc, comme en salle.
+   */
+  label?: GradeColor | null;
+}
+
+/** Couleur de cotation annoncée aux grimpeurs (étiquette, sinon couleur des prises). */
+export function gradeColorOf(b: Pick<Bloc, 'color' | 'label'>): GradeColor {
+  return b.label ?? b.color;
 }
 
 const m = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
@@ -175,10 +185,11 @@ export function checkBloc(state: GameState, bloc: Bloc): BlocCheck {
     const scale = state.gym.gradeScale;
     const est = colorForGrade(scale, res.estimate.index);
     res.estimatedColor = est;
-    if (est !== bloc.color) {
-      const harder = GRADE_COLORS.indexOf(est) > GRADE_COLORS.indexOf(bloc.color);
+    const shown = gradeColorOf(bloc);
+    if (est !== shown) {
+      const harder = GRADE_COLORS.indexOf(est) > GRADE_COLORS.indexOf(shown);
       res.warnings.push(
-        `Estimation ${res.estimate.label} (${COLOR_INFO[est].label.toLowerCase()}) : plus ${harder ? 'dur' : 'facile'} qu'un ${COLOR_INFO[bloc.color].label.toLowerCase()}`,
+        `Estimation ${res.estimate.label} (${COLOR_INFO[est].label.toLowerCase()}) : plus ${harder ? 'dur' : 'facile'} qu'un ${COLOR_INFO[shown].label.toLowerCase()}`,
       );
     }
   }
