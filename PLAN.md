@@ -137,7 +137,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 0.3 | Définir le périmètre du MVP | La liste « dans le MVP / hors MVP » est validée · ✅ Validé : [docs/MVP.md](docs/MVP.md) |
 | 0.4 | Esquisser la direction artistique (bonhomme, prises, palette) | 3 croquis ou moodboards validés · ✅ Validé : 4 planches 3D dans [docs/direction-artistique.html](docs/direction-artistique.html) |
 
-### Phase 1 — Fondations techniques 🟡 livrée le 2026-12-02, à valider
+### Phase 1 — Fondations techniques ✅ validée le 2026-12-02
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 1.1 | Initialiser le projet (Vite, TS, Three.js, Preact, Vitest, ESLint) | `npm run dev` affiche une page ; `npm test` passe · ✅ dev, test, lint, typecheck et build OK |
