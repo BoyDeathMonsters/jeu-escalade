@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "decouverte": { "label": "Découverte", "share": 0.25, "levelMean": 1, "levelSd": 0.8, "sessionMin": [60, 90], "stamina": 0.8, "steepLike": -0.4 },
+    "debutant": { "label": "Débutant", "share": 0.35, "levelMean": 3, "levelSd": 1, "sessionMin": [75, 110], "stamina": 1, "steepLike": -0.1 },
+    "habitue": { "label": "Habitué", "share": 0.3, "levelMean": 6, "levelSd": 1.4, "sessionMin": [90, 140], "stamina": 1.2, "steepLike": 0.25 },
+    "fort": { "label": "Fort grimpeur", "share": 0.1, "levelMean": 10, "levelSd": 1.6, "sessionMin": [100, 150], "stamina": 1.4, "steepLike": 0.6 }
+  },
+  "arrivals": {
+    "comment": "Arrivées par heure d'ouverture (10 h → 22 h) pour une salle de référence : 30 blocs ouverts, 3 étoiles.",
+    "weekday": [4, 4, 9, 7, 4, 4, 6, 12, 22, 24, 18, 10, 3],
+    "weekend": [8, 12, 12, 14, 18, 20, 20, 18, 14, 10, 6, 4, 2],
+    "referenceBlocs": 30
+  },
+  "pricing": { "entryCents": 1400 },
+  "behaviour": {
+    "walkSpeed": 1.1,
+    "successSlope": 1.1,
+    "fatigueLevelLoss": 2,
+    "leaveFatigue": 0.85,
+    "leaveMood": 0.2,
+    "reviewChance": 0.3,
+    "complaintThreshold": 0.6,
+    "settingNoiseSd": 0.6,
+    "reputationWindow": 100,
+    "startStars": 3,
+    "absenceModeMinutes": 30
+  }
+}

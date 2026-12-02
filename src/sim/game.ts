@@ -1,4 +1,5 @@
 import { COMMAND_HANDLERS, type Command, type CommandResult } from './commands';
+import type { AbsenceReport } from './clientSystem';
 import { EventBus, type GameEvents } from './events';
 import { createInitialState, type GameState, type StartTime } from './state';
 import { CLOSE_MINUTE, DAYS_PER_WEEK, MINUTES_PER_DAY, OPEN_MINUTE } from './time';
@@ -17,9 +18,17 @@ export interface System {
   simulateAbsence?(game: Game, minutes: number): void;
 }
 
+export function emptyAbsenceReport(): AbsenceReport {
+  return { minutes: 0, visitors: 0, revenueCents: 0, attempts: 0, sends: 0, reviews: 0, starsSum: 0, complaints: [], quotes: [] };
+}
+
 export class Game {
   readonly bus = new EventBus<GameEvents>();
   private systems: System[] = [];
+  /** Vrai pendant le rattrapage d'une absence : les systèmes utilisent leur calcul rapide. */
+  absent = false;
+  /** Bilan de la dernière absence, en attente d'être affiché. */
+  absenceReport: AbsenceReport | null = null;
 
   constructor(public state: GameState) {}
 
@@ -60,6 +69,25 @@ export class Game {
       this.bus.emit('week:start', { week });
     }
     this.bus.emit('day:start', { day: t.day });
+  }
+
+  /** Exécute fn en mode « absence » (rattrapage rapide) et cumule le bilan. */
+  runAbsent<T>(fn: () => T): T {
+    const was = this.absent;
+    this.absent = true;
+    this.absenceReport ??= emptyAbsenceReport();
+    try {
+      return fn();
+    } finally {
+      this.absent = was;
+    }
+  }
+
+  /** Récupère (et efface) le bilan de l'absence. */
+  takeAbsenceReport(): AbsenceReport | null {
+    const r = this.absenceReport;
+    this.absenceReport = null;
+    return r;
   }
 
   /** Remplace l'état (chargement d'une sauvegarde). */

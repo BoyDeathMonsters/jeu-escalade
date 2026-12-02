@@ -263,7 +263,7 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
 
 export const NAV_CELL = 0.5;
 
-function entranceCell(b: Building): { x: number; z: number } {
+export function entranceCell(b: Building): { x: number; z: number } {
   const ix = Math.min(Math.floor(b.entrance.x / NAV_CELL), Math.round(b.widthM / NAV_CELL) - 1);
   const iz = Math.min(Math.floor(b.entrance.z / NAV_CELL), Math.round(b.depthM / NAV_CELL) - 1);
   return { x: (ix + 0.5) * NAV_CELL, z: (iz + 0.5) * NAV_CELL };
@@ -276,7 +276,8 @@ export interface NavMap {
 }
 
 /** Cases de 0,5 m atteignables à pied depuis l'entrée (les structures des pans bloquent). */
-export function computeNav(state: GameState): NavMap {
+/** Grille de 0,5 m : 1 = case occupée par la structure d'un pan. */
+export function blockedGrid(state: GameState): { nx: number; nz: number; blocked: Uint8Array } {
   const b = state.building;
   const nx = Math.round(b.widthM / NAV_CELL);
   const nz = Math.round(b.depthM / NAV_CELL);
@@ -288,6 +289,12 @@ export function computeNav(state: GameState): NavMap {
       const cz = (iz + 0.5) * NAV_CELL;
       if (blocks.some((r) => containsPoint(r, cx, cz))) blocked[iz * nx + ix] = 1;
     }
+  return { nx, nz, blocked };
+}
+
+export function computeNav(state: GameState): NavMap {
+  const b = state.building;
+  const { nx, nz, blocked } = blockedGrid(state);
   const reachable = new Uint8Array(nx * nz);
   const e = entranceCell(b);
   const start = Math.floor(e.z / NAV_CELL) * nx + Math.floor(e.x / NAV_CELL);

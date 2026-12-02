@@ -28,9 +28,18 @@ export class TimeDriver {
     return paused ? 0 : this.advance(dtMs * speed);
   }
 
-  /** Rattrape une absence : toujours à ×1, que le jeu soit en pause ou non. */
+  /**
+   * Rattrape une absence : toujours à ×1, que le jeu soit en pause ou non.
+   * Au-delà de quelques dizaines de minutes, les systèmes passent en calcul rapide (agrégé).
+   */
   catchUp(elapsedMs: number): number {
-    return this.advance(Math.max(0, elapsedMs));
+    const ms = Math.max(0, elapsedMs);
+    if (ms < balance.time.absenceModeMinutes * 60_000) return this.advance(ms);
+    return this.game.runAbsent(() => {
+      const n = this.advance(ms);
+      if (this.game.absenceReport) this.game.absenceReport.minutes += n;
+      return n;
+    });
   }
 
   private advance(gameMs: number): number {

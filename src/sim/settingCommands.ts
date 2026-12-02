@@ -1,9 +1,12 @@
 import type { CommandResult } from './commands';
 import type { Game } from './game';
-import { COLOR_INFO, GRADE_COLORS, validateScale, type GradeColor, type GradeScale } from './grades';
+import { COLOR_INFO, GRADE_COLORS, MAX_GRADE, validateScale, type GradeColor, type GradeScale } from './grades';
 import { addToStock, holdModel, PACKS, stockOf } from './holds';
+import { nextNormal } from './rng';
 import { cannotAfford, changeMoney } from './money';
 import { blocHolds, canPlaceHold, checkBloc, nextBlocName, type HoldRole } from './setting';
+
+import CLIENT_DATA from '../data/clients.json';
 
 /** Commandes d'achat de prises et d'ouverture de blocs. */
 export type SettingCommand =
@@ -138,6 +141,8 @@ export const SETTING_HANDLERS: Handlers = {
     if (check.errors.length) return fail(check.errors[0] as string);
     bloc.status = 'open';
     bloc.gradeIdx = check.estimate?.index ?? null;
+    bloc.trueIdx =
+      bloc.gradeIdx === null ? null : Math.max(0, Math.min(MAX_GRADE, bloc.gradeIdx + nextNormal(game.state.rng, 0, CLIENT_DATA.behaviour.settingNoiseSd)));
     bloc.setDay = game.state.time.day;
     changed(game, bloc.wallId);
     return OK;

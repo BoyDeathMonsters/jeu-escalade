@@ -29,6 +29,8 @@ export interface Bloc {
   setDay: number;
   /** Cotation estimée (indice Font) au moment où le bloc a été terminé. */
   gradeIdx: number | null;
+  /** Difficulté réelle, cachée (estimation ± erreur de l'ouvreur) : c'est elle que ressentent les clients. */
+  trueIdx?: number | null;
 }
 
 const m = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;

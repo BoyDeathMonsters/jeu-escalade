@@ -35,3 +35,23 @@ export function pick<T>(r: RngState, items: readonly T[]): T {
   if (items.length === 0) throw new RangeError('pick: liste vide');
   return items[nextInt(r, 0, items.length - 1)] as T;
 }
+
+/** Tirage gaussien (Box-Muller). */
+export function nextNormal(r: RngState, mean = 0, sd = 1): number {
+  const u = Math.max(nextFloat(r), 1e-12);
+  const v = nextFloat(r);
+  return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/** Tirage de Poisson (petites moyennes, méthode de Knuth). */
+export function nextPoisson(r: RngState, lambda: number): number {
+  if (lambda <= 0) return 0;
+  const L = Math.exp(-lambda);
+  let k = 0;
+  let p = 1;
+  do {
+    k++;
+    p *= nextFloat(r);
+  } while (p > L);
+  return k - 1;
+}

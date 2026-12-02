@@ -1,5 +1,6 @@
 import balance from '../data/balance.json';
 import type { Building, Wall, Zone } from './building';
+import { initialReputation, type Client, type DayStats, type Reputation } from './clients';
 import { defaultGradeScale, type GradeScale } from './grades';
 import { starterStock, type HoldStock } from './holds';
 import type { Bloc, PlacedHold } from './setting';
@@ -41,9 +42,13 @@ export interface GameState {
     holds: PlacedHold[];
     blocs: Bloc[];
     gradeScale: GradeScale;
+    reputation: Reputation;
     /** Prochain identifiant d'objet (pans, zones, prises, blocs). */
     nextId: number;
   };
+  /** Clients présents dans la salle. */
+  clients: Client[];
+  stats: { days: DayStats[] };
 }
 
 export interface StartTime {
@@ -63,6 +68,8 @@ export function createInitialState(seed: number, start: StartTime = { day: 0, mi
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), nextId: 1 },
+    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    clients: [],
+    stats: { days: [] },
   };
 }

@@ -1,10 +1,11 @@
 import { defaultGradeScale } from '../sim/grades';
+import { initialReputation } from '../sim/clients';
 import { starterStock } from '../sim/holds';
 import { defaultBuilding, type GameState } from '../sim/state';
 
 export const SAVE_FORMAT = 'crux-save';
 /** Incrémenter à chaque changement de structure de GameState, et ajouter une migration. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -30,6 +31,16 @@ export const MIGRATIONS: Record<number, Migration> = {
     ...s,
     gym: { ...(s.gym as object), holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale() },
   }),
+  // v4 → v5 : clients, statistiques, réputation ; difficulté réelle des blocs = estimation.
+  4: (s) => {
+    const gym = s.gym as { blocs: { gradeIdx: number | null }[] };
+    return {
+      ...s,
+      gym: { ...gym, reputation: initialReputation(), blocs: gym.blocs.map((b) => ({ ...b, trueIdx: b.gradeIdx })) },
+      clients: [],
+      stats: { days: [] },
+    };
+  },
 };
 
 export class SaveError extends Error {}
@@ -90,7 +101,8 @@ function assertGameState(s: Record<string, unknown>): asserts s is Record<string
     isObject(s.building) && typeof s.building.widthM === 'number' && isObject(s.building.entrance) &&
     isObject(s.gym) && typeof s.gym.name === 'string' && typeof s.gym.money === 'number' &&
     Array.isArray(s.gym.walls) && Array.isArray(s.gym.zones) && typeof s.gym.nextId === 'number' &&
-    isObject(s.gym.holdStock) && Array.isArray(s.gym.holds) && Array.isArray(s.gym.blocs) && isObject(s.gym.gradeScale);
+    isObject(s.gym.holdStock) && Array.isArray(s.gym.holds) && Array.isArray(s.gym.blocs) && isObject(s.gym.gradeScale) &&
+    isObject(s.gym.reputation) && Array.isArray(s.clients) && isObject(s.stats);
   if (!ok) throw new SaveError('Sauvegarde incomplète');
 }
 
