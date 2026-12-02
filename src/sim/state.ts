@@ -1,4 +1,5 @@
 import balance from '../data/balance.json';
+import type { Building, Wall, Zone } from './building';
 import { createRng, type RngState } from './rng';
 
 export type Speed = 1 | 3 | 10;
@@ -25,10 +26,15 @@ export interface GameState {
     /** Temps de jeu (ms) accumulé vers la prochaine minute : rien n'est perdu entre deux sessions. */
     carryMs: number;
   };
+  building: Building;
   gym: {
     name: string;
     /** Trésorerie en centimes (entiers : pas d'erreur d'arrondi). */
     money: number;
+    walls: Wall[];
+    zones: Zone[];
+    /** Prochain identifiant d'objet construit. */
+    nextId: number;
   };
 }
 
@@ -37,12 +43,18 @@ export interface StartTime {
   minute: number;
 }
 
+export function defaultBuilding(): Building {
+  const b = balance.building;
+  return { ...b, entrance: { ...b.entrance } };
+}
+
 export function createInitialState(seed: number, start: StartTime = { day: 0, minute: balance.time.openMinute }): GameState {
   return {
     seed,
     rng: createRng(seed),
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
-    gym: { name: balance.start.gymName, money: balance.start.moneyCents },
+    building: defaultBuilding(),
+    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], nextId: 1 },
   };
 }

@@ -1,0 +1,350 @@
+import balance from '../data/balance.json';
+import type { GameState } from './state';
+
+/**
+ * Construction de la salle : pans de mur (profils à segments), tapis, zones, accès.
+ * Repère : x = largeur, z = profondeur du bâtiment, 1 unité = 1 m, origine au coin du fond à gauche.
+ */
+
+export type Rot = 0 | 1 | 2 | 3;
+/** Un segment de pan, de bas en haut. angle / verticale : < 0 dalle, 0 vertical, > 0 dévers, 90 toit. */
+export interface Segment {
+  length: number;
+  angle: number;
+}
+export interface WallSpec {
+  /** Milieu du pied du pan (le bas de la face grimpable). */
+  x: number;
+  z: number;
+  /** Orientation de la face grimpable : 0 → +z, 1 → +x, 2 → −z, 3 → −x. */
+  rot: Rot;
+  width: number;
+  segments: Segment[];
+  mats: boolean;
+}
+export interface Wall extends WallSpec {
+  id: number;
+  name: string;
+  builtDay: number;
+  wallCostCents: number;
+  matsCostCents: number;
+}
+
+export type ZoneType = 'accueil' | 'vestiaire' | 'repos';
+export const ZONE_TYPES: readonly ZoneType[] = ['accueil', 'vestiaire', 'repos'];
+export interface ZoneSpec {
+  type: ZoneType;
+  /** Coin min (x, z) et dimensions, alignés sur les axes. */
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}
+export interface Zone extends ZoneSpec {
+  id: number;
+  costCents: number;
+}
+
+export interface Building {
+  widthM: number;
+  depthM: number;
+  ceilingM: number;
+  rentPerMonthCents: number;
+  entrance: { x: number; z: number };
+}
+
+export interface Rect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export const CONSTRUCTION = balance.construction;
+export const ZONE_DEFS: Record<ZoneType, { label: string; costPerM2Cents: number; minAreaM2: number; max: number }> = balance.zones;
+export const ALLOWED_ANGLES: readonly number[] = CONSTRUCTION.angles;
+export const ANGLE_LABELS: Record<number, string> = {
+  [-10]: 'Dalle',
+  0: 'Vertical',
+  15: 'Dévers 15°',
+  30: 'Dévers 30°',
+  45: 'Dévers 45°',
+  90: 'Toit',
+};
+
+const EPS = 1e-6;
+const isMultiple = (x: number, step: number) => Math.abs(x / step - Math.round(x / step)) < 1e-6;
+const m = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
+
+// ---------------------------------------------------------------- Profil
+
+export interface ProfilePoint {
+  /** Distance depuis le pied du pan, vers la salle (> 0) ou vers l'arrière (< 0). */
+  v: number;
+  y: number;
+}
+
+export function profilePoints(segments: readonly Segment[]): ProfilePoint[] {
+  let v = 0;
+  let y = 0;
+  const pts: ProfilePoint[] = [{ v, y }];
+  for (const s of segments) {
+    const a = (s.angle * Math.PI) / 180;
+    v += s.length * Math.sin(a);
+    y += s.length * Math.cos(a);
+    pts.push({ v: Math.abs(v) < EPS ? 0 : v, y: Math.abs(y) < EPS ? 0 : y });
+  }
+  return pts;
+}
+
+export interface ProfileMetrics {
+  height: number;
+  /** Longueur développée de la face (somme des segments). */
+  length: number;
+  vMin: number;
+  vMax: number;
+}
+
+export function profileMetrics(segments: readonly Segment[]): ProfileMetrics {
+  const pts = profilePoints(segments);
+  return {
+    height: Math.max(...pts.map((p) => p.y)),
+    length: segments.reduce((s, x) => s + x.length, 0),
+    vMin: Math.min(0, ...pts.map((p) => p.v)),
+    vMax: Math.max(0, ...pts.map((p) => p.v)),
+  };
+}
+
+export function describeProfile(segments: readonly Segment[]): string {
+  return segments.map((s) => `${ANGLE_LABELS[s.angle] ?? `${s.angle}°`} ${m(s.length)}`).join(' → ');
+}
+
+// ---------------------------------------------------------------- Surfaces et coûts
+
+export function wallSurfaceM2(spec: Pick<WallSpec, 'width' | 'segments'>): number {
+  return spec.width * profileMetrics(spec.segments).length;
+}
+
+export function wallMatsAreaM2(spec: Pick<WallSpec, 'width' | 'segments'>): number {
+  return spec.width * (profileMetrics(spec.segments).vMax + CONSTRUCTION.matMarginM);
+}
+
+export function wallCosts(spec: Pick<WallSpec, 'width' | 'segments'>): { wall: number; mats: number } {
+  return {
+    wall: Math.round(wallSurfaceM2(spec) * CONSTRUCTION.wallCostPerM2Cents),
+    mats: Math.round(wallMatsAreaM2(spec) * CONSTRUCTION.matCostPerM2Cents),
+  };
+}
+
+export function zoneCost(spec: Pick<ZoneSpec, 'type' | 'w' | 'd'>): number {
+  return Math.round(spec.w * spec.d * ZONE_DEFS[spec.type].costPerM2Cents);
+}
+
+export function refundOf(cents: number): number {
+  return Math.round(cents * CONSTRUCTION.demolitionRefund);
+}
+
+// ---------------------------------------------------------------- Géométrie au sol
+
+/** Axes du pan : t le long de la largeur, n vers la salle (côté grimpeurs). */
+export function wallFrame(rot: Rot): { tx: number; tz: number; nx: number; nz: number } {
+  const a = (rot * Math.PI) / 2;
+  const r = (x: number) => Math.round(x);
+  return { tx: r(Math.cos(a)), tz: r(-Math.sin(a)), nx: r(Math.sin(a)), nz: r(Math.cos(a)) };
+}
+
+function localRect(spec: WallSpec, uMin: number, uMax: number, vMin: number, vMax: number): Rect {
+  const f = wallFrame(spec.rot);
+  const xs: number[] = [];
+  const zs: number[] = [];
+  for (const u of [uMin, uMax])
+    for (const v of [vMin, vMax]) {
+      xs.push(spec.x + f.tx * u + f.nx * v);
+      zs.push(spec.z + f.tz * u + f.nz * v);
+    }
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+/** Structure du pan (infranchissable). */
+export function wallBlockedRect(spec: WallSpec): Rect {
+  const { vMin } = profileMetrics(spec.segments);
+  return localRect(spec, -spec.width / 2, spec.width / 2, vMin - CONSTRUCTION.structureDepthM, 0);
+}
+
+/** Volume total du pan : structure + espace sous le dévers. Aucun autre pan ne peut s'y trouver. */
+export function wallFootprint(spec: WallSpec): Rect {
+  const { vMin, vMax } = profileMetrics(spec.segments);
+  return localRect(spec, -spec.width / 2, spec.width / 2, vMin - CONSTRUCTION.structureDepthM, vMax);
+}
+
+/** Zone de réception : sous le dévers + 2 m devant. */
+export function wallMatsRect(spec: WallSpec): Rect {
+  const { vMax } = profileMetrics(spec.segments);
+  return localRect(spec, -spec.width / 2, spec.width / 2, 0, vMax + CONSTRUCTION.matMarginM);
+}
+
+export function zoneRect(z: ZoneSpec): Rect {
+  return { minX: z.x, maxX: z.x + z.w, minZ: z.z, maxZ: z.z + z.d };
+}
+
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  return a.minX < b.maxX - EPS && b.minX < a.maxX - EPS && a.minZ < b.maxZ - EPS && b.minZ < a.maxZ - EPS;
+}
+
+function rectInside(r: Rect, b: Building): boolean {
+  return r.minX >= -EPS && r.minZ >= -EPS && r.maxX <= b.widthM + EPS && r.maxZ <= b.depthM + EPS;
+}
+
+function containsPoint(r: Rect, x: number, z: number): boolean {
+  return x > r.minX + EPS && x < r.maxX - EPS && z > r.minZ + EPS && z < r.maxZ - EPS;
+}
+
+// ---------------------------------------------------------------- Validation
+
+export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: number): string[] {
+  const C = CONSTRUCTION;
+  const errors: string[] = [];
+  if (!isMultiple(spec.x, 0.5) || !isMultiple(spec.z, 0.5)) errors.push('Position hors de la grille');
+  if (spec.width < C.minWallWidthM || spec.width > C.maxWallWidthM || !isMultiple(spec.width, 0.5))
+    errors.push(`Largeur entre ${C.minWallWidthM} et ${C.maxWallWidthM} m (par pas de 0,5 m)`);
+  if (spec.segments.length < 1 || spec.segments.length > C.maxSegments) errors.push(`Un pan a de 1 à ${C.maxSegments} segments`);
+  for (const s of spec.segments) {
+    if (!ALLOWED_ANGLES.includes(s.angle)) errors.push(`Angle non disponible : ${s.angle}°`);
+    if (s.length < C.minSegmentM - EPS || s.length > C.maxSegmentM + EPS || !isMultiple(s.length, 0.1))
+      errors.push(`Segment de ${C.minSegmentM} à ${C.maxSegmentM} m (par pas de 0,1 m)`);
+  }
+  if (spec.segments[0]?.angle === 90) errors.push('Un pan ne peut pas commencer par un toit');
+  if (errors.length) return errors;
+
+  const b = state.building;
+  const { height } = profileMetrics(spec.segments);
+  const maxH = Math.min(C.maxBoulderHeightM, b.ceilingM);
+  if (height > maxH + EPS) errors.push(`Trop haut : ${m(height)} (max ${m(maxH)} en bloc)`);
+
+  const fp = wallFootprint(spec);
+  const mats = wallMatsRect(spec);
+  if (!rectInside(fp, b)) errors.push('Le pan dépasse du bâtiment');
+  else if (!rectInside(mats, b)) errors.push(`Pas assez de place devant le pan pour les tapis (${m(C.matMarginM)})`);
+
+  for (const w of state.gym.walls) {
+    if (w.id === ignoreId) continue;
+    const wfp = wallFootprint(w);
+    if (rectsOverlap(fp, wfp)) errors.push(`Chevauche ${w.name}`);
+    else if (rectsOverlap(fp, wallMatsRect(w))) errors.push(`Empiète sur les tapis de ${w.name}`);
+    else if (rectsOverlap(mats, wfp)) errors.push(`Les tapis empiètent sur ${w.name}`);
+  }
+  for (const z of state.gym.zones) {
+    const zr = zoneRect(z);
+    if (rectsOverlap(fp, zr) || rectsOverlap(mats, zr)) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
+  }
+  const e = entranceCell(b);
+  if (containsPoint(wallBlockedRect(spec), e.x, e.z)) errors.push("Bloque l'entrée");
+  return errors;
+}
+
+export function validateZone(state: GameState, spec: ZoneSpec): string[] {
+  const def = ZONE_DEFS[spec.type];
+  if (!def) return ['Type de zone inconnu'];
+  const errors: string[] = [];
+  if (![spec.x, spec.z, spec.w, spec.d].every((v) => isMultiple(v, 0.5)) || spec.w < 1 || spec.d < 1)
+    errors.push('Zone hors de la grille');
+  if (spec.w * spec.d < def.minAreaM2 - EPS) errors.push(`${def.label} : ${def.minAreaM2} m² minimum`);
+  if (state.gym.zones.filter((z) => z.type === spec.type).length >= def.max)
+    errors.push(def.max === 1 ? `Il y a déjà un ${def.label.toLowerCase()}` : `${def.max} ${def.label.toLowerCase()} maximum`);
+  const r = zoneRect(spec);
+  if (!rectInside(r, state.building)) errors.push('La zone dépasse du bâtiment');
+  for (const w of state.gym.walls)
+    if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
+  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
+  return errors;
+}
+
+// ---------------------------------------------------------------- Accès (circulation)
+
+export const NAV_CELL = 0.5;
+
+function entranceCell(b: Building): { x: number; z: number } {
+  const ix = Math.min(Math.floor(b.entrance.x / NAV_CELL), Math.round(b.widthM / NAV_CELL) - 1);
+  const iz = Math.min(Math.floor(b.entrance.z / NAV_CELL), Math.round(b.depthM / NAV_CELL) - 1);
+  return { x: (ix + 0.5) * NAV_CELL, z: (iz + 0.5) * NAV_CELL };
+}
+
+export interface NavMap {
+  nx: number;
+  nz: number;
+  reachable: Uint8Array;
+}
+
+/** Cases de 0,5 m atteignables à pied depuis l'entrée (les structures des pans bloquent). */
+export function computeNav(state: GameState): NavMap {
+  const b = state.building;
+  const nx = Math.round(b.widthM / NAV_CELL);
+  const nz = Math.round(b.depthM / NAV_CELL);
+  const blocked = new Uint8Array(nx * nz);
+  const blocks = state.gym.walls.map(wallBlockedRect);
+  for (let iz = 0; iz < nz; iz++)
+    for (let ix = 0; ix < nx; ix++) {
+      const cx = (ix + 0.5) * NAV_CELL;
+      const cz = (iz + 0.5) * NAV_CELL;
+      if (blocks.some((r) => containsPoint(r, cx, cz))) blocked[iz * nx + ix] = 1;
+    }
+  const reachable = new Uint8Array(nx * nz);
+  const e = entranceCell(b);
+  const start = Math.floor(e.z / NAV_CELL) * nx + Math.floor(e.x / NAV_CELL);
+  if (blocked[start]) return { nx, nz, reachable };
+  const queue = [start];
+  reachable[start] = 1;
+  while (queue.length) {
+    const c = queue.pop() as number;
+    const ix = c % nx;
+    const iz = (c - ix) / nx;
+    const next = [ix > 0 && c - 1, ix < nx - 1 && c + 1, iz > 0 && c - nx, iz < nz - 1 && c + nx];
+    for (const n of next)
+      if (n !== false && !blocked[n] && !reachable[n]) {
+        reachable[n] = 1;
+        queue.push(n);
+      }
+  }
+  return { nx, nz, reachable };
+}
+
+export function isRectReachable(nav: NavMap, r: Rect): boolean {
+  for (let iz = 0; iz < nav.nz; iz++)
+    for (let ix = 0; ix < nav.nx; ix++) {
+      if (!nav.reachable[iz * nav.nx + ix]) continue;
+      if (containsPoint(r, (ix + 0.5) * NAV_CELL, (iz + 0.5) * NAV_CELL)) return true;
+    }
+  return false;
+}
+
+// ---------------------------------------------------------------- Conformité et ouverture
+
+export function wallIssues(state: GameState, wall: Wall, nav: NavMap = computeNav(state)): string[] {
+  const issues: string[] = [];
+  if (!wall.mats) issues.push('Pas de tapis');
+  if (profileMetrics(wall.segments).height > CONSTRUCTION.maxBoulderHeightM + EPS) issues.push('Trop haut pour du bloc');
+  if (!isRectReachable(nav, wallMatsRect(wall))) issues.push("Inaccessible depuis l'entrée");
+  return issues;
+}
+
+/** Un pan non conforme reste fermé au public (les clients ne pourront pas y grimper). */
+export function isWallOpenToPublic(state: GameState, wall: Wall, nav?: NavMap): boolean {
+  return wallIssues(state, wall, nav).length === 0;
+}
+
+export function gymStatus(state: GameState): { canOpen: boolean; reasons: string[] } {
+  const nav = computeNav(state);
+  const reasons: string[] = [];
+  const accueil = state.gym.zones.find((z) => z.type === 'accueil');
+  if (!accueil) reasons.push('Il manque un accueil');
+  else if (!isRectReachable(nav, zoneRect(accueil))) reasons.push("L'accueil n'est pas accessible depuis l'entrée");
+  if (!state.gym.walls.some((w) => isWallOpenToPublic(state, w, nav))) reasons.push('Aucun pan conforme (tapis, accès)');
+  return { canOpen: reasons.length === 0, reasons };
+}
+
+export function nextWallName(state: GameState): string {
+  const used = new Set(state.gym.walls.map((w) => w.name));
+  let n = 1;
+  while (used.has(`Pan ${n}`)) n++;
+  return `Pan ${n}`;
+}

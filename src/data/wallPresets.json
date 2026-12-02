@@ -1,0 +1,8 @@
+[
+  { "id": "vertical", "label": "Vertical", "segments": [{ "length": 4.2, "angle": 0 }] },
+  { "id": "dalle", "label": "Dalle", "segments": [{ "length": 4.2, "angle": -10 }] },
+  { "id": "devers15", "label": "Dévers 15°", "segments": [{ "length": 4.3, "angle": 15 }] },
+  { "id": "devers30", "label": "Dévers 30°", "segments": [{ "length": 4.8, "angle": 30 }] },
+  { "id": "vertDevers", "label": "Vertical + dévers 30°", "segments": [{ "length": 1.8, "angle": 0 }, { "length": 2.8, "angle": 30 }] },
+  { "id": "grotte", "label": "Grotte (dévers 45° + toit)", "segments": [{ "length": 1.5, "angle": 0 }, { "length": 2.5, "angle": 45 }, { "length": 1.2, "angle": 90 }] }
+]

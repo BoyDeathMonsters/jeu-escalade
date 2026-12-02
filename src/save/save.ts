@@ -1,8 +1,8 @@
-import type { GameState } from '../sim/state';
+import { defaultBuilding, type GameState } from '../sim/state';
 
 export const SAVE_FORMAT = 'crux-save';
 /** Incrémenter à chaque changement de structure de GameState, et ajouter une migration. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -17,6 +17,12 @@ export type Migration = (state: Record<string, unknown>) => Record<string, unkno
 export const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2 : ×1 devient le temps réel, ajout du reliquat de temps.
   1: (s) => ({ ...s, clock: { ...(s.clock as object), carryMs: 0 } }),
+  // v2 → v3 : construction (bâtiment, pans, zones).
+  2: (s) => ({
+    ...s,
+    building: defaultBuilding(),
+    gym: { ...(s.gym as object), walls: [], zones: [], nextId: 1 },
+  }),
 };
 
 export class SaveError extends Error {}
@@ -74,7 +80,9 @@ function assertGameState(s: Record<string, unknown>): asserts s is Record<string
     isObject(s.rng) && typeof s.rng.s === 'number' &&
     isObject(s.time) && typeof s.time.tick === 'number' && typeof s.time.day === 'number' && typeof s.time.minute === 'number' &&
     isObject(s.clock) && typeof s.clock.speed === 'number' && typeof s.clock.paused === 'boolean' && typeof s.clock.carryMs === 'number' &&
-    isObject(s.gym) && typeof s.gym.name === 'string' && typeof s.gym.money === 'number';
+    isObject(s.building) && typeof s.building.widthM === 'number' && isObject(s.building.entrance) &&
+    isObject(s.gym) && typeof s.gym.name === 'string' && typeof s.gym.money === 'number' &&
+    Array.isArray(s.gym.walls) && Array.isArray(s.gym.zones) && typeof s.gym.nextId === 'number';
   if (!ok) throw new SaveError('Sauvegarde incomplète');
 }
 

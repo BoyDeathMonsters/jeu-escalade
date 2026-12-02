@@ -13,6 +13,12 @@ export interface GameEvents {
   'clock:pause': { paused: boolean };
   'gym:renamed': { name: string };
   'time:skipped': { minutes: number };
+  'money:changed': { money: number; delta: number; reason: string };
+  'wall:built': { id: number };
+  'wall:updated': { id: number };
+  'wall:removed': { id: number };
+  'zone:built': { id: number };
+  'zone:removed': { id: number };
   'game:loaded': Record<string, never>;
 }
 
