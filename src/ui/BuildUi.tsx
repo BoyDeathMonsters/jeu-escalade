@@ -27,6 +27,7 @@ import { WallEditor } from './WallEditor';
 import { formatMoney } from './format';
 import { useStore } from './store';
 import { WALL_PRESETS, type ToolController, type ToolKind } from './tools';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 const fmtM = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
 const ZONE_ICONS: Record<ZoneType, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️' };
@@ -73,26 +74,69 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
   );
 }
 
+interface MenuEntry {
+  tool: ToolKind;
+  zone?: ZoneType;
+  icon: string;
+  label: string;
+  key?: string;
+}
+
+const BUILD_MENU: MenuEntry[] = [
+  { tool: 'wall', icon: '🧗', label: 'Pan de bloc', key: 'M' },
+  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: ZONE_ICONS[z], label: ZONE_DEFS[z].label })),
+  { tool: 'decor', icon: '🧹', label: 'Brosses', key: 'B' },
+  { tool: 'demolish', icon: '🔨', label: 'Démolir', key: 'X' },
+];
+
+/**
+ * Petit dock en bas à droite : statistiques, boutique de prises et menu « Construire » déroulant.
+ * Sans outil actif, on est en sélection ; l'outil en cours s'annule avec ✕ ou Échap.
+ */
 function Toolbar({ tools }: { tools: ToolController }) {
   const ui = useStore(tools.ui);
-  const btn = (tool: ToolKind, label: string, title: string, zone?: ZoneType) => {
-    const active = ui.tool === tool && (!zone || ui.zoneType === zone);
-    return (
-      <button class={active ? 'active' : ''} title={title} onClick={() => tools.setTool(tool, zone)}>
-        {label}
-      </button>
-    );
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [open]);
+  const current = BUILD_MENU.find((m) => m.tool === ui.tool && (!m.zone || m.zone === ui.zoneType));
+  const choose = (m: MenuEntry) => {
+    tools.setTool(m.tool, m.zone);
+    setOpen(false);
   };
   return (
-    <nav class="toolbar" aria-label="Outils">
-      {btn('select', '🖱️ Sélection', 'Sélectionner un pan ou une zone (V)')}
-      {btn('wall', '🧗 Pan', 'Construire un pan de bloc (M)')}
-      {ZONE_TYPES.map((z) => btn('zone', `${ZONE_ICONS[z]} ${ZONE_DEFS[z].label}`, `Aménager : ${ZONE_DEFS[z].label}`, z))}
-      {btn('decor', '🧹 Brosses', 'Accrocher des brosses à long manche contre un mur de la salle (B)')}
-      {btn('demolish', '🔨 Démolir', 'Démolir (X)')}
-      <hr />
-      <button title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒 Prises</button>
-      <button title="Fréquentation, recettes et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊 Stats</button>
+    <nav class="dock" aria-label="Outils" ref={ref}>
+      {open && (
+        <ul class="dock-menu" role="menu">
+          {BUILD_MENU.map((m) => (
+            <li key={m.label}>
+              <button role="menuitem" class={current === m ? 'active' : ''} onClick={() => choose(m)}>
+                <span class="ico">{m.icon}</span>
+                {m.label}
+                {m.key && <kbd>{m.key}</kbd>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button class="dock-btn" title="Fréquentation, recettes et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
+      <button class="dock-btn" title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒</button>
+      {current ? (
+        <button class="dock-btn main active" title={`${current.label} : cliquer pour arrêter (Échap)`} onClick={() => tools.setTool('select')}>
+          {current.icon}
+          <i class="close">✕</i>
+        </button>
+      ) : (
+        <button class={`dock-btn main ${open ? 'open' : ''}`} title="Construire et aménager" aria-expanded={open} onClick={() => setOpen(!open)}>
+          🏗️
+        </button>
+      )}
     </nav>
   );
 }

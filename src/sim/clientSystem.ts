@@ -28,6 +28,7 @@ import {
 } from './clients';
 import type { Game, System } from './game';
 import { changeMoney } from './money';
+import { furnitureRects, restSeats, zoneLayout, type Seat } from './furniture';
 import { NavGrid, pathLength, type Point } from './nav';
 import { chance, nextFloat, nextInt, nextPoisson } from './rng';
 import type { Bloc } from './setting';
@@ -52,9 +53,13 @@ interface Cache {
   canOpen: boolean;
   blocs: Bloc[];
   walls: Map<number, Wall>;
-  desk: Point;
+  desk: Point[];
   rest: Point[];
   lockers: Point[];
+  /** Meubles : on ne s'arrête jamais dedans. */
+  furniture: Rect[];
+  /** Places assises sur les bancs des coins repos. */
+  seats: Seat[];
   /** Tapis posés : on n'y fait pas de pause (on y marche seulement pour aller grimper). */
   mats: Rect[];
   exit: Point;
@@ -92,9 +97,11 @@ export class ClientSystem implements System {
       canOpen: gymStatus(state).canOpen,
       blocs: openBlocs(state, nav),
       walls: new Map(state.gym.walls.map((w) => [w.id, w])),
-      desk: accueil ? [accueil.x + accueil.w / 2, Math.min(b.depthM - 0.3, accueil.z + accueil.d + 0.4)] : [b.entrance.x, b.depthM - 1],
+      desk: accueil ? zoneLayout(state, accueil).spots.map((p): Point => [p.x, p.z]) : [[b.entrance.x, b.depthM - 1]],
       rest,
-      lockers: state.gym.zones.filter((z) => z.type === 'vestiaire').map((z): Point => [z.x + z.w / 2, z.z + z.d / 2]),
+      seats: restSeats(state),
+      lockers: state.gym.zones.filter((z) => z.type === 'vestiaire').flatMap((z) => zoneLayout(state, z).spots.map((p): Point => [p.x, p.z])),
+      furniture: furnitureRects(state),
       mats: state.gym.walls.filter((w) => w.mats).map(wallMatsRect),
       exit: [b.entrance.x, b.depthM - 0.3],
     };
@@ -169,7 +176,7 @@ export class ClientSystem implements System {
       bubble: null,
       look: Math.floor(nextFloat(s.rng) * 1e6),
     };
-    this.walkTo(game, c, w.desk, now, 'arriving');
+    this.walkTo(game, c, this.floorPoint(game, w.desk[nextInt(s.rng, 0, w.desk.length - 1)]!), now, 'arriving');
     s.clients.push(c);
     this.recordEntry(game);
   }
@@ -212,7 +219,10 @@ export class ClientSystem implements System {
         if (now < c.untilMs) return;
         this.arrive(c);
         if (c.state === 'leaving') return this.finish(game, c);
-        if (c.goal.kind !== 'rest') delete c.pose;
+        if (c.goal.kind !== 'rest') {
+          delete c.pose;
+          delete c.seat;
+        }
         if (c.goal.kind === 'desk') {
           c.state = 'checkin';
           c.untilMs = now + MIN;
@@ -290,12 +300,13 @@ export class ClientSystem implements System {
   private floorPoint(game: Game, p: Point): Point {
     const s = game.state;
     const grid = this.grid(s);
-    const { mats } = this.world(s);
-    const onMats = (q: Point) => mats.some((r) => q[0] > r.minX - 0.25 && q[0] < r.maxX + 0.25 && q[1] > r.minZ - 0.25 && q[1] < r.maxZ + 0.25);
+    const { mats, furniture } = this.world(s);
+    const inRects = (rs: Rect[], q: Point, m: number) => rs.some((r) => q[0] > r.minX - m && q[0] < r.maxX + m && q[1] > r.minZ - m && q[1] < r.maxZ + m);
+    const onMats = (q: Point) => inRects(mats, q, 0.25) || inRects(furniture, q, 0.3);
     const inside = (q: Point) => q[0] > 0.3 && q[1] > 0.3 && q[0] < s.building.widthM - 0.3 && q[1] < s.building.depthM - 0.3;
-    for (let r = 0; r <= 4; r += 0.5)
-      for (let k = 0; k < (r ? 12 : 1); k++) {
-        const a = (k / 12) * Math.PI * 2;
+    for (let r = 0; r <= 10; r += 0.5)
+      for (let k = 0, n = r ? Math.max(12, Math.round(r * 8)) : 1; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
         const q: Point = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r];
         if (inside(q) && !onMats(q) && grid.isFree(grid.cellOf(q[0], q[1]))) return q;
       }
@@ -330,12 +341,23 @@ export class ClientSystem implements System {
     const s = game.state;
     const w = this.world(s);
     c.goal = { kind: 'rest' };
+    delete c.seat;
     const r = nextFloat(s.rng);
     let to: Point;
     if (w.rest.length && (!near || r < 0.3)) {
-      const base = w.rest[nextInt(s.rng, 0, w.rest.length - 1)]!;
-      to = this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 1.5, base[1] + (nextFloat(s.rng) - 0.5) * 1]);
-      c.pose = 'sit';
+      // Une place libre sur un banc ; sinon debout à côté du coin repos.
+      const taken = (q: Seat) => s.clients.some((o) => o !== c && o.goal.kind === 'rest' && o.seat && o.seat.x === q.x && o.seat.z === q.z);
+      const free = w.seats.filter((q) => !taken(q));
+      const seat = free.length ? free[nextInt(s.rng, 0, free.length - 1)]! : null;
+      if (seat) {
+        c.seat = { ...seat };
+        c.pose = 'bench';
+        to = [seat.x, seat.z];
+      } else {
+        const base = w.rest[nextInt(s.rng, 0, w.rest.length - 1)]!;
+        to = this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 2, base[1] + (nextFloat(s.rng) - 0.5) * 2]);
+        c.pose = 'stand';
+      }
     } else if (near && r < 0.8) {
       to = this.watchPoint(game, near);
       c.pose = chance(s.rng, 0.5) ? 'sit' : 'stand';
@@ -353,7 +375,7 @@ export class ClientSystem implements System {
     const lockers = this.world(s).lockers;
     const base = lockers[nextInt(s.rng, 0, lockers.length - 1)]!;
     c.goal = { kind: 'locker', then };
-    this.walkTo(game, c, this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 1.2, base[1] + (nextFloat(s.rng) - 0.5) * 1.2]), now);
+    this.walkTo(game, c, this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 0.3, base[1] + (nextFloat(s.rng) - 0.5) * 0.3]), now);
   }
 
   /** Départ : parfois par les vestiaires (si la salle est encore ouverte), puis la sortie. */

@@ -26,16 +26,18 @@ export function buildDecorMesh(spec: DecorSpec, opts: { ghost?: GhostState; id?:
   // Râtelier : une latte de bois vissée au mur, avec des crochets.
   add(new THREE.BoxGeometry(W * 0.9, 0.08, 0.03), '#8a6a45', 0, 1.62, 0.02);
   const handles = ['#9aa3ad', '#2f7fd6', '#9aa3ad'];
-  [-0.3, 0, 0.3].forEach((x, i) => {
-    const len = 1.55 - (i % 2) * 0.15;
-    add(new THREE.BoxGeometry(0.025, 0.06, 0.08), '#46464f', x * W, 1.62, 0.06); // crochet
-    const handle = add(new THREE.CylinderGeometry(0.014, 0.014, len, 6), handles[i]!, x * W, 1.66 - len / 2 + 0.12, 0.1);
-    handle.rotation.z = (i - 1) * 0.04;
-    // Tête de brosse : semelle en bois et poils sombres tournés vers la salle.
-    const headY = 1.66 + 0.12;
-    add(new THREE.BoxGeometry(0.07, 0.13, 0.035), '#b98a55', x * W, headY, 0.1);
-    add(new THREE.BoxGeometry(0.06, 0.12, 0.035), '#1f2430', x * W, headY, 0.135);
-    add(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 6), '#1f2430', x * W, 1.66 - len + 0.14, 0.1); // embout
+  [-0.3, 0, 0.3].forEach((u, i) => {
+    // Tout est aligné sur l'axe du manche (x, z) : embout, manche, tête et poils.
+    const x = u * W;
+    const z = 0.1;
+    const top = 1.9 - (i % 2) * 0.08; // haut du manche
+    const len = 1.6 - (i % 2) * 0.12;
+    add(new THREE.BoxGeometry(0.03, 0.05, 0.09), '#46464f', x, 1.62, 0.055); // crochet
+    add(new THREE.CylinderGeometry(0.014, 0.014, len, 8), handles[i]!, x, top - len / 2, z);
+    add(new THREE.CylinderGeometry(0.019, 0.019, 0.06, 8), '#1f2430', x, top - len - 0.02, z); // embout en bas
+    // Tête de brosse : semelle en bois centrée sur le manche, poils côté salle.
+    add(new THREE.BoxGeometry(0.075, 0.14, 0.03), '#b98a55', x, top + 0.06, z);
+    add(new THREE.BoxGeometry(0.065, 0.12, 0.03), '#1f2430', x, top + 0.06, z + 0.03);
   });
   if (opts.ghost) {
     const foot = new THREE.Mesh(new THREE.PlaneGeometry(W, DECOR_DEFS[spec.type].depthM), m('#3fae5a'));

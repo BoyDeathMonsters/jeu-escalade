@@ -68,7 +68,9 @@ export interface Client {
     | { kind: 'desk' }
     | { kind: 'locker'; then: 'climb' | 'exit' };
   /** Attitude pendant une pause : assis par terre ou debout (jamais assis sur les tapis). */
-  pose?: 'sit' | 'stand';
+  pose?: 'sit' | 'stand' | 'bench';
+  /** Place assise sur un banc du coin repos (pose 'bench'). */
+  seat?: { x: number; z: number; facing: number };
   attempt: Attempt | null;
   sends: number[];
   tries: Record<string, number>;

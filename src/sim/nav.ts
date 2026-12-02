@@ -1,4 +1,5 @@
 import { blockedGrid, NAV_CELL } from './building';
+import { furnitureRects } from './furniture';
 import type { GameState } from './state';
 
 /** Déplacements à pied : A* sur la grille de 0,5 m (8 directions, sans couper les coins). */
@@ -15,6 +16,14 @@ export class NavGrid {
     this.nx = g.nx;
     this.nz = g.nz;
     this.blocked = g.blocked;
+    // Les meubles (comptoir, casiers, bancs…) se contournent : case bloquée si son centre est dessous.
+    for (const r of furnitureRects(state))
+      for (let iz = 0; iz < this.nz; iz++)
+        for (let ix = 0; ix < this.nx; ix++) {
+          const x = (ix + 0.5) * NAV_CELL;
+          const z = (iz + 0.5) * NAV_CELL;
+          if (x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ) this.blocked[iz * this.nx + ix] = 1;
+        }
   }
 
   cellOf(x: number, z: number): number {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { profilePoints, wallFrame, wallMatsRect, type Rect, type Wall } from '../sim/building';
 import { BEHAVIOUR, blocSpot, moodOf, type Client, type Mood } from '../sim/clients';
+import { furnitureRects, SEAT_HEIGHT } from '../sim/furniture';
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
 import type { GameState } from '../sim/state';
@@ -239,6 +240,8 @@ export class PeopleLayer {
   private routesKey = '';
   private mats: Rect[] = [];
   private matsKey = '';
+  private furniture: Rect[] = [];
+  private furnitureKey = '';
 
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
@@ -377,6 +380,7 @@ export class PeopleLayer {
   sync(state: GameState, nowMs: number, t: number): void {
     const alive = new Set<number>();
     const ground: { p: Person; x: number; z: number }[] = [];
+    const seated: { x: number; z: number }[] = [];
     for (const c of state.clients) {
       alive.add(c.id);
       let p = this.people.get(c.id);
@@ -389,7 +393,10 @@ export class PeopleLayer {
       if (onGround) {
         ground.push({ p, x: p.root.position.x, z: p.root.position.z });
         p.root.position.y = this.onMats(state, p.root.position.x, p.root.position.z) ? 0.3 : 0;
-      } else p.shown = null;
+      } else {
+        p.shown = null;
+        if (c.state === 'resting' && c.pose === 'bench') seated.push({ x: p.root.position.x, z: p.root.position.z });
+      }
       this.updateBubble(c, p, nowMs);
     }
     for (const [id, p] of this.people)
@@ -402,7 +409,12 @@ export class PeopleLayer {
         p.bubble.material.dispose();
         this.people.delete(id);
       }
-    this.separate(ground);
+    const key = JSON.stringify([state.gym.zones, state.gym.walls.map((w) => [w.id, w.mats, w.x, w.z])]);
+    if (key !== this.furnitureKey) {
+      this.furniture = furnitureRects(state);
+      this.furnitureKey = key;
+    }
+    this.separate(ground, seated);
   }
 
   /** Pose et position d'un client. Renvoie vrai s'il est au sol (à écarter des autres). */
@@ -440,6 +452,17 @@ export class PeopleLayer {
     }
     const last = c.path[c.path.length - 1];
     p.root.position.set(last ? last[0] : c.x, 0, last ? last[1] : c.z);
+    if (c.state === 'resting' && c.pose === 'bench' && c.seat) {
+      // Assis sur le banc : fesses sur l'assise, cuisses vers l'avant, pieds vers le sol.
+      p.root.position.set(c.seat.x, 0, c.seat.z);
+      p.root.rotation.y = c.seat.facing;
+      p.body.position.y = SEAT_HEIGHT + 0.06 - 0.82;
+      p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -1.2;
+      p.arms[0]!.rotation.set(-0.45, 0, -0.15);
+      p.arms[1]!.rotation.set(-0.45, 0, 0.15);
+      p.head.rotation.x = Math.sin(t * 0.5 + c.id) * 0.08;
+      return false;
+    }
     if (c.state === 'resting' && c.pose === 'sit') {
       // Assis par terre (jamais sur les tapis) : jambes devant, buste un peu plus bas
       p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -Math.PI / 2;
@@ -482,22 +505,39 @@ export class PeopleLayer {
     }
   }
 
-  /** Écarte légèrement les bonshommes trop proches (rendu seulement). */
-  private separate(ground: { p: Person; x: number; z: number }[]): void {
+  /**
+   * Collisions à l'affichage : les bonshommes debout s'écartent les uns des autres, des gens assis
+   * (qui, eux, ne bougent pas) et ne restent jamais dans un meuble.
+   */
+  private separate(ground: { p: Person; x: number; z: number }[], seated: { x: number; z: number }[]): void {
+    const others = [...ground.map((o) => ({ ...o, fixed: false })), ...seated.map((o) => ({ ...o, p: null, fixed: true }))];
     for (const g of ground) {
       const target = new THREE.Vector2(g.x, g.z);
-      for (const o of ground) {
-        if (o === g) continue;
+      for (const o of others) {
+        if (o.p === g.p) continue;
         const dx = g.x - o.x;
         const dz = g.z - o.z;
         const d = Math.hypot(dx, dz);
         if (d < SPACING) {
-          const push = (SPACING - d) / 2;
+          const push = o.fixed ? SPACING - d : (SPACING - d) / 2;
           const nx = d > 1e-4 ? dx / d : Math.cos(g.p.root.id);
           const nz = d > 1e-4 ? dz / d : Math.sin(g.p.root.id);
           target.x += nx * push;
           target.y += nz * push;
         }
+      }
+      // Hors des meubles (comptoir, casiers, bancs, jardinière) : sortie par le bord le plus proche.
+      const m = 0.22;
+      for (const r of this.furniture) {
+        if (target.x <= r.minX - m || target.x >= r.maxX + m || target.y <= r.minZ - m || target.y >= r.maxZ + m) continue;
+        const exits: [number, number, number][] = [
+          [target.x - (r.minX - m), r.minX - m, target.y],
+          [r.maxX + m - target.x, r.maxX + m, target.y],
+          [target.y - (r.minZ - m), target.x, r.minZ - m],
+          [r.maxZ + m - target.y, target.x, r.maxZ + m],
+        ];
+        const best = exits.sort((a, b) => a[0] - b[0])[0]!;
+        target.set(best[1], best[2]);
       }
       g.p.shown = g.p.shown ? g.p.shown.lerp(target, 0.25) : target;
       g.p.root.position.x = g.p.shown.x;

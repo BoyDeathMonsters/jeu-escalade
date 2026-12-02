@@ -8,6 +8,7 @@ import { disposeTree, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
 import { buildZoneMesh } from './zoneMesh';
+import { zoneLayout } from '../sim/furniture';
 import { buildDecorMesh } from './decorMesh';
 
 export type Pick = { kind: 'wall' | 'zone' | 'decor'; id: number };
@@ -152,7 +153,7 @@ export class GymScene {
       this.world.add(
         buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels }),
       );
-    for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id }));
+    for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
     for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));
   }
 
