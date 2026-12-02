@@ -1,5 +1,5 @@
 import balance from '../data/balance.json';
-import type { Building, Wall, Zone } from './building';
+import type { Building, Decor, Wall, Zone } from './building';
 import { initialReputation, type Client, type DayStats, type Reputation } from './clients';
 import { defaultGradeScale, type GradeScale } from './grades';
 import { starterStock, type HoldStock } from './holds';
@@ -37,6 +37,8 @@ export interface GameState {
     money: number;
     walls: Wall[];
     zones: Zone[];
+    /** Décor posé par le joueur (brosses…). */
+    decor: Decor[];
     /** Prises propres en stock, par « modèle:couleur ». */
     holdStock: HoldStock;
     holds: PlacedHold[];
@@ -68,7 +70,7 @@ export function createInitialState(seed: number, start: StartTime = { day: 0, mi
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
     clients: [],
     stats: { days: [] },
   };

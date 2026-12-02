@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Banc d'essai — poses de grimpe</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; }
+      #viewport { position: absolute; inset: 0; }
+      #ui { position: absolute; left: 8px; top: 8px; background: #fffd; padding: 6px 10px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <div id="ui">
+      Progression <input id="k" type="range" min="0" max="1" step="0.01" value="0.5" />
+      <label><input id="anim" type="checkbox" checked /> animer</label>
+      <label><input id="fail" type="checkbox" /> chute</label>
+    </div>
+    <script type="module" src="/src/dev/pose.ts"></script>
+  </body>
+</html>

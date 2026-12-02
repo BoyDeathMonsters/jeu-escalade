@@ -10,6 +10,7 @@ import {
   wallCosts,
   wallIssues,
   wallSurfaceM2,
+  DECOR_DEFS,
   ZONE_DEFS,
   ZONE_TYPES,
   type ZoneType,
@@ -38,10 +39,19 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       <aside class="side-panel">
         {ui.tool === 'wall' && <WallPanel game={game} tools={tools} />}
         {ui.tool === 'zone' && <ZonePanel tools={tools} />}
+        {ui.tool === 'decor' && (
+          <section class="panel">
+            <h3>🧹 Brosses à long manche</h3>
+            <p class="muted">
+              Un râtelier de 3 brosses, accroché au mur de la salle le plus proche du pointeur. Pratique pour brosser les prises
+              hautes : purement décoratif pour l'instant.
+            </p>
+          </section>
+        )}
         {ui.tool === 'demolish' && (
           <section class="panel">
             <h3>🔨 Démolir</h3>
-            <p class="muted">Clique sur un pan ou une zone. {Math.round(CONSTRUCTION.demolitionRefund * 100)} % du prix est remboursé.</p>
+            <p class="muted">Clique sur un pan, une zone ou un décor. {Math.round(CONSTRUCTION.demolitionRefund * 100)} % du prix est remboursé.</p>
           </section>
         )}
         {ui.tool === 'select' && ui.selection && <SelectionPanel game={game} tools={tools} />}
@@ -78,6 +88,7 @@ function Toolbar({ tools }: { tools: ToolController }) {
       {btn('select', '🖱️ Sélection', 'Sélectionner un pan ou une zone (V)')}
       {btn('wall', '🧗 Pan', 'Construire un pan de bloc (M)')}
       {ZONE_TYPES.map((z) => btn('zone', `${ZONE_ICONS[z]} ${ZONE_DEFS[z].label}`, `Aménager : ${ZONE_DEFS[z].label}`, z))}
+      {btn('decor', '🧹 Brosses', 'Accrocher des brosses à long manche contre un mur de la salle (B)')}
       {btn('demolish', '🔨 Démolir', 'Démolir (X)')}
       <hr />
       <button title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒 Prises</button>
@@ -234,6 +245,18 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
         <WallBlocs game={game} tools={tools} wallId={w.id} />
         <button class="wide primary" onClick={() => tools.openEditor(w.id)}>🧗 Ouvrir des blocs</button>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
+      </section>
+    );
+  }
+
+  if (selection.kind === 'decor') {
+    const d = state.gym.decor.find((x) => x.id === selection.id);
+    if (!d) return null;
+    return (
+      <section class="panel">
+        <h3>🧹 {DECOR_DEFS[d.type].label}</h3>
+        <p class="muted small">Râtelier de 3 brosses à long manche.</p>
+        <button class="wide danger" onClick={() => tools.demolish(selection)}>Retirer (+{formatMoney(refundOf(d.costCents))})</button>
       </section>
     );
   }

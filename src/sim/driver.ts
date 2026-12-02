@@ -1,5 +1,5 @@
 import balance from '../data/balance.json';
-import type { Game } from './game';
+import { SUBSTEP_MS, type Game } from './game';
 
 /**
  * Fait avancer la simulation au rythme du temps réel.
@@ -42,13 +42,33 @@ export class TimeDriver {
     });
   }
 
+  /**
+   * Avance le temps de jeu : une minute pleine = un tick ; entre deux, des sous-pas sur une grille fixe
+   * (SUBSTEP_MS), quel que soit le découpage en images : le résultat reste déterministe.
+   */
   private advance(gameMs: number): number {
     if (!(gameMs > 0)) return 0;
     const clock = this.game.state.clock;
-    clock.carryMs += gameMs;
-    const n = Math.floor(clock.carryMs / this.msPerMinute + 1e-9);
-    clock.carryMs = Math.max(0, clock.carryMs - n * this.msPerMinute);
-    for (let i = 0; i < n; i++) this.game.tick();
+    const sub = Math.min(SUBSTEP_MS, this.msPerMinute);
+    let remaining = gameMs;
+    let n = 0;
+    while (remaining > 1e-9) {
+      const next = Math.min(this.msPerMinute, (Math.floor(clock.carryMs / sub + 1e-9) + 1) * sub);
+      const step = next - clock.carryMs;
+      if (remaining < step - 1e-9) {
+        clock.carryMs += remaining;
+        break;
+      }
+      remaining -= step;
+      if (next >= this.msPerMinute - 1e-9) {
+        clock.carryMs = 0;
+        this.game.tick();
+        n++;
+      } else {
+        clock.carryMs = next;
+        this.game.subTick(next);
+      }
+    }
     return n;
   }
 }

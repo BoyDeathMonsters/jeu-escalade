@@ -65,9 +65,20 @@ export function buildWallMesh(
   });
 
   // Ossature : joues latérales, dos, dessus
+  // Le bord avant des joues passe derrière le contreplaqué (pas de faces confondues avec le panneau).
+  const normalOf = (i: number) => {
+    const s = spec.segments[Math.max(0, Math.min(spec.segments.length - 1, i))]!;
+    const a = (s.angle * Math.PI) / 180;
+    return { v: Math.cos(a), y: -Math.sin(a) };
+  };
+  const front = pts.map((p, i) => {
+    const n0 = normalOf(i - 1);
+    const n1 = normalOf(i);
+    return { v: p.v - ((n0.v + n1.v) / 2) * PANEL_T, y: p.y - ((n0.y + n1.y) / 2) * PANEL_T };
+  });
   const shape = new THREE.Shape();
-  shape.moveTo(pts[0]!.v, pts[0]!.y);
-  for (const p of pts.slice(1)) shape.lineTo(p.v, p.y);
+  shape.moveTo(front[0]!.v, Math.max(0, front[0]!.y));
+  for (const p of front.slice(1)) shape.lineTo(p.v, p.y);
   shape.lineTo(vBack, top.y);
   shape.lineTo(vBack, 0);
   shape.closePath();
@@ -75,14 +86,15 @@ export function buildWallMesh(
     const g = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false });
     g.rotateY(-Math.PI / 2);
     const cheek = new THREE.Mesh(g, frame);
-    cheek.position.x = side * (W / 2) + (side > 0 ? 0.06 : 0);
+    // Les joues restent à l'intérieur de la largeur du pan : deux pans collés ne se chevauchent pas.
+    cheek.position.x = side > 0 ? W / 2 : -W / 2 + 0.06;
     cheek.castShadow = !ghost;
     root.add(cheek);
   }
   const back = new THREE.Mesh(new THREE.BoxGeometry(W, top.y, 0.04), frame);
-  back.position.set(0, top.y / 2, vBack);
+  back.position.set(0, top.y / 2, vBack + 0.02);
   const capDepth = top.v - vBack;
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.06, capDepth), frame);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W, 0.06, capDepth), frame);
   cap.position.set(0, top.y + 0.03, vBack + capDepth / 2);
   for (const o of [back, cap]) {
     o.castShadow = !ghost;

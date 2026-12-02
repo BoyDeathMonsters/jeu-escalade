@@ -188,6 +188,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 4.10 | Rapport « Pendant ton absence » (clients, recettes, incidents, avis) | S'affiche au retour avec des chiffres cohérents avec la compta · ✅ test + fenêtre « Pendant ton absence » |
 | 4.11 | Un seul onglet joue à la fois (la sauvegarde n'est jamais écrasée par un 2ᵉ onglet) | ✅ test ; écran « Le jeu est ouvert dans un autre onglet » avec « Jouer ici » |
 | 4.12 | Changer la cotation affichée d'un bloc (étiquette) sans le rouvrir ; fréquentation attendue affichée | ✅ test (plus de plaintes après recotation) ; bouton « 🏷️ coter » dans la fiche du pan et dans l'éditeur |
+| 4.13 | Retours de test : grimpe qui suit la pente (dévers, toit) sans traverser le pan ; pauses par terre / coin repos / petit tour (jamais assis sur les tapis) ; attente au bord des tapis ; passages aux vestiaires ; essais rapides (≈ 20 s) avec sous-pas de 5 s ; pot de trépieds à l'accueil ; brosses à long manche posées par le joueur ; joues des pans à l'intérieur de leur largeur | ✅ tests (sous-pas déterministes, essais < 1 min, pas de pause sur les tapis, brosses) + banc d'essai dev/pose.html (distance mains/pieds/tête à la face) |
 
 ### Phase 5 — Économie
 | # | Tâche | Critère d'acceptation |
@@ -285,3 +286,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Une nouvelle partie démarre au jour et à l'heure réels | À ×1, l'heure du jeu suit l'heure réelle |
 | 2026-12-02 | Commit et push sur un dépôt GitHub privé à chaque étape | Demande du joueur |
 | 2026-12-02 | GDD, périmètre MVP et direction artistique v0.1 validés : phase 0 terminée | Validation du joueur |
+| 2026-12-02 | Les clients agissent toutes les 5 s de jeu (sous-pas déterministes), pas seulement à la minute | À ×1, attendre la minute suivante rendait la grimpe très lente à regarder |

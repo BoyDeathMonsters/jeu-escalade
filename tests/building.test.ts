@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decorRect,
   gymStatus,
+  snapDecor,
   isWallOpenToPublic,
   profileMetrics,
   validateWallSpec,
@@ -189,5 +191,32 @@ describe('Zones et ouverture (2.6)', () => {
     ]);
     game.dispatch({ type: 'demolishWall', id: second });
     expect(gymStatus(game.state).canOpen).toBe(true);
+  });
+});
+
+describe('Décor : brosses à long manche', () => {
+  it("s'accroche au mur du bâtiment le plus proche, sur la grille", () => {
+    const b = newGame().state.building;
+    expect(snapDecor(b, 'brosses', { x: 6.3, z: 0.4 })).toEqual({ type: 'brosses', x: 6.5, z: 0, rot: 0 });
+    expect(snapDecor(b, 'brosses', { x: 0.2, z: 7.1 })).toEqual({ type: 'brosses', x: 0, z: 7, rot: 1 });
+    expect(snapDecor(b, 'brosses', { x: 19.8, z: 0.1 })).toMatchObject({ rot: 0, x: 19.5 }); // reste dans le bâtiment
+    expect(decorRect({ type: 'brosses', x: 0, z: 7, rot: 1 })).toEqual({ minX: 0, maxX: 0.4, minZ: 6.5, maxZ: 7.5 });
+  });
+
+  it('pose payante, refusée sur les tapis ou devant l’entrée, remboursée en partie au retrait', () => {
+    const game = newGame();
+    expect(game.dispatch({ type: 'buildWall', spec: spec() }).ok).toBe(true);
+    const before = game.state.gym.money;
+    expect(game.dispatch({ type: 'placeDecor', spec: { type: 'brosses', x: 4, z: 0, rot: 0 } })).toMatchObject({ ok: false });
+    const b = game.state.building;
+    expect(game.dispatch({ type: 'placeDecor', spec: snapDecor(b, 'brosses', { x: b.entrance.x, z: b.depthM }) })).toMatchObject({ ok: false });
+    const r = game.dispatch({ type: 'placeDecor', spec: { type: 'brosses', x: 12, z: 0, rot: 0 } });
+    expect(r.ok).toBe(true);
+    expect(game.state.gym.money).toBe(before - 9000);
+    // Un pan ne peut plus être construit par-dessus
+    expect(validateWallSpec(game.state, spec({ x: 12 }))).toContain('Chevauche des brosses');
+    expect(game.dispatch({ type: 'removeDecor', id: (r as { id: number }).id }).ok).toBe(true);
+    expect(game.state.gym.decor).toEqual([]);
+    expect(game.state.gym.money).toBe(before - 9000 + 2700);
   });
 });

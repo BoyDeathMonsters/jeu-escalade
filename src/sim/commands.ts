@@ -1,4 +1,7 @@
 import {
+  DECOR_DEFS,
+  validateDecor,
+  type DecorSpec,
   nextWallName,
   refundOf,
   validateWallSpec,
@@ -29,6 +32,8 @@ export type Command =
   | { type: 'installMats'; id: number }
   | { type: 'buildZone'; spec: ZoneSpec }
   | { type: 'removeZone'; id: number }
+  | { type: 'placeDecor'; spec: DecorSpec }
+  | { type: 'removeDecor'; id: number }
   | SettingCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
@@ -155,6 +160,29 @@ export const COMMAND_HANDLERS: Handlers = {
     zones.splice(i, 1);
     changeMoney(game, refundOf(zone.costCents), `Démontage : ${zone.type}`);
     game.bus.emit('zone:removed', { id });
+    return OK;
+  },
+  placeDecor(game, { spec }) {
+    const s: DecorSpec = { ...spec };
+    const errors = validateDecor(game.state, s);
+    if (errors.length) return fail(errors[0] as string);
+    const cost = DECOR_DEFS[s.type].costCents;
+    const broke = cannotAfford(game, cost);
+    if (broke) return broke;
+    const id = game.state.gym.nextId++;
+    game.state.gym.decor.push({ ...s, id, costCents: cost });
+    changeMoney(game, -cost, `Décor : ${DECOR_DEFS[s.type].label}`);
+    game.bus.emit('decor:built', { id });
+    return { ok: true, id };
+  },
+  removeDecor(game, { id }) {
+    const list = game.state.gym.decor;
+    const i = list.findIndex((d) => d.id === id);
+    const d = list[i];
+    if (!d) return fail('Décor introuvable');
+    list.splice(i, 1);
+    changeMoney(game, refundOf(d.costCents), `Retrait : ${DECOR_DEFS[d.type].label}`);
+    game.bus.emit('decor:removed', { id });
     return OK;
   },
 };

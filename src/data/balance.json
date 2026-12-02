@@ -48,6 +48,9 @@
       90
     ]
   },
+  "decor": {
+    "brosses": { "label": "Brosses", "costCents": 9000, "widthM": 1, "depthM": 0.4 }
+  },
   "zones": {
     "accueil": {
       "label": "Accueil",

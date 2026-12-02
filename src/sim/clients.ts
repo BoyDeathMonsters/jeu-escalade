@@ -57,8 +57,18 @@ export interface Client {
   moveStartMs: number;
   /** Fin du déplacement, de l'essai ou de la pause en cours (temps de jeu en ms). */
   untilMs: number;
-  /** Où il va : bloc visé, repos, sortie, accueil. */
-  goal: { kind: 'bloc'; blocId: number } | { kind: 'rest' } | { kind: 'exit' } | { kind: 'desk' };
+  /**
+   * Où il va : bloc visé (ready = il quitte le sol pour monter sur les tapis), pause, sortie, accueil,
+   * vestiaires (en arrivant ou avant de partir).
+   */
+  goal:
+    | { kind: 'bloc'; blocId: number; ready?: boolean }
+    | { kind: 'rest' }
+    | { kind: 'exit' }
+    | { kind: 'desk' }
+    | { kind: 'locker'; then: 'climb' | 'exit' };
+  /** Attitude pendant une pause : assis par terre ou debout (jamais assis sur les tapis). */
+  pose?: 'sit' | 'stand';
   attempt: Attempt | null;
   sends: number[];
   tries: Record<string, number>;
@@ -215,8 +225,9 @@ export function attemptFatigue(level: number, grade: number, stamina: number): n
 }
 
 /** Durée d'un essai : environ 15 s par mouvement de main + 30 s pour se lancer. */
+/** Durée d'un essai : quelques secondes par mouvement (un bloc de 8 mains ≈ 20 s, comme en vrai). */
 export function attemptDurationMs(handMoves: number): number {
-  return 30_000 + Math.max(2, handMoves) * 15_000;
+  return 4_000 + Math.max(2, handMoves) * 2_000;
 }
 
 // ---------------------------------------------------------------- Ressenti de la cotation (4.8)

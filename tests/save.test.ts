@@ -57,10 +57,10 @@ describe('Sauvegarde et chargement (1.5)', () => {
 
   it('le fichier est versionné et horodaté', () => {
     const file = JSON.parse(serialize(Game.create(1).state, new Date('2026-12-02T10:00:00Z')));
-    expect(file).toMatchObject({ format: 'crux-save', version: 5, savedAt: '2026-12-02T10:00:00.000Z' });
+    expect(file).toMatchObject({ format: 'crux-save', version: 6, savedAt: '2026-12-02T10:00:00.000Z' });
   });
 
-  it('une sauvegarde v1 est migrée jusqu’en v5', () => {
+  it('une sauvegarde v1 est migrée jusqu’en v6', () => {
     const v1 = Game.create(1).state as unknown as Record<string, Record<string, unknown>>;
     delete v1.clock!.carryMs;
     const json = JSON.stringify({ format: 'crux-save', version: 1, savedAt: '2026-12-02T10:00:00Z', state: v1 });
@@ -71,6 +71,7 @@ describe('Sauvegarde et chargement (1.5)', () => {
     expect(s.gym.blocs).toEqual([]);
     expect(s.gym.reputation.stars).toBe(3);
     expect(s.clients).toEqual([]);
+    expect(s.gym.decor).toEqual([]);
     expect(Object.keys(s.gym.holdStock).length).toBeGreaterThan(0);
   });
 
@@ -79,20 +80,20 @@ describe('Sauvegarde et chargement (1.5)', () => {
     expect(() => deserialize('{"format":"autre"}')).toThrow(/pas une sauvegarde/);
     const tooNew = JSON.stringify({ format: 'crux-save', version: 99, state: {} });
     expect(() => deserialize(tooNew)).toThrow(/trop récente/);
-    const incomplete = JSON.stringify({ format: 'crux-save', version: 5, state: { seed: 1 } });
+    const incomplete = JSON.stringify({ format: 'crux-save', version: 6, state: { seed: 1 } });
     expect(() => deserialize(incomplete)).toThrow(/incomplète/);
   });
 
-  it('applique les migrations dans l’ordre (v5 → v6 → v7)', () => {
+  it('applique les migrations dans l’ordre (v6 → v7 → v8)', () => {
     const order: number[] = [];
     const migrations: Record<number, Migration> = {
-      5: (s) => { order.push(5); return { ...s, gym: { ...(s.gym as object), name: 'migré' } }; },
-      6: (s) => { order.push(6); return s; },
+      6: (s) => { order.push(6); return { ...s, gym: { ...(s.gym as object), name: 'migré' } }; },
+      7: (s) => { order.push(7); return s; },
     };
-    const state = deserialize(serialize(Game.create(1).state), { migrations, currentVersion: 7 });
-    expect(order).toEqual([5, 6]);
+    const state = deserialize(serialize(Game.create(1).state), { migrations, currentVersion: 8 });
+    expect(order).toEqual([6, 7]);
     expect(state.gym.name).toBe('migré');
-    expect(() => deserialize(serialize(Game.create(1).state), { migrations: {}, currentVersion: 6 })).toThrow(/Aucune migration/);
+    expect(() => deserialize(serialize(Game.create(1).state), { migrations: {}, currentVersion: 7 })).toThrow(/Aucune migration/);
   });
 
   it('emplacement de sauvegarde : save / has / load / clear', () => {

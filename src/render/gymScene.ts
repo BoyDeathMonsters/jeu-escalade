@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { computeNav, wallIssues, type Rect, type WallSpec, type ZoneSpec } from '../sim/building';
+import { computeNav, wallIssues, type DecorSpec, type Rect, type WallSpec, type ZoneSpec } from '../sim/building';
 import type { GameState } from '../sim/state';
 import { COLOR_INFO } from '../sim/grades';
 import { CameraRig } from './cameraRig';
@@ -8,8 +8,9 @@ import { disposeTree, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
 import { buildZoneMesh } from './zoneMesh';
+import { buildDecorMesh } from './decorMesh';
 
-export type Pick = { kind: 'wall' | 'zone'; id: number };
+export type Pick = { kind: 'wall' | 'zone' | 'decor'; id: number };
 
 interface BuildingWall {
   full: THREE.Object3D;
@@ -152,6 +153,15 @@ export class GymScene {
         buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels }),
       );
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id }));
+    for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));
+  }
+
+  setGhostDecor(spec: DecorSpec, valid: boolean): void {
+    const key = JSON.stringify(['decor', spec, valid]);
+    if (key === this.ghostKey) return;
+    this.clearGhost();
+    this.ghost.add(buildDecorMesh(spec, { ghost: valid ? 'ok' : 'bad' }));
+    this.ghostKey = key;
   }
 
   setGhostWall(spec: WallSpec | null, valid: boolean): void {

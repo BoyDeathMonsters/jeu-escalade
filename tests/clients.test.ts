@@ -18,6 +18,7 @@ import { colorForGrade, defaultGradeScale, type GradeColor } from '../src/sim/gr
 import { chance, createRng } from '../src/sim/rng';
 import type { Bloc } from '../src/sim/setting';
 import { dayOfWeek, MINUTES_PER_DAY } from '../src/sim/time';
+import { wallMatsRect } from '../src/sim/building';
 
 const scale = defaultGradeScale();
 
@@ -270,5 +271,64 @@ describe('Étiquette de cotation (changer la cotation sans rouvrir le bloc)', ()
     // Remettre la couleur des prises efface l'étiquette
     game.dispatch({ type: 'setBlocLabel', id: b.id, color: 'vert' });
     expect(b.label).toBeNull();
+  });
+});
+
+describe('Rythme des clients (sous-pas) et pauses hors tapis', () => {
+  it('les sous-pas tombent sur une grille fixe : même résultat quel que soit le découpage en images', () => {
+    const a = testGym(TYPICAL, { seed: 3 });
+    const b = testGym(TYPICAL, { seed: 3 });
+    for (const g of [a, b]) {
+      g.state.time.minute = 17 * 60;
+      g.state.time.day = 5;
+    }
+    const da = new TimeDriver(a);
+    const db = new TimeDriver(b);
+    for (let i = 0; i < 90; i++) da.update(60_000 / 3); // 30 min par gros morceaux
+    for (let i = 0; i < 30 * 60 * 2; i++) db.update(i % 2 ? 300 : 700); // et par petites images irrégulières
+    expect(JSON.stringify(b.state.clients)).toBe(JSON.stringify(a.state.clients));
+    expect(b.state.time.tick).toBe(a.state.time.tick);
+  });
+
+  it('un essai dure quelques dizaines de secondes et se termine sans attendre la minute suivante', () => {
+    const g = testGym(TYPICAL, { seed: 5 });
+    g.state.time.minute = 18 * 60;
+    g.state.time.day = 5;
+    const d = new TimeDriver(g);
+    const durations: number[] = [];
+    let lateEnds = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      d.update(1000);
+      const now = g.state.time.tick * 60_000 + g.state.clock.carryMs;
+      for (const c of g.state.clients)
+        if (c.state === 'climbing' && c.attempt) {
+          durations.push(c.attempt.endMs - c.attempt.startMs);
+          if (now > c.attempt.endMs + 5000) lateEnds++;
+        }
+    }
+    expect(durations.length).toBeGreaterThan(0);
+    expect(Math.max(...durations)).toBeLessThan(60_000);
+    expect(lateEnds).toBe(0);
+  });
+
+  it('personne ne fait de pause assis sur les tapis', () => {
+    const g = testGym(TYPICAL, { seed: 9 });
+    g.state.time.minute = 17 * 60;
+    g.state.time.day = 5;
+    const d = new TimeDriver(g);
+    const mats = g.state.gym.walls.map((w) => wallMatsRect(w));
+    let seen = 0;
+    for (let i = 0; i < 3 * 60 * 6; i++) {
+      d.update(10_000);
+      for (const c of g.state.clients) {
+        if (c.state !== 'resting' && c.state !== 'waiting') continue;
+        if (c.state === 'resting' && c.path.length) continue;
+        seen++;
+        const last = c.path[c.path.length - 1] ?? [c.x, c.z];
+        const onMats = mats.some((r) => last[0] > r.minX && last[0] < r.maxX && last[1] > r.minZ && last[1] < r.maxZ);
+        expect(onMats).toBe(false);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

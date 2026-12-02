@@ -1,6 +1,10 @@
 import presets from '../data/wallPresets.json';
 import type { GymScene, Pick } from '../render/gymScene';
 import {
+  decorRect,
+  DECOR_DEFS,
+  snapDecor,
+  validateDecor,
   refundOf,
   validateWallSpec,
   validateZone,
@@ -20,7 +24,7 @@ import type { Game } from '../sim/game';
 import { formatMoney } from './format';
 import { Store } from './store';
 
-export type ToolKind = 'select' | 'wall' | 'zone' | 'demolish';
+export type ToolKind = 'select' | 'wall' | 'zone' | 'decor' | 'demolish';
 
 export interface WallDraft {
   presetId: string;
@@ -115,7 +119,7 @@ export class ToolController {
       this.refreshSelection();
       this.refresh();
     };
-    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'setting:changed', 'game:loaded'] as const)
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'decor:built', 'decor:removed', 'setting:changed', 'game:loaded'] as const)
       game.bus.on(ev, resync);
   }
 
@@ -211,6 +215,13 @@ export class ToolController {
       if (!errors.length && cost > state.gym.money) errors.push(`Pas assez d'argent (${formatMoney(cost)})`);
       this.scene.setGhostWall(spec, errors.length === 0);
       hover = { errors, costCents: cost, label: `Coût : ${formatMoney(cost)}` };
+    } else if (tool === 'decor' && p) {
+      const spec = snapDecor(state.building, 'brosses', p);
+      const errors = validateDecor(state, spec);
+      const cost = DECOR_DEFS[spec.type].costCents;
+      if (!errors.length && cost > state.gym.money) errors.push(`Pas assez d'argent (${formatMoney(cost)})`);
+      this.scene.setGhostDecor(spec, errors.length === 0);
+      hover = { errors, costCents: cost, label: `${DECOR_DEFS[spec.type].label} : ${formatMoney(cost)} (contre le mur le plus proche)` };
     } else if (tool === 'zone' && p) {
       const spec = this.zoneSpecBetween(this.dragStart ?? p, p);
       const errors = this.dragStart ? validateZone(state, spec) : [];
@@ -241,6 +252,9 @@ export class ToolController {
     const p = this.floorAtPointer();
     if (tool === 'wall' && p) {
       this.run({ type: 'buildWall', spec: { ...this.wallSpecAt(p), segments: structuredClone(wall.segments) } });
+    } else if (tool === 'decor' && p) {
+      this.run({ type: 'placeDecor', spec: snapDecor(this.game.state.building, 'brosses', p) });
+      this.refresh();
     } else if (tool === 'zone' && p) {
       this.dragStart = p;
       this.scene.canvas.setPointerCapture(e.pointerId);
@@ -280,6 +294,7 @@ export class ToolController {
     } else if (k === 'v') this.setTool('select');
     else if (k === 'm') this.setTool('wall');
     else if (k === 'x') this.setTool('demolish');
+    else if (k === 'b') this.setTool('decor');
     else if (k === 'delete') {
       const sel = this.ui.get().selection;
       if (sel) this.demolish(sel);
@@ -289,7 +304,9 @@ export class ToolController {
   // ------------------------------------------------------------ Sélection
 
   demolish(pick: Pick): void {
-    this.run(pick.kind === 'wall' ? { type: 'demolishWall', id: pick.id } : { type: 'removeZone', id: pick.id });
+    if (pick.kind === 'wall') this.run({ type: 'demolishWall', id: pick.id });
+    else if (pick.kind === 'zone') this.run({ type: 'removeZone', id: pick.id });
+    else this.run({ type: 'removeDecor', id: pick.id });
   }
 
   refundFor(pick: Pick): number | null {
@@ -297,6 +314,10 @@ export class ToolController {
     if (pick.kind === 'wall') {
       const w = g.walls.find((x) => x.id === pick.id);
       return w ? refundOf(w.wallCostCents + w.matsCostCents) : null;
+    }
+    if (pick.kind === 'decor') {
+      const d = g.decor.find((x) => x.id === pick.id);
+      return d ? refundOf(d.costCents) : null;
     }
     const z = g.zones.find((x) => x.id === pick.id);
     return z ? refundOf(z.costCents) : null;
@@ -307,6 +328,10 @@ export class ToolController {
     if (pick.kind === 'wall') {
       const w = g.walls.find((x) => x.id === pick.id);
       return w ? [wallFootprint(w), wallMatsRect(w)] : null;
+    }
+    if (pick.kind === 'decor') {
+      const d = g.decor.find((x) => x.id === pick.id);
+      return d ? [decorRect(d)] : null;
     }
     const z = g.zones.find((x) => x.id === pick.id);
     return z ? [zoneRect(z)] : null;

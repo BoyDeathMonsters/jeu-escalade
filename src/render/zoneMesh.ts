@@ -40,6 +40,44 @@ function box(w: number, h: number, d: number, color: string, x: number, y: numbe
   return m;
 }
 
+/** Pot de trépieds en libre-service (pour se filmer) : simple décor. */
+function tripodPot(): THREE.Group {
+  const g = new THREE.Group();
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.45, 10), mat('#2f7fd6'));
+  bucket.position.y = 0.225;
+  bucket.castShadow = true;
+  g.add(bucket);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.02, 4, 12), mat('#1f5fa8'));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.45;
+  g.add(rim);
+  // Trépieds repliés : trois pieds serrés et une rotule, plantés en éventail dans le pot.
+  [
+    [0.06, 0.03, 0.2, 0.15],
+    [-0.07, 0.05, -0.25, 0.1],
+    [0.0, -0.08, 0.05, -0.22],
+    [-0.04, -0.02, 0.12, 0.05],
+  ].forEach(([x, z, tx, tz], i) => {
+    const t = new THREE.Group();
+    t.position.set(x!, 0.12, z!);
+    t.rotation.set(tz!, 0, -tx!);
+    const len = 0.7 + (i % 2) * 0.12;
+    for (const a of [0, 2.1, 4.2]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, len, 5), mat('#1f2430'));
+      leg.position.set(Math.cos(a) * 0.018, len / 2, Math.sin(a) * 0.018);
+      t.add(leg);
+    }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), mat('#46464f'));
+    head.position.y = len + 0.02;
+    t.add(head);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.035), mat('#46464f'));
+    plate.position.y = len + 0.055;
+    t.add(plate);
+    g.add(t);
+  });
+  return g;
+}
+
 function furniture(zone: ZoneSpec): THREE.Group {
   const g = new THREE.Group();
   const { w, d } = zone;
@@ -63,6 +101,9 @@ function furniture(zone: ZoneSpec): THREE.Group {
     desk.add(box(len + 0.1, 0.05, 0.75, '#7a5536', 0, 1.075, 0));
     desk.add(box(0.5, 0.34, 0.04, '#1f2430', -len / 4, 1.3, -0.15));
     desk.add(box(0.3, 0.9, 0.3, '#46464f', len / 2 + 0.5, 0.45, 0)); // borne / tourniquet
+    const pot = tripodPot();
+    pot.position.set(-len / 2 - 0.35, 0, 0.1);
+    desk.add(pot);
     place(desk, L / 2, S / 2);
   } else if (zone.type === 'vestiaire') {
     const n = Math.max(2, Math.floor((L - 0.4) / 0.55));

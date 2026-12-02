@@ -15,8 +15,16 @@ import { CLOSE_MINUTE, DAYS_PER_WEEK, MINUTES_PER_DAY, OPEN_MINUTE } from './tim
 export interface System {
   readonly name: string;
   tick(game: Game): void;
+  /**
+   * Sous-pas à l'intérieur d'une minute (toutes les SUBSTEP_MS de temps de jeu), pour les actions
+   * courtes (fin d'un essai, arrivée d'une marche) : sans lui, tout attendrait la minute suivante.
+   */
+  subTick?(game: Game, offsetMs: number): void;
   simulateAbsence?(game: Game, minutes: number): void;
 }
+
+/** Pas des sous-ticks, en ms de temps de jeu (déterministe : grille fixe dans chaque minute). */
+export const SUBSTEP_MS = 5000;
 
 export function emptyAbsenceReport(): AbsenceReport {
   return { minutes: 0, visitors: 0, revenueCents: 0, attempts: 0, sends: 0, reviews: 0, starsSum: 0, complaints: [], quotes: [] };
@@ -55,6 +63,12 @@ export class Game {
     if (t.minute === CLOSE_MINUTE) this.bus.emit('gym:close', { day: t.day });
     for (const s of this.systems) s.tick(this);
     this.bus.emit('tick', { tick: t.tick });
+  }
+
+  /** Sous-pas à offsetMs ms après le début de la minute en cours (jamais pendant une absence agrégée). */
+  subTick(offsetMs: number): void {
+    if (this.absent) return;
+    for (const s of this.systems) s.subTick?.(this, offsetMs);
   }
 
   /** Minuit : changement de jour (et de semaine le lundi). */

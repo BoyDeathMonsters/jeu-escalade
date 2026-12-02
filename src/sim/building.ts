@@ -30,6 +30,23 @@ export interface Wall extends WallSpec {
   matsCostCents: number;
 }
 
+/** Décor posé contre un mur du bâtiment (brosses…) : purement esthétique. */
+export type DecorType = 'brosses';
+export const DECOR_TYPES: readonly DecorType[] = ['brosses'];
+export interface DecorSpec {
+  type: DecorType;
+  /** Milieu du pied, contre le mur du bâtiment. */
+  x: number;
+  z: number;
+  /** Face tournée vers la salle (même convention que les pans). */
+  rot: Rot;
+}
+export interface Decor extends DecorSpec {
+  id: number;
+  costCents: number;
+}
+export const DECOR_DEFS = balance.decor as Record<DecorType, { label: string; costCents: number; widthM: number; depthM: number }>;
+
 export type ZoneType = 'accueil' | 'vestiaire' | 'repos';
 export const ZONE_TYPES: readonly ZoneType[] = ['accueil', 'vestiaire', 'repos'];
 export interface ZoneSpec {
@@ -199,6 +216,23 @@ function containsPoint(r: Rect, x: number, z: number): boolean {
   return x > r.minX + EPS && x < r.maxX - EPS && z > r.minZ + EPS && z < r.maxZ - EPS;
 }
 
+export function decorRect(d: DecorSpec): Rect {
+  const def = DECOR_DEFS[d.type];
+  return localRect({ x: d.x, z: d.z, rot: d.rot, width: def.widthM, segments: [], mats: false }, -def.widthM / 2, def.widthM / 2, 0, def.depthM);
+}
+
+/** Place un décor contre le mur du bâtiment le plus proche du point visé, sur la grille de 0,5 m. */
+export function snapDecor(b: Building, type: DecorType, p: { x: number; z: number }): DecorSpec {
+  const half = DECOR_DEFS[type].widthM / 2;
+  const along = (v: number, max: number) => Math.max(half, Math.min(max - half, Math.round(v * 2) / 2));
+  const d = [p.z, p.x, b.depthM - p.z, b.widthM - p.x];
+  const rot = d.indexOf(Math.min(...d)) as Rot;
+  if (rot === 0) return { type, x: along(p.x, b.widthM), z: 0, rot };
+  if (rot === 1) return { type, x: 0, z: along(p.z, b.depthM), rot };
+  if (rot === 2) return { type, x: along(p.x, b.widthM), z: b.depthM, rot };
+  return { type, x: b.widthM, z: along(p.z, b.depthM), rot };
+}
+
 // ---------------------------------------------------------------- Validation
 
 export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: number): string[] {
@@ -237,8 +271,24 @@ export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: nu
     const zr = zoneRect(z);
     if (rectsOverlap(fp, zr) || rectsOverlap(mats, zr)) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
   }
+  for (const d of state.gym.decor)
+    if (rectsOverlap(fp, decorRect(d)) || rectsOverlap(mats, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
   const e = entranceCell(b);
   if (containsPoint(wallBlockedRect(spec), e.x, e.z)) errors.push("Bloque l'entrée");
+  return [...new Set(errors)];
+}
+
+export function validateDecor(state: GameState, spec: DecorSpec): string[] {
+  if (!DECOR_DEFS[spec.type]) return ['Décor inconnu'];
+  const errors: string[] = [];
+  const r = decorRect(spec);
+  if (!rectInside(r, state.building)) errors.push('Hors du bâtiment');
+  for (const w of state.gym.walls)
+    if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Gêne ${w.name}`);
+  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Dans la zone ${ZONE_DEFS[z.type].label}`);
+  for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push('Il y a déjà quelque chose ici');
+  const e = state.building.entrance;
+  if (rectsOverlap(r, { minX: e.x - 1.5, maxX: e.x + 1.5, minZ: e.z - 1.5, maxZ: e.z + 0.5 })) errors.push("Devant l'entrée");
   return [...new Set(errors)];
 }
 
@@ -256,6 +306,7 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
   for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
+  for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
   return [...new Set(errors)];
 }
 

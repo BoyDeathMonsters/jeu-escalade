@@ -1,4 +1,4 @@
-import { computeNav, gymStatus, type Wall } from './building';
+import { computeNav, gymStatus, wallMatsRect, type Rect, type Wall } from './building';
 import {
   addReview,
   attemptDurationMs,
@@ -54,6 +54,9 @@ interface Cache {
   walls: Map<number, Wall>;
   desk: Point;
   rest: Point[];
+  lockers: Point[];
+  /** Tapis posés : on n'y fait pas de pause (on y marche seulement pour aller grimper). */
+  mats: Rect[];
   exit: Point;
 }
 
@@ -91,6 +94,8 @@ export class ClientSystem implements System {
       walls: new Map(state.gym.walls.map((w) => [w.id, w])),
       desk: accueil ? [accueil.x + accueil.w / 2, Math.min(b.depthM - 0.3, accueil.z + accueil.d + 0.4)] : [b.entrance.x, b.depthM - 1],
       rest,
+      lockers: state.gym.zones.filter((z) => z.type === 'vestiaire').map((z): Point => [z.x + z.w / 2, z.z + z.d / 2]),
+      mats: state.gym.walls.filter((w) => w.mats).map(wallMatsRect),
       exit: [b.entrance.x, b.depthM - 0.3],
     };
     return this.cache;
@@ -118,6 +123,18 @@ export class ClientSystem implements System {
       this.step(game, c, now);
       c.mood = Math.max(0, Math.min(1, c.mood));
       if (c.bubble && c.bubble.untilMs <= now) c.bubble = null;
+    }
+  }
+
+  /** Sous-pas : seules les transitions dues à l'heure (fin d'essai, d'une marche, d'une pause). */
+  subTick(game: Game, offsetMs: number): void {
+    const s = game.state;
+    if (!s.clients.length) return;
+    const now = s.time.tick * MIN + offsetMs;
+    for (const c of [...s.clients]) {
+      if (c.state !== 'waiting' && c.untilMs > now) continue;
+      this.step(game, c, now, false);
+      c.mood = Math.max(0, Math.min(1, c.mood));
     }
   }
 
@@ -185,7 +202,8 @@ export class ClientSystem implements System {
     c.bubble = { mood, text, untilMs: now + 2 * MIN };
   }
 
-  private step(game: Game, c: Client, now: number): void {
+  /** perMinute : effets « par minute » (attente qui agace, récupération en pause), seulement au tick. */
+  private step(game: Game, c: Client, now: number, perMinute = true): void {
     const s = game.state;
     switch (c.state) {
       case 'arriving':
@@ -194,30 +212,40 @@ export class ClientSystem implements System {
         if (now < c.untilMs) return;
         this.arrive(c);
         if (c.state === 'leaving') return this.finish(game, c);
+        if (c.goal.kind !== 'rest') delete c.pose;
         if (c.goal.kind === 'desk') {
           c.state = 'checkin';
           c.untilMs = now + MIN;
-        } else if (c.goal.kind === 'bloc') this.tryBloc(game, c, now);
-        else {
+        } else if (c.goal.kind === 'bloc') {
+          if (c.goal.ready) this.tryBloc(game, c, now);
+          else this.approach(game, c, now);
+        } else if (c.goal.kind === 'locker') {
           c.state = 'resting';
-          c.untilMs = now + nextInt(s.rng, 3, 6) * MIN;
+          c.pose = 'stand';
+          c.untilMs = now + nextInt(s.rng, 2, 4) * MIN;
+        } else {
+          c.state = 'resting';
+          c.untilMs = now + (c.pose === 'stand' ? nextInt(s.rng, 1, 2) : nextInt(s.rng, 3, 6)) * MIN;
         }
         return;
       case 'checkin':
-        if (now >= c.untilMs) this.decide(game, c, now);
-        return;
+        if (now < c.untilMs) return;
+        // Un passage aux vestiaires pour se changer, souvent.
+        if (this.world(s).lockers.length && chance(s.rng, 0.7)) return this.toLocker(game, c, now, 'climb');
+        return this.decide(game, c, now);
       case 'waiting':
-        c.mood -= 0.01;
+        if (perMinute) c.mood -= 0.01;
         if (now >= c.untilMs) return this.decide(game, c, now);
-        if (c.goal.kind === 'bloc') this.tryBloc(game, c, now, true);
+        if (c.goal.kind === 'bloc') this.approach(game, c, now, true);
         return;
       case 'climbing':
         if (now >= c.untilMs) this.endAttempt(game, c, now);
         return;
       case 'resting':
-        c.fatigue = Math.max(0, c.fatigue - 0.04);
-        if (now >= c.untilMs) this.decide(game, c, now);
-        return;
+        if (perMinute) c.fatigue = Math.max(0, c.fatigue - 0.04);
+        if (now < c.untilMs) return;
+        if (c.goal.kind === 'locker' && c.goal.then === 'exit') return this.leave(game, c, now, false);
+        return this.decide(game, c, now);
     }
   }
 
@@ -246,32 +274,45 @@ export class ClientSystem implements System {
     const spot = blocSpot(s, bloc);
     if (!spot) return this.rest(game, c, now);
     c.goal = { kind: 'bloc', blocId: bloc.id };
-    // Chacun se place un peu à côté, le long du pan, pour ne pas se marcher dessus.
-    const side = (nextFloat(s.rng) - 0.5) * 2.2;
-    const back = nextFloat(s.rng) * 0.8;
-    this.walkTo(game, c, [spot.at[0] + spot.along[0] * side + spot.out[0] * back, spot.at[1] + spot.along[1] * side + spot.out[1] * back], now);
+    // On regarde le bloc depuis le sol, au bord des tapis, avant d'y monter.
+    this.walkTo(game, c, this.watchPoint(game, spot), now);
   }
 
-  private rest(game: Game, c: Client, now: number): void {
+  /** Point au sol, juste au-delà des tapis, face au bloc (un peu décalé pour ne pas se marcher dessus). */
+  private watchPoint(game: Game, spot: { at: Point; along: Point; out: Point }): Point {
     const s = game.state;
-    const w = this.world(s);
-    c.goal = { kind: 'rest' };
-    const base = w.rest.length ? w.rest[nextInt(s.rng, 0, w.rest.length - 1)] : null;
-    const to: Point = base ? [base[0] + (nextFloat(s.rng) - 0.5) * 1.5, base[1] + (nextFloat(s.rng) - 0.5) * 1] : [c.x + (nextFloat(s.rng) - 0.5), c.z + 0.8];
-    this.walkTo(game, c, to, now);
+    const side = (nextFloat(s.rng) - 0.5) * 2.4;
+    const back = 1.6 + nextFloat(s.rng) * 0.7;
+    return this.floorPoint(game, [spot.at[0] + spot.along[0] * side + spot.out[0] * back, spot.at[1] + spot.along[1] * side + spot.out[1] * back]);
   }
 
-  private leave(game: Game, c: Client, now: number): void {
-    c.goal = { kind: 'exit' };
-    c.attempt = null;
-    this.walkTo(game, c, this.world(game.state).exit, now, 'leaving');
-  }
-
-  private tryBloc(game: Game, c: Client, now: number, alreadyWaiting = false): void {
+  /** Case libre la plus proche hors des tapis (les pauses se font par terre, jamais sur les tapis). */
+  private floorPoint(game: Game, p: Point): Point {
     const s = game.state;
-    const bloc = c.goal.kind === 'bloc' ? this.world(s).blocs.find((b) => b.id === (c.goal as { blocId: number }).blocId) : undefined;
-    if (!bloc) return this.decide(game, c, now);
-    const taken = s.clients.some((o) => o !== c && o.state === 'climbing' && o.attempt?.blocId === bloc.id);
+    const grid = this.grid(s);
+    const { mats } = this.world(s);
+    const onMats = (q: Point) => mats.some((r) => q[0] > r.minX - 0.25 && q[0] < r.maxX + 0.25 && q[1] > r.minZ - 0.25 && q[1] < r.maxZ + 0.25);
+    const inside = (q: Point) => q[0] > 0.3 && q[1] > 0.3 && q[0] < s.building.widthM - 0.3 && q[1] < s.building.depthM - 0.3;
+    for (let r = 0; r <= 4; r += 0.5)
+      for (let k = 0; k < (r ? 12 : 1); k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const q: Point = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r];
+        if (inside(q) && !onMats(q) && grid.isFree(grid.cellOf(q[0], q[1]))) return q;
+      }
+    return grid.center(grid.nearestFree(p[0], p[1]));
+  }
+
+  /** Au bord des tapis : monte essayer le bloc s'il est libre, sinon attend debout par terre. */
+  private approach(game: Game, c: Client, now: number, alreadyWaiting = false): void {
+    const s = game.state;
+    const goal = c.goal;
+    if (goal.kind !== 'bloc') return this.decide(game, c, now);
+    const bloc = this.world(s).blocs.find((b) => b.id === goal.blocId);
+    const spot = bloc && blocSpot(s, bloc);
+    if (!bloc || !spot) return this.decide(game, c, now);
+    const taken = s.clients.some(
+      (o) => o !== c && (o.attempt?.blocId === bloc.id || (o.goal.kind === 'bloc' && o.goal.blocId === bloc.id && o.goal.ready === true)),
+    );
     if (taken) {
       if (!alreadyWaiting) {
         c.state = 'waiting';
@@ -279,7 +320,63 @@ export class ClientSystem implements System {
       }
       return;
     }
+    goal.ready = true;
+    const side = (nextFloat(s.rng) - 0.5) * 0.6;
+    this.walkTo(game, c, [spot.at[0] + spot.along[0] * side, spot.at[1] + spot.along[1] * side], now);
+  }
+
+  /** Pause : coin repos, par terre près des blocs (assis ou debout), ou un petit tour dans la salle. */
+  private rest(game: Game, c: Client, now: number, near?: { at: Point; along: Point; out: Point }): void {
+    const s = game.state;
+    const w = this.world(s);
+    c.goal = { kind: 'rest' };
+    const r = nextFloat(s.rng);
+    let to: Point;
+    if (w.rest.length && (!near || r < 0.3)) {
+      const base = w.rest[nextInt(s.rng, 0, w.rest.length - 1)]!;
+      to = this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 1.5, base[1] + (nextFloat(s.rng) - 0.5) * 1]);
+      c.pose = 'sit';
+    } else if (near && r < 0.8) {
+      to = this.watchPoint(game, near);
+      c.pose = chance(s.rng, 0.5) ? 'sit' : 'stand';
+    } else {
+      // Petit tour : un point libre au hasard dans la salle.
+      const b = s.building;
+      to = this.floorPoint(game, [0.5 + nextFloat(s.rng) * (b.widthM - 1), 0.5 + nextFloat(s.rng) * (b.depthM - 1)]);
+      c.pose = 'stand';
+    }
+    this.walkTo(game, c, to, now);
+  }
+
+  private toLocker(game: Game, c: Client, now: number, then: 'climb' | 'exit'): void {
+    const s = game.state;
+    const lockers = this.world(s).lockers;
+    const base = lockers[nextInt(s.rng, 0, lockers.length - 1)]!;
+    c.goal = { kind: 'locker', then };
+    this.walkTo(game, c, this.floorPoint(game, [base[0] + (nextFloat(s.rng) - 0.5) * 1.2, base[1] + (nextFloat(s.rng) - 0.5) * 1.2]), now);
+  }
+
+  /** Départ : parfois par les vestiaires (si la salle est encore ouverte), puis la sortie. */
+  private leave(game: Game, c: Client, now: number, viaLocker = true): void {
+    const s = game.state;
+    c.attempt = null;
+    if (viaLocker && isOpen(s.time.minute) && s.time.minute < CLOSE_MINUTE - 10 && this.world(s).lockers.length && chance(s.rng, 0.5))
+      return this.toLocker(game, c, now, 'exit');
+    c.goal = { kind: 'exit' };
+    this.walkTo(game, c, this.world(s).exit, now, 'leaving');
+  }
+
+  private tryBloc(game: Game, c: Client, now: number): void {
+    const s = game.state;
+    const bloc = c.goal.kind === 'bloc' ? this.world(s).blocs.find((b) => b.id === (c.goal as { blocId: number }).blocId) : undefined;
+    if (!bloc) return this.decide(game, c, now);
     const spot = blocSpot(s, bloc);
+    const taken = s.clients.some((o) => o !== c && o.state === 'climbing' && o.attempt?.blocId === bloc.id);
+    if (taken || !spot) {
+      // Quelqu'un est passé avant : on redescend des tapis pour attendre.
+      c.goal = { kind: 'bloc', blocId: bloc.id };
+      return spot ? this.walkTo(game, c, this.watchPoint(game, spot), now) : this.decide(game, c, now);
+    }
     const grade = trueGrade(bloc);
     const success = chance(s.rng, successProbability(c.level, c.fatigue, grade));
     const reached = success ? 1 : 0.15 + 0.8 * nextFloat(s.rng);
@@ -319,8 +416,10 @@ export class ClientSystem implements System {
         if (chance(s.rng, 0.5)) this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: 2, text: complaint, profile: c.profile });
       }
     }
-    c.state = 'resting';
-    c.untilMs = now + nextInt(s.rng, 1, 3) * MIN;
+    // On ne reste pas sur les tapis : pause par terre, au coin repos, ou on va voir un autre bloc.
+    const spot = blocSpot(s, bloc);
+    if (chance(s.rng, 0.35)) return this.decide(game, c, now);
+    this.rest(game, c, now, spot ?? undefined);
   }
 
   private finish(game: Game, c: Client): void {

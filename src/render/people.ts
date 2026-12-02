@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { profilePoints, wallFrame, wallMatsRect, type Rect, type Wall } from '../sim/building';
-import { BEHAVIOUR, moodOf, type Client, type Mood } from '../sim/clients';
+import { BEHAVIOUR, blocSpot, moodOf, type Client, type Mood } from '../sim/clients';
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
 import type { GameState } from '../sim/state';
@@ -141,23 +141,101 @@ function makePerson(look: number): Person {
   return { root, body, legs, arms, head, bubble, label: null, labelText: '', shown: null };
 }
 
-/** Point d'une prise (ou de la face) en coordonnées monde, avec l'axe « haut » de la face et sa normale. */
-function wallPoint(wall: Wall, seg: number, u: number, s: number) {
+/** Point de la face d'un pan (abscisse curviligne globale sG, position latérale u), en monde, avec sa normale et son axe « haut ». */
+function faceAt(wall: Wall, sG: number, u: number, out = 0): { p: THREE.Vector3; n: THREE.Vector3; up: THREE.Vector3 } {
   const pts = profilePoints(wall.segments);
-  const a = (((wall.segments[seg] as { angle: number }).angle) * Math.PI) / 180;
-  const p0 = pts[seg] as { v: number; y: number };
-  const v = p0.v + s * Math.sin(a);
-  const y = p0.y + s * Math.cos(a);
+  let k = 0;
+  let s = Math.max(0, sG);
+  while (k < wall.segments.length - 1 && s > wall.segments[k]!.length) {
+    s -= wall.segments[k]!.length;
+    k++;
+  }
+  const seg = wall.segments[k]!;
+  s = Math.min(s, seg.length);
+  const a = (seg.angle * Math.PI) / 180;
+  const p0 = pts[k]!;
+  const v = p0.v + s * Math.sin(a) + Math.cos(a) * out;
+  const y = p0.y + s * Math.cos(a) - Math.sin(a) * out;
   const f = wallFrame(wall.rot);
-  const world = (uu: number, vv: number) => new THREE.Vector2(wall.x + f.tx * uu + f.nx * vv, wall.z + f.tz * uu + f.nz * vv);
-  const p = world(u, v);
-  return { x: p.x, y, z: p.y, normal: new THREE.Vector2(f.nx, f.nz), lean: Math.sin(a) };
+  return {
+    p: new THREE.Vector3(wall.x + f.tx * u + f.nx * v, y, wall.z + f.tz * u + f.nz * v),
+    n: new THREE.Vector3(f.nx * Math.cos(a), -Math.sin(a), f.nz * Math.cos(a)),
+    up: new THREE.Vector3(f.nx * Math.sin(a), Math.cos(a), f.nz * Math.sin(a)),
+  };
+}
+
+/**
+ * Distance signée d'un point (monde) à la face du pan, mesurée dans le plan du profil
+ * (positive côté salle), et normale (monde) du segment le plus proche.
+ */
+function faceDistance(wall: Wall, p: THREE.Vector3): { d: number; n: THREE.Vector3 } {
+  const f = wallFrame(wall.rot);
+  const v = (p.x - wall.x) * f.nx + (p.z - wall.z) * f.nz;
+  const pts = profilePoints(wall.segments);
+  let best = Infinity;
+  let res = { d: Infinity, n: new THREE.Vector3(f.nx, 0, f.nz) };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const dv = b.v - a.v;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dv, dy);
+    const t = Math.max(0, Math.min(1, ((v - a.v) * dv + (p.y - a.y) * dy) / (len * len)));
+    const cv = a.v + t * dv;
+    const cy = a.y + t * dy;
+    const d = Math.hypot(v - cv, p.y - cy);
+    if (d < best) {
+      best = d;
+      const nv = dy / len;
+      const ny = -dv / len;
+      const side = (v - cv) * nv + (p.y - cy) * ny >= 0 ? 1 : -1;
+      res = { d: d * side, n: new THREE.Vector3(f.nx * nv, ny, f.nz * nv) };
+    }
+  }
+  return res;
+}
+
+/** Points du corps à garder loin de la face (position locale, dégagement minimal). */
+const CLEARANCE: [THREE.Vector3, number][] = [
+  [new THREE.Vector3(0, 1.7, 0), 0.26],
+  [new THREE.Vector3(0, 1.13, 0), 0.2],
+  [new THREE.Vector3(0, 0.85, 0), 0.17],
+];
+
+interface RouteHold {
+  u: number;
+  sG: number;
+}
+interface Route {
+  wall: Wall;
+  hands: RouteHold[];
+}
+
+/** Longueurs des membres (pivot → main / milieu du pied) et position des pivots dans le corps. */
+const ARM_L = 0.52;
+const LEG_L = 0.77;
+const SHOULDER = new THREE.Vector3(0.25, 1.36, 0);
+const HIP = new THREE.Vector3(0.1, 0.82, 0);
+/** Distance du corps à la face pendant la grimpe (le buste et la tête ne touchent pas le mur). */
+const BODY_GAP = 0.3;
+/** Hauteur des mains au-dessus des pieds quand le grimpeur est en extension confortable. */
+const REACH = 1.75;
+const MAT_TOP = 0.3;
+
+/** Oriente un membre (au repos vers −y) vers une cible locale au corps, et l'étire/raccourcit pour l'atteindre. */
+function aimLimb(limb: THREE.Group, pivot: THREE.Vector3, target: THREE.Vector3, length: number): void {
+  const t = target.clone().sub(pivot);
+  const d = Math.max(1e-4, t.length());
+  t.divideScalar(d);
+  const phi = Math.asin(Math.max(-1, Math.min(1, t.x)));
+  limb.rotation.set(Math.atan2(-t.z, -t.y), 0, phi);
+  limb.scale.y = Math.max(0.55, Math.min(1.15, d / length));
 }
 
 export class PeopleLayer {
   private readonly group = new THREE.Group();
   private readonly people = new Map<number, Person>();
-  private routes = new Map<number, { x: number; y: number; z: number; nx: number; nz: number; lean: number }[]>();
+  private routes = new Map<number, Route | null>();
   private routesKey = '';
   private mats: Rect[] = [];
   private matsKey = '';
@@ -166,31 +244,124 @@ export class PeopleLayer {
     scene.add(this.group);
   }
 
-  /** Points des prises de main d'un bloc, du départ au top (cache invalidé quand les prises changent). */
-  private route(state: GameState, blocId: number) {
-    const key = `${state.gym.holds.length}:${state.gym.nextId}`;
+  /** Prises de main d'un bloc, du départ au top (cache invalidé quand les prises changent). */
+  private route(state: GameState, blocId: number): Route | null {
+    const key = `${state.gym.holds.length}:${state.gym.nextId}:${state.gym.walls.length}`;
     if (key !== this.routesKey) {
       this.routes.clear();
       this.routesKey = key;
     }
-    let r = this.routes.get(blocId);
-    if (r) return r;
+    const cached = this.routes.get(blocId);
+    if (cached !== undefined) return cached;
     const bloc = state.gym.blocs.find((b) => b.id === blocId);
     const wall = bloc && state.gym.walls.find((w) => w.id === bloc.wallId);
-    r = [];
+    let r: Route | null = null;
     if (bloc && wall) {
       const hands = state.gym.holds
         .filter((h) => h.blocId === blocId && h.role !== 'foot')
         .map((h) => {
           const { u, s } = insertLocal(wall.width, h.ix, h.iy);
-          const p = wallPoint(wall, h.seg, u, s);
-          return { ...p, sGlobal: wall.segments.slice(0, h.seg).reduce((a, x) => a + x.length, 0) + s };
+          return { u, sG: wall.segments.slice(0, h.seg).reduce((a, x) => a + x.length, 0) + s };
         })
-        .sort((a, b) => a.sGlobal - b.sGlobal);
-      r = hands.map((h) => ({ x: h.x, y: h.y, z: h.z, nx: h.normal.x, nz: h.normal.y, lean: h.lean }));
+        .sort((a, b) => a.sG - b.sG);
+      if (hands.length) r = { wall, hands };
     }
     this.routes.set(blocId, r);
     return r;
+  }
+
+  /**
+   * Pose de grimpe : le corps suit la pente du pan (de la face sous les pieds à la face sous les mains),
+   * les mains se posent sur les prises et les pieds sur la face, sans traverser le mur.
+   */
+  private climbPose(c: Client, p: Person, route: Route, now: number, t: number): void {
+    const a = c.attempt!;
+    const { wall, hands } = route;
+    const n = hands.length;
+    const k = Math.max(0, Math.min(1, (now - a.startMs) / Math.max(1, a.endMs - a.startMs)));
+    const f = k * a.reached * (n - 1);
+    const i = Math.min(n - 1, Math.floor(f));
+    const w = i >= n - 1 ? 0 : f - i;
+    // Une main tient la prise i, l'autre voyage de la prise i−1 à la prise i+1 (en alternance).
+    const still = hands[i]!;
+    const from = hands[Math.max(0, i - 1)]!;
+    const to = hands[Math.min(n - 1, i + 1)]!;
+    const moving = { u: from.u + (to.u - from.u) * w, sG: from.sG + (to.sG - from.sG) * w };
+    const sMid = (still.sG + moving.sG) / 2;
+    const uMid = (still.u + moving.u) / 2;
+
+    // Repère du corps : axe « haut » des pieds vers les mains, décollé de la face.
+    const handAnchor = faceAt(wall, sMid, uMid, BODY_GAP);
+    const footAnchor = faceAt(wall, sMid - 1.5, uMid, BODY_GAP);
+    const up = handAnchor.p.clone().sub(footAnchor.p);
+    if (up.length() < 0.6) up.copy(handAnchor.up);
+    up.normalize();
+    const fwd = handAnchor.n.clone().add(footAnchor.n).negate();
+    fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
+    const right = new THREE.Vector3().crossVectors(up, fwd);
+    const root = handAnchor.p.clone().sub(up.clone().multiplyScalar(REACH));
+    if (root.y < MAT_TOP) root.add(up.clone().multiplyScalar((MAT_TOP - root.y) / Math.max(0.3, up.y)));
+
+    const left = a.endMs - now;
+    const fall = !a.success && left < 700 ? (1 - Math.max(0, left / 700)) ** 2 : 0;
+    const basis = new THREE.Matrix4().makeBasis(right, up, fwd);
+    p.root.quaternion.setFromRotationMatrix(basis);
+    p.root.position.copy(root);
+    // Dans les cassures rentrantes (vertical puis dévers, toit), la tête et le buste ne doivent pas entrer dans le pan.
+    for (let pass = 0; pass < 3; pass++) {
+      p.root.updateMatrixWorld();
+      let push: THREE.Vector3 | null = null;
+      let worst = 0;
+      for (const [pt, min] of CLEARANCE) {
+        const { d, n } = faceDistance(wall, pt.clone().applyMatrix4(p.root.matrixWorld));
+        if (min - d > worst) {
+          worst = min - d;
+          push = n;
+        }
+      }
+      if (!push) break;
+      p.root.position.addScaledVector(push, worst + 0.01);
+    }
+    p.root.updateMatrixWorld();
+    const toLocal = new THREE.Matrix4().copy(p.root.matrixWorld).invert();
+    const local = (v: THREE.Vector3) => v.clone().applyMatrix4(toLocal);
+
+    // Mains : sur les prises (la main qui bouge s'écarte un peu de la face en chemin).
+    const hold = (h: RouteHold, lift: number) => local(faceAt(wall, h.sG, h.u, 0.05 + lift).p);
+    const hA = hold(still, 0);
+    const hB = hold(moving, 0.12 * Math.sin(Math.PI * w));
+    const [hl, hr] = hA.x < hB.x ? [hA, hB] : [hB, hA];
+    const sh = (side: number) => SHOULDER.clone().setX(side * SHOULDER.x);
+    aimLimb(p.arms[0]!, sh(-1), hl, ARM_L);
+    aimLimb(p.arms[1]!, sh(1), hr, ARM_L);
+
+    // Pieds : sur la face, écartés en grenouille ; sur le tapis tant que le bloc commence bas.
+    const hip = (side: number) => HIP.clone().setX(side * HIP.x);
+    const wiggle = Math.sin(t * 3 + c.id) * 0.03;
+    [-1, 1].forEach((side, j) => {
+      const raise = (side < 0) === (hB === hl) ? 0.25 * Math.sin(Math.PI * w) : 0;
+      const sFoot = sMid - 1.5 + raise + wiggle;
+      const target =
+        sFoot < 0.15 ? new THREE.Vector3(side * 0.14, 0, 0.05) : local(faceAt(wall, sFoot, uMid + side * 0.24, 0.18).p);
+      aimLimb(p.legs[j]!, hip(side), target, LEG_L);
+    });
+    p.body.position.y = 0;
+    p.head.rotation.x = -0.35; // regarde les prises
+
+    if (fall > 0) {
+      // Chute : le grimpeur lâche et retombe droit sur le tapis, dos au mur.
+      const ground = root.clone().add(handAnchor.n.clone().setY(0).normalize().multiplyScalar(0.4));
+      ground.y = MAT_TOP;
+      p.root.position.lerp(ground, fall);
+      const upright = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-handAnchor.n.x, -handAnchor.n.z));
+      p.root.quaternion.slerp(upright, fall);
+      for (const l of [...p.arms, ...p.legs]) {
+        l.rotation.x *= 1 - fall;
+        l.rotation.z *= 1 - fall;
+        l.scale.y += (1 - l.scale.y) * fall;
+      }
+      for (const arm of p.arms) arm.rotation.x += -2.6 * fall;
+    }
   }
 
   /** Le point est-il sur des tapis posés ? (on y marche 30 cm plus haut) */
@@ -241,33 +412,14 @@ export class PeopleLayer {
       for (const a of p.arms) a.rotation.set(0, 0, 0);
       p.body.position.y = 0;
       p.head.rotation.set(0, 0, 0);
+      for (const l of [...p.legs, ...p.arms]) l.scale.y = 1;
+      // On garde le cap (dernière direction de marche), on remet le corps d'aplomb après la grimpe.
+      p.root.rotation.x = p.root.rotation.z = 0;
     };
     if (c.state === 'climbing' && c.attempt) {
       const route = this.route(state, c.attempt.blocId);
-      if (route.length) {
-        const a = c.attempt;
-        const k = Math.max(0, Math.min(1, (now - a.startMs) / Math.max(1, a.endMs - a.startMs)));
-        const f = k * a.reached * (route.length - 1);
-        const i = Math.min(route.length - 2, Math.floor(f));
-        const h0 = route[Math.max(0, i)]!;
-        const h1 = route[Math.min(route.length - 1, i + 1)]!;
-        const w = route.length > 1 ? f - Math.max(0, i) : 0;
-        const hx = h0.x + (h1.x - h0.x) * w;
-        const hy = h0.y + (h1.y - h0.y) * w;
-        const hz = h0.z + (h1.z - h0.z) * w;
-        // Le corps pend sous les mains, un peu décollé de la face (davantage dans les dévers).
-        const off = 0.32 + 0.9 * Math.max(0, h0.lean);
-        let y = Math.max(0.3, hy - 1.75);
-        const left = a.endMs - now;
-        if (!a.success && left < 700) y = 0.3 + (y - 0.3) * Math.max(0, left / 700) ** 2; // chute sur le tapis
-        p.root.position.set(hx + h0.nx * off, y, hz + h0.nz * off);
-        p.root.rotation.y = Math.atan2(-h0.nx, -h0.nz);
-        const swing = Math.sin(t * 4 + c.id);
-        p.arms[0]!.rotation.set(-2.7 + swing * 0.35, 0, 0);
-        p.arms[1]!.rotation.set(-2.7 - swing * 0.35, 0, 0);
-        p.legs[0]!.rotation.set(-0.6 - swing * 0.35, 0, 0);
-        p.legs[1]!.rotation.set(-0.6 + swing * 0.35, 0, 0);
-        p.body.position.y = 0;
+      if (route) {
+        this.climbPose(c, p, route, now, t);
         return false;
       }
     }
@@ -288,14 +440,17 @@ export class PeopleLayer {
     }
     const last = c.path[c.path.length - 1];
     p.root.position.set(last ? last[0] : c.x, 0, last ? last[1] : c.z);
-    if (c.state === 'resting') {
-      // Assis par terre ou sur un banc : jambes devant, buste un peu plus bas
+    if (c.state === 'resting' && c.pose === 'sit') {
+      // Assis par terre (jamais sur les tapis) : jambes devant, buste un peu plus bas
       p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -Math.PI / 2;
       p.body.position.y = -0.67;
       p.arms[0]!.rotation.z = -0.25;
       p.arms[1]!.rotation.z = 0.25;
     } else if (c.state === 'waiting') {
-      p.head.rotation.x = 0.35 + Math.sin(t * 0.7 + c.id) * 0.05; // regarde le bloc
+      const bloc = c.goal.kind === 'bloc' ? state.gym.blocs.find((b) => b.id === (c.goal as { blocId: number }).blocId) : undefined;
+      const spot = bloc && blocSpot(state, bloc);
+      if (spot) p.root.rotation.y = Math.atan2(spot.at[0] - p.root.position.x, spot.at[1] - p.root.position.z);
+      p.head.rotation.x = -0.25 + Math.sin(t * 0.7 + c.id) * 0.05; // lève les yeux vers le bloc
       p.arms[0]!.rotation.z = -0.75;
       p.arms[1]!.rotation.z = 0.75;
       p.arms[0]!.rotation.x = p.arms[1]!.rotation.x = -0.3;
