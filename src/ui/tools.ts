@@ -36,8 +36,19 @@ export interface Hover {
   label: string;
 }
 
+export interface EditorState {
+  wallId: number;
+  blocId: number | null;
+  /** Modèle sélectionné dans la palette. */
+  model: string | null;
+  /** Rotation appliquée aux prochaines prises posées (degrés). */
+  rot: number;
+}
+
 export interface UiState {
   tool: ToolKind;
+  editor: EditorState | null;
+  shopOpen: boolean;
   wall: WallDraft;
   zoneType: ZoneType;
   hover: Hover | null;
@@ -57,6 +68,8 @@ const cell = (v: number, step = 0.5) => Math.floor(v / step) * step;
 export class ToolController {
   readonly ui = new Store<UiState>({
     tool: 'select',
+    editor: null,
+    shopOpen: false,
     wall: { presetId: 'vertical', width: 4, segments: structuredClone(WALL_PRESETS[0]!.segments), rot: 0, mats: true },
     zoneType: 'accueil',
     hover: null,
@@ -94,7 +107,7 @@ export class ToolController {
       this.refreshSelection();
       this.refresh();
     };
-    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'game:loaded'] as const)
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'setting:changed', 'game:loaded'] as const)
       game.bus.on(ev, resync);
   }
 
@@ -118,6 +131,30 @@ export class ToolController {
 
   rotate(): void {
     this.updateWall({ rot: (((this.ui.get().wall.rot + 1) % 4) as Rot) });
+  }
+
+  openEditor(wallId: number): void {
+    const draft = this.game.state.gym.blocs.find((b) => b.wallId === wallId && b.status === 'draft');
+    this.ui.set({ editor: { wallId, blocId: draft?.id ?? null, model: null, rot: 0 }, shopOpen: false, message: null });
+    this.scene.clearGhost();
+  }
+
+  updateEditor(patch: Partial<EditorState>): void {
+    this.ui.set((s) => (s.editor ? { editor: { ...s.editor, ...patch } } : {}));
+  }
+
+  closeEditor(): void {
+    this.ui.set({ editor: null, message: null });
+  }
+
+  setShop(open: boolean): void {
+    this.ui.set({ shopOpen: open, message: null });
+  }
+
+  /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
+  get modalOpen(): boolean {
+    const s = this.ui.get();
+    return s.editor !== null || s.shopOpen;
   }
 
   select(pick: Pick | null): void {
@@ -219,6 +256,13 @@ export class ToolController {
   private onKey(e: KeyboardEvent): void {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const k = e.key.toLowerCase();
+    if (this.modalOpen) {
+      if (k === 'escape') {
+        if (this.ui.get().shopOpen) this.setShop(false);
+        else this.closeEditor();
+      }
+      return;
+    }
     if (k === 'r' && this.ui.get().tool === 'wall') this.rotate();
     else if (k === 'escape') {
       this.setTool('select');

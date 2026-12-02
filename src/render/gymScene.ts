@@ -141,7 +141,8 @@ export class GymScene {
     disposeTree(this.world);
     this.world.clear();
     const nav = computeNav(state);
-    for (const w of state.gym.walls) this.world.add(buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav) }));
+    for (const w of state.gym.walls)
+      this.world.add(buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id) }));
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id }));
   }
 

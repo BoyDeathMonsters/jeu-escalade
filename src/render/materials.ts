@@ -38,7 +38,7 @@ export function lineMat(color: string, opacity = 1): THREE.LineBasicMaterial {
 export function disposeTree(root: THREE.Object3D): void {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    mesh.geometry?.dispose();
+    if (mesh.geometry && !mesh.geometry.userData.shared) mesh.geometry.dispose();
     if (o instanceof THREE.Sprite) {
       o.material.map?.dispose();
       o.material.dispose();

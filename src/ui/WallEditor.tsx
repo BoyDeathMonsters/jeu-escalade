@@ -1,0 +1,380 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ANGLE_LABELS, profilePoints, type Wall } from '../sim/building';
+import type { Game } from '../sim/game';
+import { COLOR_INFO, describeRange, gradeLabel, GRADE_COLORS, MAX_GRADE, type GradeColor } from '../sim/grades';
+import { HOLD_MODELS, HOLD_TYPE_INFO, holdModel, holdRadius, insertGrid, insertLocal, insertPoint, INSERT_STEP, stockOf } from '../sim/holds';
+import { canPlaceHold, checkBloc, ROLE_LABELS, type HoldRole, type PlacedHold } from '../sim/setting';
+import { HoldIcon, HoldShape } from './HoldIcon';
+import { useStore } from './store';
+import type { ToolController } from './tools';
+
+const NEXT_ROLE: Record<HoldRole, HoldRole> = { hand: 'foot', foot: 'start', start: 'top', top: 'hand' };
+const ROLE_BADGE: Partial<Record<HoldRole, { t: string; c: string }>> = {
+  start: { t: 'D', c: '#2c8a45' },
+  top: { t: 'T', c: '#ff7a3d' },
+  foot: { t: 'P', c: '#6b6f7a' },
+};
+const fmtM = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
+
+interface Hover {
+  insert: { seg: number; ix: number; iy: number; u: number; s: number } | null;
+  holdId: number | null;
+}
+
+/** Abscisse développée du bas de chaque segment. */
+function segStarts(wall: Wall): number[] {
+  const out: number[] = [];
+  let s = 0;
+  for (const seg of wall.segments) {
+    out.push(s);
+    s += seg.length;
+  }
+  return out;
+}
+
+function nearestInsert(wall: Wall, u: number, s: number): Hover['insert'] {
+  const starts = segStarts(wall);
+  let seg = wall.segments.length - 1;
+  for (let i = 0; i < wall.segments.length; i++) if (s < (starts[i] as number) + (wall.segments[i] as { length: number }).length) {
+    seg = i;
+    break;
+  }
+  const len = (wall.segments[seg] as { length: number }).length;
+  const { nx, ny } = insertGrid(wall.width, len);
+  const sl = s - (starts[seg] as number);
+  const iy = Math.max(0, Math.min(ny - 1, Math.round((sl - INSERT_STEP / 2) / INSERT_STEP)));
+  const off = ((iy % 2) - 0.5) * (INSERT_STEP / 4);
+  const ix = Math.max(0, Math.min(nx - 1, Math.round((u + wall.width / 2 - INSERT_STEP / 2 - off) / INSERT_STEP)));
+  const p = insertLocal(wall.width, ix, iy);
+  const gs = (starts[seg] as number) + p.s;
+  return Math.hypot(p.u - u, gs - s) < 0.16 ? { seg, ix, iy, u: p.u, s: gs } : null;
+}
+
+export function WallEditor({ game, tools }: { game: Game; tools: ToolController }) {
+  const ui = useStore(tools.ui);
+  const editor = ui.editor;
+  const state = game.state;
+  const wall = editor ? state.gym.walls.find((w) => w.id === editor.wallId) : undefined;
+  const [hover, setHover] = useState<Hover>({ insert: null, holdId: null });
+  const [newColor, setNewColor] = useState<GradeColor | null>(null);
+  const [showScale, setShowScale] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const rotateRef = useRef<(delta: number) => void>(() => {});
+
+  useEffect(() => {
+    document.body.classList.add('modal-open');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'r') rotateRef.current(30);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.classList.remove('modal-open');
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const L = wall ? wall.segments.reduce((a, s) => a + s.length, 0) : 1;
+  const W = wall?.width ?? 1;
+  const PAD = 0.35;
+  const viewBox = `${-W / 2 - PAD - 0.6} ${-PAD} ${W + 2 * PAD + 0.6} ${L + 2 * PAD}`;
+  const toSvgY = (s: number) => L - s;
+
+  // Couche statique (panneaux + inserts) : mémorisée, elle ne change qu'avec le pan.
+  const panels = useMemo(() => {
+    if (!wall) return null;
+    const starts = segStarts(wall);
+    const pts = profilePoints(wall.segments);
+    return wall.segments.map((seg, i) => {
+      const s0 = starts[i] as number;
+      const { nx, ny } = insertGrid(wall.width, seg.length);
+      const dots = [];
+      for (let ix = 0; ix < nx; ix++)
+        for (let iy = 0; iy < ny; iy++) {
+          const p = insertLocal(wall.width, ix, iy);
+          dots.push(<circle key={`${ix}-${iy}`} cx={p.u} cy={toSvgY(s0 + p.s)} r={0.012} fill="#3a332b" opacity={0.55} />);
+        }
+      return (
+        <g key={i}>
+          <rect x={-wall.width / 2} y={toSvgY(s0 + seg.length)} width={wall.width} height={seg.length} fill={i % 2 ? '#d2b080' : '#d8b98c'} stroke="#a08560" stroke-width={1} vector-effect="non-scaling-stroke" />
+          {dots}
+          <text x={-wall.width / 2 - 0.08} y={toSvgY(s0 + seg.length / 2)} font-size={0.13} text-anchor="end" fill="#6b6f7a">{ANGLE_LABELS[seg.angle]}</text>
+          <text x={-wall.width / 2 - 0.08} y={toSvgY(s0) - 0.02} font-size={0.1} text-anchor="end" fill="#9a9488">{fmtM((pts[i] as { y: number }).y)}</text>
+        </g>
+      );
+    });
+  }, [wall?.id, wall?.width, JSON.stringify(wall?.segments)]);
+
+  if (!editor || !wall) return null;
+
+  const holds = state.gym.holds.filter((h) => h.wallId === wall.id);
+  const blocs = state.gym.blocs.filter((b) => b.wallId === wall.id);
+  const active = blocs.find((b) => b.id === editor.blocId) ?? null;
+  const check = active ? checkBloc(state, active) : null;
+  const pos = (h: PlacedHold) => insertPoint(wall, h);
+
+  const pointerToWall = (e: MouseEvent): { u: number; s: number } | null => {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return { u: p.x, s: L - p.y };
+  };
+
+  /** Ce qui se trouve sous le pointeur (calculé depuis l'événement lui-même, pas depuis le dernier survol). */
+  const hitTest = (e: MouseEvent): Hover => {
+    const p = pointerToWall(e);
+    if (!p) return { insert: null, holdId: null };
+    // La prise la plus proche, avec une marge généreuse autour de sa forme.
+    let hit: PlacedHold | undefined;
+    let best = Infinity;
+    for (const h of holds) {
+      const q = pos(h);
+      const d = Math.hypot(q.u - p.u, q.s - p.s);
+      if (d < Math.max(holdRadius(holdModel(h.model)) + 0.05, 0.14) && d < best) {
+        best = d;
+        hit = h;
+      }
+    }
+    return { insert: nearestInsert(wall, p.u, p.s), holdId: hit?.id ?? null };
+  };
+
+  const onMove = (e: MouseEvent) => setHover(hitTest(e));
+
+  let hoveredHold = holds.find((h) => h.id === hover.holdId) ?? null;
+  const run = (cmd: Parameters<Game['dispatch']>[0]) => tools.run(cmd);
+
+  /** Met à jour le survol à partir de l'événement, puis renvoie le résultat. */
+  const at = (e: MouseEvent) => {
+    const h = hitTest(e);
+    setHover(h);
+    hoveredHold = holds.find((x) => x.id === h.holdId) ?? null;
+    return h;
+  };
+
+  const onClick = (e: MouseEvent) => {
+    const here = at(e);
+    if (hoveredHold) {
+      if (hoveredHold.blocId === active?.id) {
+        if (active.status === 'draft') run({ type: 'setHoldRole', id: hoveredHold.id, role: NEXT_ROLE[hoveredHold.role] });
+        else tools.ui.set({ message: 'Rouvre le bloc pour le modifier' });
+      } else tools.updateEditor({ blocId: hoveredHold.blocId });
+      return;
+    }
+    if (!here.insert) return;
+    if (!active) return tools.ui.set({ message: "Crée ou choisis d'abord un bloc" });
+    if (!editor.model) return tools.ui.set({ message: 'Choisis une prise dans la palette' });
+    const { seg, ix, iy } = here.insert;
+    run({ type: 'placeHold', blocId: active.id, model: editor.model, seg, ix, iy, rot: editor.rot });
+  };
+
+  const onContext = (e: MouseEvent) => {
+    e.preventDefault();
+    at(e);
+    if (hoveredHold && hoveredHold.blocId === active?.id) run({ type: 'removeHold', id: hoveredHold.id });
+  };
+
+  const rotate = (delta: number) => {
+    if (hoveredHold && hoveredHold.blocId === active?.id && active.status === 'draft') run({ type: 'rotateHold', id: hoveredHold.id, rot: hoveredHold.rot + delta });
+    else tools.updateEditor({ rot: (((editor.rot + delta) % 360) + 360) % 360 });
+  };
+
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    at(e);
+    rotate(e.deltaY > 0 ? 15 : -15);
+  };
+
+  rotateRef.current = rotate;
+
+  // Aperçu de la prochaine prise sous le pointeur
+  let ghost = null;
+  if (hover.insert && !hoveredHold && active?.status === 'draft' && editor.model) {
+    const m = holdModel(editor.model);
+    const ref = { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy };
+    const err = canPlaceHold(state, wall, ref, m.id) ?? (stockOf(state.gym.holdStock, m.id, active.color) < 1 ? 'Plus en stock' : null);
+    ghost = (
+      <g transform={`translate(${hover.insert.u} ${toSvgY(hover.insert.s)}) rotate(${editor.rot})`} pointer-events="none">
+        <HoldShape type={m.type} w={m.widthCm / 100} color={active.color} opacity={0.55} />
+        {err && <circle r={holdRadius(m) + 0.03} fill="none" stroke="#d6453d" stroke-width={2} vector-effect="non-scaling-stroke" />}
+      </g>
+    );
+  }
+
+  const palette = active
+    ? HOLD_MODELS.map((m) => ({ m, n: stockOf(state.gym.holdStock, m.id, active.color) })).filter((x) => x.n > 0)
+    : [];
+  const status = hoveredHold
+    ? `${holdModel(hoveredHold.model).name} · ${ROLE_LABELS[hoveredHold.role]} · ${fmtM(pos(hoveredHold).y)} du sol`
+    : hover.insert && active && editor.model
+      ? canPlaceHold(state, wall, hover.insert, editor.model) ?? 'Clic : poser la prise'
+      : '';
+
+  return (
+    <div class="modal-backdrop">
+      <div class="modal editor">
+        <aside class="editor-side">
+          <header>
+            <h3>🧗 {wall.name} · ouverture</h3>
+            <button class="icon" title="Fermer (Échap)" onClick={() => tools.closeEditor()}>✕</button>
+          </header>
+
+          <div class="block-list">
+            {blocs.map((b) => {
+              const c = b.id === active?.id ? check : null;
+              return (
+                <button key={b.id} class={`bloc-chip ${b.id === active?.id ? 'active' : ''}`} onClick={() => tools.updateEditor({ blocId: b.id })}>
+                  <i style={{ background: COLOR_INFO[b.color].hex }} />
+                  {b.name}
+                  <span>{b.status === 'draft' ? 'brouillon' : b.gradeIdx !== null ? gradeLabel(b.gradeIdx) : 'ouvert'}</span>
+                  {c && c.errors.length > 0 && <em>⚠</em>}
+                </button>
+              );
+            })}
+            {newColor === null ? (
+              <button class="link" onClick={() => setNewColor('jaune')}>+ Nouveau bloc</button>
+            ) : (
+              <div class="new-bloc">
+                <div class="muted small">Couleur (niveau visé) :</div>
+                <div class="colors">
+                  {GRADE_COLORS.map((c) => (
+                    <button key={c} class={`swatch ${newColor === c ? 'active' : ''}`} title={`${COLOR_INFO[c].label} : ${describeRange(state.gym.gradeScale, c)}`} style={{ background: COLOR_INFO[c].hex }} onClick={() => setNewColor(c)} />
+                  ))}
+                </div>
+                <div class="muted small">{COLOR_INFO[newColor].label} : {describeRange(state.gym.gradeScale, newColor)}</div>
+                <button
+                  class="wide primary"
+                  onClick={() => {
+                    const res = game.dispatch({ type: 'createBloc', wallId: wall.id, color: newColor });
+                    if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: null });
+                    setNewColor(null);
+                  }}
+                >
+                  Créer le bloc
+                </button>
+              </div>
+            )}
+          </div>
+
+          {active && check && (
+            <section class="bloc-detail">
+              <div class="row">
+                <b>{active.name}</b>
+                <span class="muted">{active.status === 'draft' ? 'en cours d’ouverture' : 'ouvert au public'}</span>
+              </div>
+              {check.estimate ? (
+                <div class="estimate">
+                  Estimation : <b>{check.estimate.label}</b>{' '}
+                  <i class="dot" style={{ background: COLOR_INFO[check.estimatedColor ?? 'blanc'].hex }} /> {COLOR_INFO[check.estimatedColor ?? 'blanc'].label.toLowerCase()}
+                  <span class="muted small"> · {COLOR_INFO[active.color].label} = {describeRange(state.gym.gradeScale, active.color)}</span>
+                </div>
+              ) : (
+                <div class="muted">Pose des prises pour obtenir une estimation.</div>
+              )}
+              {check.errors.map((e) => <div class="error" key={e}>⛔ {e}</div>)}
+              {check.warnings.map((w) => <div class="warn" key={w}>⚠ {w}</div>)}
+              {active.status === 'draft' ? (
+                <button class="wide primary" disabled={check.errors.length > 0} onClick={() => run({ type: 'finishBloc', id: active.id })}>
+                  ✅ Terminer et ouvrir le bloc
+                </button>
+              ) : (
+                <button class="wide" onClick={() => run({ type: 'reopenBloc', id: active.id })}>✏️ Rouvrir pour modifier</button>
+              )}
+              <button class="wide danger" onClick={() => confirm(`Démonter ${active.name} ? Ses prises retournent au stock.`) && run({ type: 'removeBloc', id: active.id })}>
+                Démonter le bloc
+              </button>
+            </section>
+          )}
+
+          {active?.status === 'draft' && (
+            <section class="palette">
+              <div class="row">
+                <b>Prises {COLOR_INFO[active.color].label.toLowerCase()}s en stock</b>
+                <button class="link" onClick={() => tools.setShop(true)}>🛒 Boutique</button>
+              </div>
+              {palette.length === 0 && <div class="muted">Aucune prise de cette couleur en stock.</div>}
+              <div class="palette-grid">
+                {palette.map(({ m, n }) => (
+                  <button key={m.id} class={editor.model === m.id ? 'active' : ''} title={`${m.name} (${HOLD_TYPE_INFO[m.type].label}, ${m.size})`} onClick={() => tools.updateEditor({ model: m.id })}>
+                    <HoldIcon type={m.type} color={active.color} size={26} />
+                    <span>{m.name}</span>
+                    <em>×{n}</em>
+                  </button>
+                ))}
+              </div>
+              <div class="muted small">Rotation des prochaines prises : {editor.rot}° (R ou molette)</div>
+            </section>
+          )}
+
+          <section class="scale">
+            <button class="link" onClick={() => setShowScale(!showScale)}>{showScale ? '▾' : '▸'} Échelle de couleurs</button>
+            {showScale && <ScaleEditor game={game} tools={tools} />}
+          </section>
+          {ui.message && <div class="error-box">⚠ {ui.message}</div>}
+        </aside>
+
+        <div class="editor-canvas">
+          <svg
+            ref={svgRef}
+            viewBox={viewBox}
+            preserveAspectRatio="xMidYMid meet"
+            onMouseMove={onMove}
+            onMouseLeave={() => setHover({ insert: null, holdId: null })}
+            onClick={onClick}
+            onContextMenu={onContext}
+            onWheel={onWheel}
+          >
+            {panels}
+            {hover.insert && <circle cx={hover.insert.u} cy={toSvgY(hover.insert.s)} r={0.035} fill="none" stroke="#ff7a3d" stroke-width={2} vector-effect="non-scaling-stroke" />}
+            {holds.map((h) => {
+              const m = holdModel(h.model);
+              const p = pos(h);
+              const mine = h.blocId === active?.id;
+              const badge = mine ? ROLE_BADGE[h.role] : undefined;
+              const r = holdRadius(m);
+              return (
+                <g key={h.id} transform={`translate(${p.u} ${toSvgY(p.s)})`}>
+                  <g transform={`rotate(${h.rot})`}>
+                    <HoldShape type={m.type} w={m.widthCm / 100} color={h.color} opacity={mine || !active ? 1 : 0.35} />
+                  </g>
+                  {h.id === hover.holdId && <circle r={Math.max(r, 0.05) + 0.02} fill="none" stroke="#ffd23f" stroke-width={2.5} vector-effect="non-scaling-stroke" />}
+                  {badge && (
+                    <g transform={`translate(${r * 0.8 + 0.03} ${-r * 0.8 - 0.03})`}>
+                      <circle r={0.045} fill={badge.c} />
+                      <text y={0.016} font-size={0.05} text-anchor="middle" fill="#fff" font-weight="700">{badge.t}</text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+            {ghost}
+          </svg>
+          <div class="editor-status">
+            <span>{status}</span>
+            <span class="muted">Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScaleEditor({ game, tools }: { game: Game; tools: ToolController }) {
+  const scale = game.state.gym.gradeScale;
+  const set = (c: GradeColor, delta: number) => tools.run({ type: 'setGradeScale', scale: { ...scale, [c]: scale[c] + delta } });
+  return (
+    <div class="scale-editor">
+      {GRADE_COLORS.map((c) => (
+        <div class="row" key={c}>
+          <span><i class="dot" style={{ background: COLOR_INFO[c].hex }} /> {COLOR_INFO[c].label}</span>
+          <span class="muted">{describeRange(scale, c)}</span>
+          {c !== 'blanc' && (
+            <span class="stepper">
+              <button onClick={() => set(c, -1)} disabled={scale[c] <= 0}>−</button>
+              <button onClick={() => set(c, 1)} disabled={scale[c] >= MAX_GRADE - 1}>+</button>
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

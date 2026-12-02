@@ -160,17 +160,17 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 2.6 | Zones (accueil, vestiaires, coin repos) et circulation (chaque pan et l'accueil doivent être accessibles depuis l'entrée) | Ouverture impossible sans accueil ; zones visibles en surcouche · ✅ zones meublées et colorées ; statut « Prête à ouvrir » ou raisons ; test du mur qui coupe la salle |
 | 2.7 | Murs du bâtiment masqués côté caméra (« cutaway ») | Quelle que soit la rotation, aucun mur du bâtiment ne cache l'intérieur de la salle · ✅ les murs côté caméra passent en version basse |
 
-### Phase 3 — Prises et ouverture *(cœur du jeu)*
+### Phase 3 — Prises et ouverture *(cœur du jeu)* 🟡 livrée le 2026-12-02, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 3.1 | Catalogue de prises en JSON (≥ 30 prises, 10 types, prix réalistes) | Test : schéma JSON valide pour chaque entrée |
-| 3.2 | Rendu détaillé des prises (formes distinctes par type) | Vérif visuelle : on reconnaît un bac, une réglette, une pince et un plat sans légende |
-| 3.3 | Achat de lots (packs) et stock | Acheter débite l'argent et ajoute au stock ; impossible sans fonds |
-| 3.4 | Éditeur de pan en vue de face : placer, tourner, retirer une prise sur la grille d'inserts | On place 15 prises en moins de 2 min ; chaque prise s'accroche à un insert |
-| 3.5 | Créer un bloc : choisir la couleur (le niveau visé), marquer départ et top, indiquer les prises de main et de pied | Un bloc enregistré apparaît dans la liste et sur le mur en 3D, avec des prises de sa couleur |
-| 3.6 | Cotation : estimation automatique en Fontainebleau (heuristique), convertie en couleur ; comparaison avec la couleur choisie par l'ouvreur | Test : un bloc de bacs sur mur vertical est estimé jaune ou vert ; un bloc de réglettes en dévers à 30° est estimé noir ou violet ; l'éditeur avertit si la couleur choisie ne correspond pas à l'estimation |
-| 3.8 | Échelle de couleurs configurable (tableau de la section 5 par défaut) | Test : modifier une tranche reclasse les blocs existants ; la sauvegarde conserve l'échelle |
-| 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair |
+| 3.1 | Catalogue de prises en JSON (≥ 30 prises, 10 types, prix réalistes) | Test : schéma JSON valide pour chaque entrée · ✅ 32 modèles, 10 types, 6 packs, pack de départ de 80 prises ; tests de schéma et de prix |
+| 3.2 | Rendu détaillé des prises (formes distinctes par type) | Vérif visuelle : on reconnaît un bac, une réglette, une pince et un plat sans légende · ✅ vérifié en jeu (zoom jusqu'à ×10, prises grossies de 30 % en 3D pour la lisibilité) |
+| 3.3 | Achat de lots (packs) et stock | Acheter débite l'argent et ajoute au stock ; impossible sans fonds · ✅ boutique (packs et unité, par couleur) ; tests |
+| 3.4 | Éditeur de pan en vue de face : placer, tourner, retirer une prise sur la grille d'inserts | On place 15 prises en moins de 2 min ; chaque prise s'accroche à un insert · ✅ 9 prises posées en 19 s dans le navigateur ; 1 clic = 1 prise, accrochée à l'insert le plus proche |
+| 3.5 | Créer un bloc : choisir la couleur (le niveau visé), marquer départ et top, indiquer les prises de main et de pied | Un bloc enregistré apparaît dans la liste et sur le mur en 3D, avec des prises de sa couleur · ✅ rôles départ / main / pied / top, scotch blanc au départ et au top ; tests |
+| 3.6 | Cotation : estimation automatique en Fontainebleau (heuristique), convertie en couleur ; comparaison avec la couleur choisie par l'ouvreur | Test : un bloc de bacs sur mur vertical est estimé jaune ou vert ; un bloc de réglettes en dévers à 30° est estimé noir ou violet ; l'éditeur avertit si la couleur choisie ne correspond pas à l'estimation · ✅ tests + estimation en direct dans l'éditeur |
+| 3.8 | Échelle de couleurs configurable (tableau de la section 5 par défaut) | Test : modifier une tranche reclasse les blocs existants ; la sauvegarde conserve l'échelle · ✅ tests + réglage dans l'éditeur |
+| 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair · ✅ prise trop proche, insert occupé, hors du pan, top inatteignable, départ trop haut, jeté dangereux, pas de pied ; tests |
 
 ### Phase 4 — Clients
 | # | Tâche | Critère d'acceptation |

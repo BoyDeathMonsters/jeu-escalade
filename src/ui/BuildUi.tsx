@@ -15,7 +15,12 @@ import {
   type ZoneType,
 } from '../sim/building';
 import type { Game } from '../sim/game';
+import { COLOR_INFO, gradeLabel } from '../sim/grades';
+import { stockTotal } from '../sim/holds';
+import { checkBloc } from '../sim/setting';
 import { dayName } from '../sim/time';
+import { Shop } from './Shop';
+import { WallEditor } from './WallEditor';
 import { formatMoney } from './format';
 import { useStore } from './store';
 import { WALL_PRESETS, type ToolController, type ToolKind } from './tools';
@@ -49,6 +54,8 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
         {ui.message && <section class="panel error-box">⚠ {ui.message}</section>}
       </aside>
       <BuildingCard game={game} />
+      {ui.editor && <WallEditor game={game} tools={tools} />}
+      {ui.shopOpen && <Shop game={game} tools={tools} />}
     </>
   );
 }
@@ -69,6 +76,8 @@ function Toolbar({ tools }: { tools: ToolController }) {
       {btn('wall', '🧗 Pan', 'Construire un pan de bloc (M)')}
       {ZONE_TYPES.map((z) => btn('zone', `${ZONE_ICONS[z]} ${ZONE_DEFS[z].label}`, `Aménager : ${ZONE_DEFS[z].label}`, z))}
       {btn('demolish', '🔨 Démolir', 'Démolir (X)')}
+      <hr />
+      <button title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒 Prises</button>
     </nav>
   );
 }
@@ -218,6 +227,8 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
             Poser les tapis ({formatMoney(wallCosts(w).mats)})
           </button>
         )}
+        <WallBlocs game={game} wallId={w.id} />
+        <button class="wide primary" onClick={() => tools.openEditor(w.id)}>🧗 Ouvrir des blocs</button>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
       </section>
     );
@@ -249,5 +260,24 @@ function BuildingCard({ game }: { game: Game }) {
         {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}
       </div>
     </section>
+  );
+}
+
+function WallBlocs({ game, wallId }: { game: Game; wallId: number }) {
+  const blocs = game.state.gym.blocs.filter((b) => b.wallId === wallId);
+  if (!blocs.length) return <p class="muted small">Aucun bloc sur ce pan. Stock : {stockTotal(game.state.gym.holdStock)} prises.</p>;
+  return (
+    <ul class="wall-blocs">
+      {blocs.map((b) => {
+        const errors = b.status === 'draft' ? checkBloc(game.state, b).errors.length : 0;
+        const label = b.status === 'open' ? (b.gradeIdx !== null ? gradeLabel(b.gradeIdx) : 'ouvert') : errors ? 'brouillon ⚠' : 'brouillon';
+        return (
+          <li key={b.id}>
+            <i class="dot" style={{ background: COLOR_INFO[b.color].hex }} /> {b.name}
+            <span class="muted">{label}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

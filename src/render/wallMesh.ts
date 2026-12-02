@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { CONSTRUCTION, profileMetrics, profilePoints, type WallSpec } from '../sim/building';
+import { holdModel, holdRadius, insertGrid, insertLocal } from '../sim/holds';
+import type { PlacedHold } from '../sim/setting';
+import { buildHoldMesh } from './holdMesh';
 import { disposeTree, ghostMat, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 
@@ -7,12 +10,17 @@ export type GhostState = 'ok' | 'bad';
 
 const PANEL_T = 0.05; // épaisseur visible du contreplaqué
 const MAT_H = 0.3;
+/** Les prises sont un peu grossies en 3D pour rester lisibles en vue iso (la simulation garde les vraies tailles). */
+const HOLD_VISUAL_SCALE = 1.3;
 
 /**
  * Construit le pan en 3D dans son repère local (x = largeur, z = vers la salle, y = haut),
  * puis le place et l'oriente. Utilisé pour les pans construits et pour le fantôme de l'outil.
  */
-export function buildWallMesh(spec: WallSpec, opts: { ghost?: GhostState; issues?: string[]; id?: number } = {}): THREE.Group {
+export function buildWallMesh(
+  spec: WallSpec,
+  opts: { ghost?: GhostState; issues?: string[]; id?: number; holds?: PlacedHold[] } = {},
+): THREE.Group {
   const root = new THREE.Group();
   root.position.set(spec.x, 0, spec.z);
   root.rotation.y = (spec.rot * Math.PI) / 2;
@@ -38,7 +46,10 @@ export function buildWallMesh(spec: WallSpec, opts: { ghost?: GhostState; issues
     panel.rotation.x = a;
     panel.castShadow = panel.receiveShadow = !ghost;
     root.add(panel);
-    if (!ghost) panel.add(tNuts(W, s.length));
+    if (!ghost) {
+      panel.add(tNuts(W, s.length));
+      for (const h of opts.holds ?? []) if (h.seg === i) panel.add(placeHold(h, W, s.length));
+    }
   });
 
   // Ossature : joues latérales, dos, dessus
@@ -96,16 +107,37 @@ export function buildWallMesh(spec: WallSpec, opts: { ghost?: GhostState; issues
   return root;
 }
 
+/** Prise posée sur son insert, dans le repère du panneau (centre du segment), avec le scotch de départ / top. */
+function placeHold(h: PlacedHold, W: number, L: number): THREE.Group {
+  const { u, s } = insertLocal(W, h.ix, h.iy);
+  const g = new THREE.Group();
+  g.position.set(u, s - L / 2, PANEL_T / 2);
+  const mesh = buildHoldMesh(h.model, h.color);
+  mesh.rotation.z = (-h.rot * Math.PI) / 180;
+  mesh.scale.setScalar(HOLD_VISUAL_SCALE);
+  g.add(mesh);
+  if (h.role === 'start' || h.role === 'top') {
+    const r = holdRadius(holdModel(h.model));
+    const tapes = h.role === 'top' ? [-0.025, 0.025] : [0];
+    for (const dx of tapes) {
+      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.07), mat('#f7f5ee'));
+      tape.position.set(dx, -r * HOLD_VISUAL_SCALE - 0.045, 0.002);
+      g.add(tape);
+    }
+  }
+  g.userData.holdId = h.id;
+  return g;
+}
+
 function tNuts(W: number, L: number): THREE.InstancedMesh {
-  const step = 0.2;
-  const nx = Math.max(1, Math.floor(W / step));
-  const ny = Math.max(1, Math.floor(L / step));
+  const { nx, ny } = insertGrid(W, L);
   const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.011, 6), mat('#3a332b'), nx * ny);
   const o = new THREE.Object3D();
   let i = 0;
   for (let ix = 0; ix < nx; ix++)
     for (let iy = 0; iy < ny; iy++) {
-      o.position.set(-W / 2 + step / 2 + ix * step + ((iy % 2) - 0.5) * (step / 4), -L / 2 + step / 2 + iy * step, PANEL_T / 2 + 0.001);
+      const p = insertLocal(W, ix, iy);
+      o.position.set(p.u, p.s - L / 2, PANEL_T / 2 + 0.001);
       o.updateMatrix();
       mesh.setMatrixAt(i++, o.matrix);
     }

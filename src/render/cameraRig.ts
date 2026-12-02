@@ -34,7 +34,7 @@ export class CameraRig {
     c.minPolarAngle = THREE.MathUtils.degToRad(25);
     c.maxPolarAngle = THREE.MathUtils.degToRad(70);
     c.minZoom = 0.5;
-    c.maxZoom = 4;
+    c.maxZoom = 10; // assez près pour lire les prises
     c.zoomToCursor = true;
     c.update();
     this.controls = c;
@@ -46,7 +46,10 @@ export class CameraRig {
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || document.body.classList.contains('modal-open')) {
+      this.keys.clear();
+      return;
+    }
     const k = e.key.toLowerCase();
     if (down && !e.repeat && (k === 'a' || k === 'e')) this.rotate(k === 'a' ? 45 : -45);
     if (down) this.keys.add(k);

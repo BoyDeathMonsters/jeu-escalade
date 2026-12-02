@@ -239,7 +239,7 @@ export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: nu
   }
   const e = entranceCell(b);
   if (containsPoint(wallBlockedRect(spec), e.x, e.z)) errors.push("Bloque l'entrée");
-  return errors;
+  return [...new Set(errors)];
 }
 
 export function validateZone(state: GameState, spec: ZoneSpec): string[] {
@@ -256,7 +256,7 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
   for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
-  return errors;
+  return [...new Set(errors)];
 }
 
 // ---------------------------------------------------------------- Accès (circulation)
