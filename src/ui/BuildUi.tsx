@@ -23,6 +23,8 @@ import { checkBloc, estimatedColorOf, gradeColorOf } from '../sim/setting';
 import { dayName } from '../sim/time';
 import { Shop } from './Shop';
 import { StatsModal } from './StatsUi';
+import { FinanceModal } from './FinanceUi';
+import { carnetVisitsPerDay, demandFactor, memberVisitsPerDay } from '../sim/economy';
 import { WallEditor } from './WallEditor';
 import { formatMoney } from './format';
 import { useStore } from './store';
@@ -70,6 +72,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.editor && <WallEditor game={game} tools={tools} />}
       {ui.shopOpen && <Shop game={game} tools={tools} />}
       {ui.statsOpen && <StatsModal game={game} tools={tools} />}
+      {ui.financeOpen && <FinanceModal game={game} tools={tools} />}
     </>
   );
 }
@@ -125,7 +128,8 @@ function Toolbar({ tools }: { tools: ToolController }) {
           ))}
         </ul>
       )}
-      <button class="dock-btn" title="Fréquentation, recettes et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
+      <button class="dock-btn" title="Compta : bilan, tarifs, abonnés, banque" onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>
+      <button class="dock-btn" title="Fréquentation et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
       <button class="dock-btn" title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒</button>
       {current ? (
         <button class="dock-btn main active" title={`${current.label} : cliquer pour arrêter (Échap)`} onClick={() => tools.setTool('select')}>
@@ -366,7 +370,8 @@ function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController;
 function ExpectedAttendance({ game }: { game: Game }) {
   const s = game.state;
   const n = openBlocs(s).length;
-  const perDay = expectedVisitorsPerDay(s.time.day, n, s.gym.reputation.stars);
+  const f = s.finance;
+  const perDay = expectedVisitorsPerDay(s.time.day, n, s.gym.reputation.stars) * demandFactor(f.pricing) + memberVisitsPerDay(f.members) + carnetVisitsPerDay(f);
   return (
     <div class="expect">
       👥 Fréquentation attendue : ~{Math.round(perDay)} clients aujourd'hui · {n} bloc{n > 1 ? 's' : ''} ouvert{n > 1 ? 's' : ''} ({REFERENCE_BLOCS} conseillés) · réputation{' '}

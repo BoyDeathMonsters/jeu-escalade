@@ -173,7 +173,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 3.7 | Validations (prises trop proches, top inatteignable, chute dangereuse) | L'éditeur signale chaque cas avec un message clair · ✅ prise trop proche, insert occupé, hors du pan, top inatteignable, départ trop haut, jeté dangereux, pas de pied ; tests |
 | 3.9 | Éditeur de pan en 3D (vrais angles : dévers, toit), vue à plat en option | ✅ pose, rôles, rotation et retrait directement sur le pan en 3D ; caméra orientable |
 
-### Phase 4 — Clients 🟡 livrée le 2026-12-02, à valider
+### Phase 4 — Clients ✅ validée le 2026-12-02
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 4.1 | Profils (débutant, habitué, fort grimpeur, famille, groupe, compétiteur) | Test : 1 000 clients générés suivent la répartition de niveaux attendue (±5 %) · ✅ 4 profils du MVP (découverte, débutant, habitué, fort) ; famille, groupe et compétiteur arrivent avec les événements (phase 8) |
@@ -191,15 +191,15 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 4.13 | Retours de test : grimpe qui suit la pente (dévers, toit) sans traverser le pan ; pauses par terre / coin repos / petit tour (jamais assis sur les tapis) ; attente au bord des tapis ; passages aux vestiaires ; essais rapides (≈ 20 s) avec sous-pas de 5 s ; pot de trépieds à l'accueil ; brosses à long manche posées par le joueur ; joues des pans à l'intérieur de leur largeur | ✅ tests (sous-pas déterministes, essais < 1 min, pas de pause sur les tapis, brosses) + banc d'essai dev/pose.html (distance mains/pieds/tête à la face) |
 | 4.14 | Mobilier calculé selon l'emplacement (partagé rendu/simulation) : coin repos collé aux tapis = banc à casiers à chaussons, contre un mur = banc + plante, au milieu = îlot ; on s'assoit sur les vraies places ; les meubles se contournent (casiers, comptoir…) ; collisions à l'affichage avec les gens assis et les meubles ; accueil détaillé (clavier, souris, chaise, terminal, kakémono des couleurs), pot de trépieds ouvert ; menu Construire déroulant en bas à droite | ✅ tests (agencement, personne dans un meuble, places assises uniques) + vérif visuelle |
 
-### Phase 5 — Économie
+### Phase 5 — Économie 🟡 livrée le 2026-12-02, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 5.1 | Tarifs modifiables (entrée, carnet, abonnements, location de chaussons) | Changer un tarif modifie les revenus et l'affluence (élasticité testée) |
-| 5.2 | Abonnés : inscription, renouvellement, résiliation selon la satisfaction | Test : une satisfaction basse pendant 4 semaines fait monter les résiliations |
-| 5.3 | Charges fixes et variables (loyer, énergie, assurance, salaires, entretien) | Le bilan hebdomadaire équilibre : recettes − dépenses = variation de trésorerie |
-| 5.4 | Écran compta (graphiques semaine et mois, détail par poste) | Tous les postes sont visibles et cohérents avec les tests |
-| 5.5 | Emprunt bancaire, découvert et faillite (selon la difficulté) | Test en mode difficile : 3 semaines sous le seuil de découvert = faillite. Test en mode normal : pas de faillite, mais un découvert pénalisant (intérêts, achats bloqués). Le jeu tournant en ton absence, une alerte prévient bien avant la faillite |
-| 5.6 | Réputation et avis (étoiles), avec effet sur la fréquentation | Test : +1 étoile augmente les arrivées d'environ X % (valeur fixée à l'équilibrage) |
+| 5.1 | Tarifs modifiables (entrée, carnet, abonnements, location de chaussons) | Changer un tarif modifie les revenus et l'affluence (élasticité testée) · ✅ test (entrée à 20 € : 50–80 % des visiteurs à l'unité, plus de recette par visite) ; onglet Tarifs de 💶 Compta |
+| 5.2 | Abonnés : inscription, renouvellement, résiliation selon la satisfaction | Test : une satisfaction basse pendant 4 semaines fait monter les résiliations · ✅ tests (×3 de résiliations à 30 % de satisfaction) ; carnets de 10 ; onglet Abonnés |
+| 5.3 | Charges fixes et variables (loyer, énergie, assurance, salaires, entretien) | Le bilan hebdomadaire équilibre : recettes − dépenses = variation de trésorerie · ✅ test (grand livre par poste, au centime) ; + frais généraux |
+| 5.4 | Écran compta (graphiques semaine et mois, détail par poste) | Tous les postes sont visibles et cohérents avec les tests · ✅ bilan par semaine, graphiques 28 jours / 12 semaines |
+| 5.5 | Emprunt bancaire, découvert et faillite (selon la difficulté) | Test en mode difficile : 3 semaines sous le seuil de découvert = faillite. Test en mode normal : pas de faillite, mais un découvert pénalisant (intérêts, achats bloqués). Le jeu tournant en ton absence, une alerte prévient bien avant la faillite · ✅ tests ; alerte dans le HUD, la compta et le bilan d'absence (compte à rebours, prévision au rythme actuel) ; difficulté choisie à la nouvelle partie |
+| 5.6 | Réputation et avis (étoiles), avec effet sur la fréquentation | Test : +1 étoile augmente les arrivées d'environ X % (valeur fixée à l'équilibrage) · ✅ X = 20 % (test sur 7 jours) |
 
 > 🎯 **Jalon MVP** (fin de la phase 5, bloc uniquement) : je démarre avec un budget, je construis 2 pans, j'achète des prises, j'ouvre 10 blocs de couleurs différentes, les clients viennent, grimpent, paient, et je vois mon bilan. **On peut jouer 4 semaines de jeu sans bug bloquant.**
 
@@ -288,3 +288,5 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Commit et push sur un dépôt GitHub privé à chaque étape | Demande du joueur |
 | 2026-12-02 | GDD, périmètre MVP et direction artistique v0.1 validés : phase 0 terminée | Validation du joueur |
 | 2026-12-02 | Les clients agissent toutes les 5 s de jeu (sous-pas déterministes), pas seulement à la minute | À ×1, attendre la minute suivante rendait la grimpe très lente à regarder |
+| 2026-12-02 | Phase 4 validée ; phase 5 : la difficulté (facile / normal / difficile) se choisit à la nouvelle partie, faillite seulement en difficile | Choix du joueur (décisions) |
+| 2026-12-02 | Charges de base : accueil 1,5 personne pendant l'ouverture (phase 6 : vrais employés), frais généraux 600 €/mois ; équilibrage fin en phase 9 | Économie plausible sans attendre le personnel |

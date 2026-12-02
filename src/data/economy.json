@@ -20,8 +20,8 @@
     "elasticity": 1.2
   },
   "carnet": {
-    "buyChance": { "decouverte": 0.01, "debutant": 0.05, "habitue": 0.08, "fort": 0.06 },
-    "visitsPerEntryPerDay": 0.035
+    "buyChance": { "decouverte": 0.003, "debutant": 0.012, "habitue": 0.025, "fort": 0.02 },
+    "visitsPerEntryPerDay": 0.04
   },
   "members": {
     "joinChance": { "decouverte": 0.004, "debutant": 0.015, "habitue": 0.035, "fort": 0.04 },
@@ -36,7 +36,9 @@
     "yearDays": 365
   },
   "charges": {
-    "staffHourlyCents": 1800,
+    "staffHourlyCents": 2000,
+    "staffOnDuty": 1.5,
+    "overheadMonthCents": 60000,
     "energyOpenPerM2HourCents": 0.6,
     "energyClosedPerM2HourCents": 0.1,
     "insuranceYearBaseCents": 150000,

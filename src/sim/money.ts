@@ -19,6 +19,7 @@ export type LedgerCat =
   | 'energie'
   | 'assurance'
   | 'entretien'
+  | 'frais'
   | 'construction'
   | 'prises'
   | 'emprunt'
@@ -38,6 +39,7 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   energie: { label: 'Énergie', group: 'charges' },
   assurance: { label: 'Assurance', group: 'charges' },
   entretien: { label: 'Entretien et consommables', group: 'charges' },
+  frais: { label: 'Frais généraux (compta, caisse, internet)', group: 'charges' },
   construction: { label: 'Construction et aménagement', group: 'investissements' },
   prises: { label: 'Achat de prises', group: 'investissements' },
   emprunt: { label: 'Emprunts reçus', group: 'banque' },

@@ -9,6 +9,7 @@ import { TabLock } from './save/tabLock';
 import { installSystems } from './sim/clientSystem';
 import { TimeDriver } from './sim/driver';
 import { Game } from './sim/game';
+import { DIFFICULTIES, financialAlerts, type Difficulty } from './sim/economy';
 import { formatDuration, realStart } from './sim/time';
 import { Hud } from './ui/Hud';
 import { AbsenceModal } from './ui/StatsUi';
@@ -28,7 +29,12 @@ try {
 } catch (err) {
   welcome = `Sauvegarde illisible, nouvelle partie : ${(err as Error).message}`;
 }
-const game = installSystems(saved ? new Game(saved.state) : Game.create(Date.now() >>> 0, realStart(new Date())));
+const NEW_DIFFICULTY_KEY = 'crux-new-difficulty';
+const chosen = (localStorage.getItem(NEW_DIFFICULTY_KEY) ?? 'normal') as Difficulty;
+localStorage.removeItem(NEW_DIFFICULTY_KEY);
+const game = installSystems(
+  saved ? new Game(saved.state) : Game.create(Date.now() >>> 0, realStart(new Date()), DIFFICULTIES[chosen] ? chosen : 'normal'),
+);
 const driver = new TimeDriver(game);
 if (saved && tabLock.active) {
   const missed = driver.catchUp(Date.now() - saved.savedAtMs);
@@ -56,7 +62,8 @@ setInterval(save, balance.time.autosaveEveryMs);
 document.addEventListener('visibilitychange', () => document.hidden && save());
 window.addEventListener('pagehide', save);
 
-function newGame(): void {
+function newGame(difficulty: Difficulty): void {
+  localStorage.setItem(NEW_DIFFICULTY_KEY, difficulty);
   resetting = true;
   slot.clear();
   location.reload();
@@ -114,7 +121,7 @@ function App() {
   if (!tabLock.active) return <OtherTab />;
   return (
     <>
-      {report && <AbsenceModal report={report} onClose={() => setReport(null)} />}
+      {report && <AbsenceModal report={report} alerts={financialAlerts(game.state)} onClose={() => setReport(null)} />}
       <Hud game={game} onSave={() => save()} onNewGame={newGame} welcome={welcome} getFps={() => fps} />
       <BuildUi game={game} tools={tools} />
     </>

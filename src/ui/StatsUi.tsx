@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import type { AbsenceReport } from '../sim/clientSystem';
+import type { FinanceAlert } from '../sim/economy';
 import { PROFILES } from '../sim/clients';
 import type { Game } from '../sim/game';
 import { dayName, formatClock, formatDuration } from '../sim/time';
@@ -17,7 +18,7 @@ export function Stars({ value }: { value: number }) {
   );
 }
 
-function useModal() {
+export function useModal() {
   useEffect(() => {
     document.body.classList.add('modal-open');
     return () => document.body.classList.remove('modal-open');
@@ -25,7 +26,7 @@ function useModal() {
 }
 
 /** Bilan affiché au retour du joueur (plan 4.10). */
-export function AbsenceModal({ report, onClose }: { report: AbsenceReport; onClose: () => void }) {
+export function AbsenceModal({ report, onClose, alerts = [] }: { report: AbsenceReport; onClose: () => void; alerts?: FinanceAlert[] }) {
   useModal();
   const avg = report.reviews ? report.starsSum / report.reviews : null;
   return (
@@ -37,10 +38,16 @@ export function AbsenceModal({ report, onClose }: { report: AbsenceReport; onClo
         </header>
         <div class="kpis">
           <div><b>{report.visitors}</b><span>clients</span></div>
-          <div><b>{formatMoney(report.revenueCents)}</b><span>d'entrées</span></div>
+          <div><b>{formatMoney(report.revenueCents)}</b><span>de recettes</span><em>charges {formatMoney(report.expensesCents)} · net {formatMoney(report.revenueCents - report.expensesCents)}</em></div>
           <div><b>{report.sends}</b><span>blocs enchaînés</span><em>sur {report.attempts} essais</em></div>
           <div><b>{avg === null ? '—' : avg.toFixed(1)}</b><span>note moyenne</span><em>{report.reviews} avis</em></div>
         </div>
+        {(report.joins > 0 || report.cancels > 0) && (
+          <p class="muted">Abonnés : +{report.joins} nouveaux, {report.cancels} résiliations.</p>
+        )}
+        {alerts.map((a) => (
+          <div key={a.text} class={`alert ${a.level}`}>⚠ {a.text}</div>
+        ))}
         {report.visitors === 0 && <p class="muted">Personne n'est venu : la salle était fermée ou ne pouvait pas ouvrir (accueil, pans conformes, blocs ouverts).</p>}
         {report.complaints.length > 0 && (
           <section>

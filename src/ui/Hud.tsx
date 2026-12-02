@@ -5,11 +5,12 @@ import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
 import { Stars } from './StatsUi';
+import { DIFFICULTIES, DIFFICULTY_IDS, financialAlerts, type Difficulty } from '../sim/economy';
 
 export interface HudProps {
   game: Game;
   onSave: () => void;
-  onNewGame: () => void;
+  onNewGame: (difficulty: Difficulty) => void;
   /** Message d'accueil (temps écoulé pendant l'absence…). */
   welcome: string | null;
   getFps: () => number;
@@ -51,9 +52,8 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
     onSave();
     setToast({ text: 'Partie sauvegardée', ms: 2000 });
   };
-  const reset = () => {
-    if (confirm('Effacer la partie en cours et recommencer à zéro ?')) onNewGame();
-  };
+  const [choosing, setChoosing] = useState(false);
+  const alerts = financialAlerts(game.state);
 
   return (
     <>
@@ -101,7 +101,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           <button onClick={save} title="La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes">
             Sauvegarder
           </button>
-          <button onClick={reset}>Nouvelle partie</button>
+          <button onClick={() => setChoosing(true)}>Nouvelle partie</button>
         </div>
       </header>
       <div class="hud-help">
@@ -109,6 +109,51 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
       </div>
       <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} fps</div>
       {toast && <div class="toast">{toast.text}</div>}
+      {alerts[0] && !game.state.finance.bankrupt && (
+        <div class={`hud-alert ${alerts[0].level}`} title={alerts.map((a) => a.text).join(' · ')}>⚠ {alerts[0].text}</div>
+      )}
+      {(choosing || game.state.finance.bankrupt) && (
+        <NewGameModal game={game} bankrupt={game.state.finance.bankrupt} onCancel={() => setChoosing(false)} onStart={onNewGame} />
+      )}
     </>
+  );
+}
+
+/** Nouvelle partie : choix de la difficulté (et écran de faillite en mode difficile). */
+function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankrupt: boolean; onCancel: () => void; onStart: (d: Difficulty) => void }) {
+  const [d, setD] = useState<Difficulty>(game.state.finance.difficulty);
+  return (
+    <div class="modal-backdrop">
+      <div class="modal report">
+        <header>
+          <h3>{bankrupt ? '💥 Faillite' : '🆕 Nouvelle partie'}</h3>
+        </header>
+        {bankrupt ? (
+          <p>
+            Ta salle est restée {game.state.finance.overdraftDays} jours au-delà du découvert autorisé : la banque a fermé <b>{game.state.gym.name}</b>. Tu peux
+            recommencer, dans la difficulté de ton choix.
+          </p>
+        ) : (
+          <p class="muted">La partie en cours sera effacée.</p>
+        )}
+        <div class="difficulties">
+          {DIFFICULTY_IDS.map((id) => {
+            const x = DIFFICULTIES[id];
+            return (
+              <button key={id} class={d === id ? 'active' : ''} onClick={() => setD(id)}>
+                <b>{x.label}</b>
+                <span>{formatMoney(x.startMoneyCents)} au départ</span>
+                <span>découvert autorisé {formatMoney(x.overdraftLimitCents)}</span>
+                <span>{x.bankruptcy ? 'faillite possible' : 'pas de faillite'}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div class="row">
+          {!bankrupt && <button onClick={onCancel}>Annuler</button>}
+          <button class="primary" onClick={() => onStart(d)}>Commencer en {DIFFICULTIES[d].label.toLowerCase()}</button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -159,7 +159,7 @@ export function wallAreaM2(state: GameState): number {
 }
 
 /** Charges de la journée facturées à minuit (hors ouverture). */
-export function midnightCharges(state: GameState): { cat: 'loyer' | 'assurance' | 'energie' | 'entretien'; cents: number; label: string }[] {
+export function midnightCharges(state: GameState): { cat: 'loyer' | 'assurance' | 'energie' | 'entretien' | 'frais'; cents: number; label: string }[] {
   const b = state.building;
   const area = b.widthM * b.depthM;
   const openH = (CLOSE_MINUTE - OPEN_MINUTE) / 60;
@@ -169,6 +169,7 @@ export function midnightCharges(state: GameState): { cat: 'loyer' | 'assurance' 
     { cat: 'assurance', cents: Math.round((CHARGES.insuranceYearBaseCents + CHARGES.insuranceYearPerWallM2Cents * wallAreaM2(state)) / 365), label: 'Assurance (au jour)' },
     { cat: 'energie', cents: Math.round(area * CHARGES.energyClosedPerM2HourCents * (24 - openH)), label: 'Énergie (veille)' },
     { cat: 'entretien', cents: Math.round(matsM2 * CHARGES.matsCleaningPerM2DayCents), label: 'Nettoyage des tapis' },
+    { cat: 'frais', cents: Math.round((CHARGES.overheadMonthCents * 12) / 365), label: 'Frais généraux (au jour)' },
   ];
 }
 
@@ -177,7 +178,7 @@ export function openingCharges(state: GameState): { cat: 'salaires' | 'energie';
   const b = state.building;
   const openH = (CLOSE_MINUTE - OPEN_MINUTE) / 60;
   return [
-    { cat: 'salaires', cents: Math.round(openH * CHARGES.staffHourlyCents), label: `Accueil : ${openH} h` },
+    { cat: 'salaires', cents: Math.round(openH * CHARGES.staffOnDuty * CHARGES.staffHourlyCents), label: `Accueil : ${openH} h × ${CHARGES.staffOnDuty} pers.` },
     { cat: 'energie', cents: Math.round(b.widthM * b.depthM * CHARGES.energyOpenPerM2HourCents * openH), label: 'Énergie (ouverture)' },
   ];
 }

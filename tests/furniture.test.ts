@@ -77,3 +77,20 @@ describe('Mobilier des zones', () => {
     expect(stops).toBeGreaterThan(0);
   });
 });
+
+describe('Rendu du mobilier', () => {
+  it('chaque disposition de coin repos se construit en 3D sans erreur', async () => {
+    const { buildItem } = await import('../src/render/zoneMesh');
+    const game = gym();
+    for (const spec of [
+      { type: 'repos', x: 3, z: 2.5, w: 3, d: 2 },
+      { type: 'repos', x: 0, z: 9, w: 3, d: 2 },
+      { type: 'repos', x: 7, z: 6, w: 3, d: 2 },
+      { type: 'vestiaire', x: 16, z: 0, w: 3.5, d: 4.5 },
+    ] as ZoneSpec[]) {
+      const layout = zoneLayout(game.state, spec);
+      // (le kakémono de l'accueil dessine sur un canvas : testé dans le navigateur)
+      for (const it of layout.items.filter((i) => i.kind !== 'banner')) expect(() => buildItem(it)).not.toThrow();
+    }
+  });
+});

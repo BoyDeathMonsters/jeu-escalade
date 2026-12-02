@@ -56,7 +56,7 @@ function cyl(rTop: number, rBot: number, h: number, color: string, x: number, y:
 }
 
 /** Un meuble dans son repère local (centré, face vers +z). */
-function buildItem(it: Item): THREE.Group {
+export function buildItem(it: Item): THREE.Group {
   const g = new THREE.Group();
   switch (it.kind) {
     case 'desk':
@@ -87,7 +87,12 @@ function buildItem(it: Item): THREE.Group {
       break;
     case 'plant':
       cyl(0.22, 0.18, 0.4, '#b5643c', 0, 0.2, 0, g);
-      g.add(Object.assign(new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), mat('#4f9a5a')), { position: new THREE.Vector3(0, 0.8, 0) }));
+      {
+        const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), mat('#4f9a5a'));
+        leaves.position.set(0, 0.8, 0);
+        leaves.castShadow = true;
+        g.add(leaves);
+      }
       break;
   }
   return g;
