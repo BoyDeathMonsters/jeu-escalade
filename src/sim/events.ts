@@ -12,6 +12,7 @@ export interface GameEvents {
   'clock:speed': { speed: Speed };
   'clock:pause': { paused: boolean };
   'gym:renamed': { name: string };
+  'time:skipped': { minutes: number };
   'game:loaded': Record<string, never>;
 }
 

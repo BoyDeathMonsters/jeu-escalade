@@ -72,6 +72,7 @@ Pourquoi :
 - **Hasard reproductible** (générateur à graine) : un test donne toujours le même résultat.
 - **Contenu dans des fichiers de données** : ajouter une prise ou une annexe ne demande pas de code.
 - **Bus d'événements** (`client:arrive`, `bloc:enchaîné`, `prise:tournée`…) pour l'UI, les sons et les statistiques.
+- **Le temps d'absence compte pour tout.** Fréquentation, recettes, abonnés, usure, loyer, salaires : tout évolue aussi quand le joueur n'est pas là. Le calcul est fait **au retour**, avec une version agrégée et rapide de chaque système (`simulateAbsence`, tâche 4.9), puis affiché dans le rapport « Pendant ton absence » (tâche 4.10).
 
 ### Arborescence cible
 ```
@@ -142,6 +143,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 1.1 | Initialiser le projet (Vite, TS, Three.js, Preact, Vitest, ESLint) | `npm run dev` affiche une page ; `npm test` passe · ✅ dev, test, lint, typecheck et build OK |
 | 1.2 | Horloge de jeu : **×1 = temps réel**, journée de 24 h (ouverture de 10 h à 23 h), semaines, ×3 et ×10, pause | Test : à ×1, 1 h réelle = 60 min de jeu ; à ×10, 1 h réelle = 10 h de jeu ; la pause bloque le temps · ✅ `tests/clock.test.ts` (10 tests) |
 | 1.7 | **Jeu persistant** : la salle continue à ×1 quand le jeu est fermé, l'onglet caché ou le PC en veille. Les vitesses ×3 et ×10 ne servent qu'en présence du joueur | Test : jeu fermé 3 h = exactement 3 h de jeu au retour, même si on l'avait laissé en ×10 ou en pause · ✅ `tests/save.test.ts` + vérifié dans le navigateur (message « Pendant ton absence… ») |
+| 1.8 | Bouton « Passer à l'ouverture » quand la salle est fermée | Test : de 23:30 on arrive au lendemain 10:00, avec tous les événements de la nuit ; refusé pendant l'ouverture · ✅ `tests/clock.test.ts` |
 | 1.3 | RNG à graine | Test : la même graine donne la même suite de 1 000 tirages · ✅ `tests/rng.test.ts` (6 tests) |
 | 1.4 | État de jeu, commandes et bus d'événements | Test : une commande modifie l'état et émet l'événement attendu · ✅ `tests/commands.test.ts` (6 tests) |
 | 1.5 | Sauvegarde et chargement (JSON versionné et horodaté, sauvegarde auto toutes les 30 s et en quittant) | Test : sauvegarder puis recharger donne un état identique (deep-equal) · ✅ `tests/save.test.ts` (8 tests : reprise identique, migration v1 → v2, absence) |

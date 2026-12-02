@@ -91,6 +91,24 @@ describe('Horloge de jeu (1.2) : ×1 = temps réel', () => {
     expect(game.state.clock).toEqual({ speed: 1, paused: false, carryMs: 0 });
   });
 
+  it('« Passer à l’ouverture » : de 23:30 au lendemain 10:00, avec tous les événements', () => {
+    const game = Game.create(1, { day: 4, minute: 23 * 60 + 30 }); // vendredi 23:30
+    const log: string[] = [];
+    game.bus.on('day:start', ({ day }) => log.push(`start ${day}`));
+    game.bus.on('gym:open', ({ day }) => log.push(`open ${day}`));
+    game.bus.on('time:skipped', ({ minutes }) => log.push(`skip ${minutes}`));
+    expect(game.dispatch({ type: 'skipToOpening' })).toEqual({ ok: true });
+    expect(game.state.time).toMatchObject({ day: 5, minute: 600 });
+    expect(log).toEqual(['start 5', 'open 5', `skip ${30 + 600}`]);
+  });
+
+  it('« Passer à l’ouverture » : à 02:00, on arrive à 10:00 le même jour ; refusé si c’est ouvert', () => {
+    const game = Game.create(1, { day: 1, minute: 120 });
+    game.dispatch({ type: 'skipToOpening' });
+    expect(game.state.time).toMatchObject({ day: 1, minute: 600 });
+    expect(game.dispatch({ type: 'skipToOpening' })).toEqual({ ok: false, reason: 'La salle est déjà ouverte' });
+  });
+
   it('formatage', () => {
     expect(formatClock(600)).toBe('10:00');
     expect(formatClock(1439)).toBe('23:59');

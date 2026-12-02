@@ -3,10 +3,18 @@ import { EventBus, type GameEvents } from './events';
 import { createInitialState, type GameState, type StartTime } from './state';
 import { CLOSE_MINUTE, DAYS_PER_WEEK, MINUTES_PER_DAY, OPEN_MINUTE } from './time';
 
-/** Un système de simulation (clients, économie, usure…) appelé à chaque tick. */
+/**
+ * Un système de simulation (clients, économie, usure…) appelé à chaque tick.
+ *
+ * Règle (plan 4.9) : tout ce qui dépend du temps (fréquentation, recettes, usure, loyer…)
+ * doit aussi évoluer pendant l'absence du joueur. Le calcul est fait au retour. Un système
+ * coûteux pourra fournir `simulateAbsence` : un calcul agrégé (statistique) sur toute la
+ * durée, au lieu de minute par minute. Sans lui, l'absence est rejouée tick par tick.
+ */
 export interface System {
   readonly name: string;
   tick(game: Game): void;
+  simulateAbsence?(game: Game, minutes: number): void;
 }
 
 export class Game {

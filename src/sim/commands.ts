@@ -1,5 +1,6 @@
 import type { Game } from './game';
 import { SPEEDS, type Speed } from './state';
+import { isOpen, OPEN_MINUTE } from './time';
 
 /**
  * Toutes les actions du joueur passent par une commande.
@@ -9,7 +10,8 @@ export type Command =
   | { type: 'setSpeed'; speed: Speed }
   | { type: 'setPaused'; paused: boolean }
   | { type: 'togglePause' }
-  | { type: 'renameGym'; name: string };
+  | { type: 'renameGym'; name: string }
+  | { type: 'skipToOpening' };
 
 export type CommandResult = { ok: true } | { ok: false; reason: string };
 
@@ -48,6 +50,20 @@ export const COMMAND_HANDLERS: Handlers = {
     if (clean.length > 40) return fail('Le nom fait plus de 40 caractères');
     game.state.gym.name = clean;
     game.bus.emit('gym:renamed', { name: clean });
+    return OK;
+  },
+  /**
+   * Saute la nuit jusqu'à 10:00. La nuit est simulée minute par minute (les systèmes
+   * nocturnes comme le nettoyage tourneront normalement) : le temps de jeu prend de l'avance sur le réel.
+   */
+  skipToOpening(game) {
+    if (isOpen(game.state.time.minute)) return fail('La salle est déjà ouverte');
+    let minutes = 0;
+    while (game.state.time.minute !== OPEN_MINUTE) {
+      game.tick();
+      minutes++;
+    }
+    game.bus.emit('time:skipped', { minutes });
     return OK;
   },
 };

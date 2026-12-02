@@ -66,6 +66,11 @@ export function Hud({ game, onSave, onNewGame, welcome, subscribeFrame, getFps }
             {hh}<span class="colon">:</span>{mm}
           </strong>
           <em class={open ? 'open' : 'closed'} data-testid="status">{open ? 'Ouvert' : 'Fermé'}</em>
+          {!open && (
+            <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title="Saute la nuit jusqu'à 10:00">
+              Passer à l'ouverture ⏭
+            </button>
+          )}
         </div>
         <div class="hud-block hud-speed" role="group" aria-label="Vitesse">
           <button

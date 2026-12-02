@@ -33,6 +33,7 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); backgr
 .hud-time em { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
 .hud-time em.open { background: #e2f4e6; color: #2c8a45; }
 .hud-time em.closed { background: #eee9df; color: var(--muted); }
+.hud .hud-time button.skip { padding: 3px 8px; font-size: 12px; border-color: var(--line); }
 .hud-speed, .hud-actions { padding: 4px; gap: 4px; }
 .hud button {
   font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
