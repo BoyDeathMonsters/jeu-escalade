@@ -1,0 +1,43 @@
+import type { Speed } from './state';
+
+/** Catalogue de tous les événements émis par la simulation. */
+export interface GameEvents {
+  tick: { tick: number };
+  'day:start': { day: number };
+  'day:end': { day: number };
+  'week:start': { week: number };
+  'week:end': { week: number };
+  'gym:open': { day: number };
+  'gym:close': { day: number };
+  'clock:speed': { speed: Speed };
+  'clock:pause': { paused: boolean };
+  'gym:renamed': { name: string };
+  'game:loaded': Record<string, never>;
+}
+
+type Handler<P> = (payload: P) => void;
+type AnyHandler<E> = <K extends keyof E>(type: K, payload: E[K]) => void;
+
+export class EventBus<E> {
+  private handlers = new Map<keyof E, Set<Handler<never>>>();
+  private anyHandlers = new Set<AnyHandler<E>>();
+
+  /** S'abonne à un événement. Renvoie une fonction de désabonnement. */
+  on<K extends keyof E>(type: K, fn: Handler<E[K]>): () => void {
+    let set = this.handlers.get(type);
+    if (!set) this.handlers.set(type, (set = new Set()));
+    set.add(fn as Handler<never>);
+    return () => set.delete(fn as Handler<never>);
+  }
+
+  /** S'abonne à tous les événements (UI, debug, statistiques). */
+  onAny(fn: AnyHandler<E>): () => void {
+    this.anyHandlers.add(fn);
+    return () => this.anyHandlers.delete(fn);
+  }
+
+  emit<K extends keyof E>(type: K, payload: E[K]): void {
+    this.handlers.get(type)?.forEach((fn) => (fn as Handler<E[K]>)(payload));
+    this.anyHandlers.forEach((fn) => fn(type, payload));
+  }
+}

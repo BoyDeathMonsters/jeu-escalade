@@ -1,0 +1,48 @@
+import balance from '../data/balance.json';
+import { createRng, type RngState } from './rng';
+
+export type Speed = 1 | 3 | 10;
+export const SPEEDS: readonly Speed[] = balance.time.speeds as Speed[];
+
+/**
+ * État complet d'une partie. Uniquement des données JSON (pas de classes, pas de fonctions)
+ * pour que la sauvegarde soit un simple JSON.stringify.
+ */
+export interface GameState {
+  seed: number;
+  rng: RngState;
+  time: {
+    /** Nombre total de ticks (1 tick = 1 minute de jeu). */
+    tick: number;
+    /** Jour de jeu, à partir de 0 (dayOfWeek(0) = lundi). */
+    day: number;
+    /** Minute de la journée, 0..1439 (600 = 10:00). */
+    minute: number;
+  };
+  clock: {
+    speed: Speed;
+    paused: boolean;
+    /** Temps de jeu (ms) accumulé vers la prochaine minute : rien n'est perdu entre deux sessions. */
+    carryMs: number;
+  };
+  gym: {
+    name: string;
+    /** Trésorerie en centimes (entiers : pas d'erreur d'arrondi). */
+    money: number;
+  };
+}
+
+export interface StartTime {
+  day: number;
+  minute: number;
+}
+
+export function createInitialState(seed: number, start: StartTime = { day: 0, minute: balance.time.openMinute }): GameState {
+  return {
+    seed,
+    rng: createRng(seed),
+    time: { tick: 0, day: start.day, minute: start.minute },
+    clock: { speed: 1, paused: false, carryMs: 0 },
+    gym: { name: balance.start.gymName, money: balance.start.moneyCents },
+  };
+}

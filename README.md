@@ -1,0 +1,34 @@
+# Jeu de gestion de salle d'escalade (nom à venir)
+
+Tycoon réaliste de salle de bloc en 3D low-poly. Plan : [PLAN.md](PLAN.md) · Game design : [docs/GDD.md](docs/GDD.md) · MVP : [docs/MVP.md](docs/MVP.md)
+
+## Commandes
+| Commande | Effet |
+|---|---|
+| `npm run dev` | Lance le jeu sur http://localhost:5173 |
+| `npm test` | Tests de la simulation (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Vérification TypeScript |
+| `npm run build` | Build de production dans `dist/` |
+
+## Organisation
+```
+src/sim     simulation pure (aucune dépendance au rendu) : état, horloge, RNG, commandes, événements
+src/save    sauvegarde JSON versionnée + migrations
+src/render  scène Three.js, caméra iso
+src/ui      interface Preact (HUD)
+src/data    réglages et contenu en JSON (balance.json…)
+tests       tests Vitest
+docs        game design, MVP, planches de direction artistique
+```
+
+Règle d'or : l'UI n'écrit jamais dans l'état. Elle envoie une **commande** (`game.dispatch(...)`) et écoute les **événements** (`game.bus.on(...)`).
+
+## Temps
+- ×1 = temps réel. Le jeu continue à ×1 même fermé : au retour, le temps écoulé est rattrapé.
+- ×3 et ×10 ne s'appliquent que pendant que tu joues. Sauvegarde automatique toutes les 30 s et en quittant.
+
+## Contrôles
+- Espace : pause · 1 / 2 / 3 : vitesse ×1 / ×3 / ×10
+- Clic droit glissé : tourner · Maj + clic droit ou molette enfoncée : déplacer · Molette : zoom
+- ZQSD / WASD / flèches : déplacer · A / E : pivoter de 45°

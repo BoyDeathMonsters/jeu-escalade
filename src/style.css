@@ -1,0 +1,58 @@
+:root {
+  --bg: #f6f1e7;
+  --ink: #1f2430;
+  --muted: #6b6f7a;
+  --accent: #ff7a3d;
+  --card: #fffdf8;
+  --line: #e4dccb;
+  --green: #3fae5a;
+}
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); user-select: none; }
+#viewport { position: fixed; inset: 0; }
+#viewport canvas { display: block; }
+
+.hud {
+  position: fixed; top: 12px; left: 12px; right: 12px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: stretch; z-index: 10;
+  pointer-events: none;
+}
+.hud-block {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 14px; display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 2px 10px rgba(31, 36, 48, .08); font-size: 14px; white-space: nowrap;
+  pointer-events: auto;
+}
+.hud-name { font-weight: 700; }
+.hud-money { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; min-width: 110px; justify-content: center; }
+.hud-time span { color: var(--muted); }
+.hud-time strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.hud-time strong.running .colon { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.hud-time em { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.hud-time em.open { background: #e2f4e6; color: #2c8a45; }
+.hud-time em.closed { background: #eee9df; color: var(--muted); }
+.hud-speed, .hud-actions { padding: 4px; gap: 4px; }
+.hud button {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+  background: transparent; border: 1px solid transparent; border-radius: 8px;
+  padding: 6px 10px; cursor: pointer;
+}
+.hud button:hover:not(:disabled) { background: var(--bg); border-color: var(--line); }
+.hud button.active { background: var(--accent); color: #fff; }
+.hud button:disabled { opacity: .4; cursor: default; }
+
+.hud-help {
+  position: fixed; bottom: 10px; left: 12px; z-index: 10;
+  font-size: 12px; color: var(--muted); background: rgba(255, 253, 248, .85);
+  padding: 4px 10px; border-radius: 8px;
+}
+.hud-fps {
+  position: fixed; bottom: 10px; right: 12px; z-index: 10;
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.toast {
+  position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%); z-index: 11; max-width: calc(100% - 24px);
+  background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 14px;
+}
