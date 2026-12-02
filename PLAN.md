@@ -149,7 +149,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 1.5 | Sauvegarde et chargement (JSON versionné et horodaté, sauvegarde auto toutes les 30 s et en quittant) | Test : sauvegarder puis recharger donne un état identique (deep-equal) · ✅ `tests/save.test.ts` (8 tests : reprise identique, migration v1 → v2, absence) |
 | 1.6 | Scène 3D vide avec caméra iso (zoom, pan, rotation) | Vérif visuelle : sol quadrillé, caméra fluide, 60 fps · ✅ vérifié dans le navigateur, 95 à 120 fps |
 
-### Phase 2 — Construire la salle 🟡 livrée le 2026-12-02, à valider
+### Phase 2 — Construire la salle ✅ validée le 2026-12-02
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés · ✅ hangar de 250 m², 4,5 m, loyer 2 500 €/mois affiché ; test |

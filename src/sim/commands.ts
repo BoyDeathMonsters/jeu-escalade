@@ -9,6 +9,8 @@ import {
   type ZoneSpec,
 } from './building';
 import type { Game } from './game';
+import { cannotAfford, changeMoney } from './money';
+import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { SPEEDS, type Speed } from './state';
 import { isOpen, OPEN_MINUTE } from './time';
 
@@ -26,7 +28,8 @@ export type Command =
   | { type: 'demolishWall'; id: number }
   | { type: 'installMats'; id: number }
   | { type: 'buildZone'; spec: ZoneSpec }
-  | { type: 'removeZone'; id: number };
+  | { type: 'removeZone'; id: number }
+  | SettingCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -36,7 +39,6 @@ type Handlers = {
 
 const OK: CommandResult = { ok: true };
 const fail = (reason: string): CommandResult => ({ ok: false, reason });
-const euros = (cents: number) => `${Math.round(cents / 100).toLocaleString('fr-FR')} €`;
 
 const setPaused = (game: Game, paused: boolean): CommandResult => {
   if (game.state.clock.paused === paused) return OK;
@@ -45,18 +47,8 @@ const setPaused = (game: Game, paused: boolean): CommandResult => {
   return OK;
 };
 
-/** Débit (delta < 0) ou crédit (delta > 0) de la trésorerie. */
-function changeMoney(game: Game, delta: number, reason: string): void {
-  game.state.gym.money += delta;
-  game.bus.emit('money:changed', { money: game.state.gym.money, delta, reason });
-}
-
-function canAfford(game: Game, cents: number): CommandResult | null {
-  const missing = cents - game.state.gym.money;
-  return missing > 0 ? fail(`Pas assez d'argent : il manque ${euros(missing)}`) : null;
-}
-
 export const COMMAND_HANDLERS: Handlers = {
+  ...SETTING_HANDLERS,
   setSpeed(game, { speed }) {
     if (!SPEEDS.includes(speed)) return fail(`Vitesse inconnue : ${String(speed)}`);
     if (game.state.clock.speed !== speed) {
@@ -101,7 +93,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (errors.length) return fail(errors[0] as string);
     const cost = wallCosts(s);
     const total = cost.wall + (s.mats ? cost.mats : 0);
-    const broke = canAfford(game, total);
+    const broke = cannotAfford(game, total);
     if (broke) return broke;
     const gym = game.state.gym;
     const id = gym.nextId++;
@@ -123,7 +115,8 @@ export const COMMAND_HANDLERS: Handlers = {
     const i = gym.walls.findIndex((w) => w.id === id);
     const wall = gym.walls[i];
     if (!wall) return fail('Pan introuvable');
-    gym.walls.splice(i, 1);
+    stripWall(game, id); // les prises retournent au stock
+    gym.walls.splice(gym.walls.indexOf(wall), 1);
     changeMoney(game, refundOf(wall.wallCostCents + wall.matsCostCents), `Démolition de ${wall.name}`);
     game.bus.emit('wall:removed', { id });
     return OK;
@@ -133,7 +126,7 @@ export const COMMAND_HANDLERS: Handlers = {
     if (!wall) return fail('Pan introuvable');
     if (wall.mats) return fail('Les tapis sont déjà posés');
     const cost = wallCosts(wall).mats;
-    const broke = canAfford(game, cost);
+    const broke = cannotAfford(game, cost);
     if (broke) return broke;
     wall.mats = true;
     wall.matsCostCents = cost;
@@ -146,7 +139,7 @@ export const COMMAND_HANDLERS: Handlers = {
     const errors = validateZone(game.state, s);
     if (errors.length) return fail(errors[0] as string);
     const cost = zoneCost(s);
-    const broke = canAfford(game, cost);
+    const broke = cannotAfford(game, cost);
     if (broke) return broke;
     const id = game.state.gym.nextId++;
     game.state.gym.zones.push({ ...s, id, costCents: cost });

@@ -1,5 +1,8 @@
 import balance from '../data/balance.json';
 import type { Building, Wall, Zone } from './building';
+import { defaultGradeScale, type GradeScale } from './grades';
+import { starterStock, type HoldStock } from './holds';
+import type { Bloc, PlacedHold } from './setting';
 import { createRng, type RngState } from './rng';
 
 export type Speed = 1 | 3 | 10;
@@ -33,7 +36,12 @@ export interface GameState {
     money: number;
     walls: Wall[];
     zones: Zone[];
-    /** Prochain identifiant d'objet construit. */
+    /** Prises propres en stock, par « modèle:couleur ». */
+    holdStock: HoldStock;
+    holds: PlacedHold[];
+    blocs: Bloc[];
+    gradeScale: GradeScale;
+    /** Prochain identifiant d'objet (pans, zones, prises, blocs). */
     nextId: number;
   };
 }
@@ -55,6 +63,6 @@ export function createInitialState(seed: number, start: StartTime = { day: 0, mi
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], nextId: 1 },
+    gym: { name: balance.start.gymName, money: balance.start.moneyCents, walls: [], zones: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), nextId: 1 },
   };
 }

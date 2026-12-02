@@ -19,6 +19,9 @@ export interface GameEvents {
   'wall:removed': { id: number };
   'zone:built': { id: number };
   'zone:removed': { id: number };
+  'stock:changed': Record<string, never>;
+  'setting:changed': { wallId: number };
+  'scale:changed': Record<string, never>;
   'game:loaded': Record<string, never>;
 }
 

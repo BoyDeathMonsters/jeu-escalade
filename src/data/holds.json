@@ -1,0 +1,63 @@
+{
+  "types": {
+    "bac": { "label": "Bac", "en": "Jug", "description": "Toute la main rentre dedans. Très franc." },
+    "reglette": { "label": "Réglette", "en": "Crimp", "description": "Bord fin, 1 à 2 phalanges. Dur pour les doigts." },
+    "pince": { "label": "Pince", "en": "Pinch", "description": "Se tient en serrant entre le pouce et les doigts." },
+    "plat": { "label": "Plat", "en": "Sloper", "description": "Rond, sans bord : tout repose sur le frottement." },
+    "bidoigt": { "label": "Trou / bi-doigt", "en": "Pocket", "description": "Un trou pour 2 ou 3 doigts." },
+    "mono": { "label": "Mono-doigt", "en": "Mono", "description": "Un seul doigt : réservé aux experts." },
+    "inversee": { "label": "Inversée", "en": "Undercling", "description": "Le bord est dessous : on tire vers le haut." },
+    "laterale": { "label": "Latérale", "en": "Side-pull", "description": "Le bord est sur le côté : on tire en opposition." },
+    "macro": { "label": "Macro", "en": "Macro", "description": "Énorme prise qui change le style du bloc." },
+    "pied": { "label": "Prise de pied", "en": "Foothold", "description": "Petites prises pour les pieds, discrètes et pas chères." }
+  },
+  "models": [
+    { "id": "bac-xl", "name": "Bac géant", "type": "bac", "size": "XL", "widthCm": 22, "grip": -0.5, "usage": "both", "priceCents": 7500 },
+    { "id": "bac-l", "name": "Bac", "type": "bac", "size": "L", "widthCm": 16, "grip": 0, "usage": "both", "priceCents": 3800 },
+    { "id": "bac-m", "name": "Petit bac", "type": "bac", "size": "M", "widthCm": 12, "grip": 0.8, "usage": "both", "priceCents": 2200 },
+    { "id": "bac-ergo", "name": "Bac ergonomique", "type": "bac", "size": "M", "widthCm": 14, "grip": 0.3, "usage": "both", "priceCents": 2800 },
+    { "id": "bac-depart", "name": "Bac de départ", "type": "bac", "size": "M", "widthCm": 10, "grip": 1, "usage": "both", "priceCents": 1800 },
+    { "id": "reg-l", "name": "Grosse réglette", "type": "reglette", "size": "L", "widthCm": 14, "grip": 3.5, "usage": "both", "priceCents": 2400 },
+    { "id": "reg-arq", "name": "Réglette arquée", "type": "reglette", "size": "M", "widthCm": 12, "grip": 4.2, "usage": "both", "priceCents": 1900 },
+    { "id": "reg-m", "name": "Réglette 2 phalanges", "type": "reglette", "size": "M", "widthCm": 11, "grip": 5, "usage": "both", "priceCents": 1600 },
+    { "id": "reg-s", "name": "Réglette fine", "type": "reglette", "size": "S", "widthCm": 9, "grip": 6.5, "usage": "both", "priceCents": 1200 },
+    { "id": "reg-xs", "name": "Réglette rasoir", "type": "reglette", "size": "XS", "widthCm": 7, "grip": 8, "usage": "both", "priceCents": 1000 },
+    { "id": "pince-l", "name": "Grosse pince", "type": "pince", "size": "L", "widthCm": 20, "grip": 2.5, "usage": "both", "priceCents": 4500 },
+    { "id": "pince-m", "name": "Pince", "type": "pince", "size": "M", "widthCm": 16, "grip": 3.5, "usage": "both", "priceCents": 3000 },
+    { "id": "pince-s", "name": "Pince fine", "type": "pince", "size": "S", "widthCm": 12, "grip": 5, "usage": "both", "priceCents": 2000 },
+    { "id": "plat-xl", "name": "Gros plat", "type": "plat", "size": "XL", "widthCm": 30, "grip": 3, "usage": "both", "priceCents": 9500 },
+    { "id": "plat-l", "name": "Plat", "type": "plat", "size": "L", "widthCm": 24, "grip": 3.8, "usage": "both", "priceCents": 6000 },
+    { "id": "plat-m", "name": "Petit plat", "type": "plat", "size": "M", "widthCm": 16, "grip": 5, "usage": "both", "priceCents": 3200 },
+    { "id": "trou-3", "name": "Trou 3 doigts", "type": "bidoigt", "size": "M", "widthCm": 11, "grip": 2.5, "usage": "both", "priceCents": 2000 },
+    { "id": "bi-l", "name": "Bi-doigt profond", "type": "bidoigt", "size": "L", "widthCm": 12, "grip": 3.5, "usage": "both", "priceCents": 2200 },
+    { "id": "bi-m", "name": "Bi-doigt", "type": "bidoigt", "size": "M", "widthCm": 9, "grip": 5, "usage": "both", "priceCents": 1800 },
+    { "id": "mono", "name": "Mono-doigt", "type": "mono", "size": "S", "widthCm": 7, "grip": 8, "usage": "both", "priceCents": 1500 },
+    { "id": "mono-xl", "name": "Mono profond", "type": "mono", "size": "M", "widthCm": 9, "grip": 6.5, "usage": "both", "priceCents": 1700 },
+    { "id": "inv-l", "name": "Grosse inversée", "type": "inversee", "size": "L", "widthCm": 16, "grip": 1.2, "usage": "both", "priceCents": 3800 },
+    { "id": "inv-m", "name": "Inversée", "type": "inversee", "size": "M", "widthCm": 12, "grip": 2.5, "usage": "both", "priceCents": 2400 },
+    { "id": "lat-l", "name": "Latérale franche", "type": "laterale", "size": "L", "widthCm": 15, "grip": 1, "usage": "both", "priceCents": 3400 },
+    { "id": "lat-m", "name": "Latérale", "type": "laterale", "size": "M", "widthCm": 11, "grip": 2.5, "usage": "both", "priceCents": 2200 },
+    { "id": "macro-bac", "name": "Macro à bac", "type": "macro", "size": "XL", "widthCm": 40, "grip": 0.8, "usage": "both", "priceCents": 18000 },
+    { "id": "macro-pince", "name": "Macro pince", "type": "macro", "size": "XL", "widthCm": 38, "grip": 2.5, "usage": "both", "priceCents": 21000 },
+    { "id": "macro-plat", "name": "Macro plat", "type": "macro", "size": "XL", "widthCm": 45, "grip": 3.2, "usage": "both", "priceCents": 24000 },
+    { "id": "macro-dual", "name": "Macro dual-tex", "type": "macro", "size": "XL", "widthCm": 50, "grip": 2, "usage": "both", "priceCents": 39000 },
+    { "id": "pied-xs", "name": "Chip", "type": "pied", "size": "XS", "widthCm": 4, "grip": 9, "usage": "foot", "priceCents": 300 },
+    { "id": "pied-s", "name": "Prise de pied", "type": "pied", "size": "S", "widthCm": 6, "grip": 8, "usage": "foot", "priceCents": 500 },
+    { "id": "pied-m", "name": "Grosse prise de pied", "type": "pied", "size": "M", "widthCm": 8, "grip": 7, "usage": "foot", "priceCents": 700 }
+  ],
+  "packs": [
+    { "id": "pack-bacs", "name": "Pack bacs", "items": [{ "model": "bac-l", "qty": 4 }, { "model": "bac-m", "qty": 4 }, { "model": "bac-xl", "qty": 2 }], "priceCents": 33000 },
+    { "id": "pack-reglettes", "name": "Pack réglettes", "items": [{ "model": "reg-l", "qty": 4 }, { "model": "reg-m", "qty": 4 }, { "model": "reg-s", "qty": 4 }], "priceCents": 17500 },
+    { "id": "pack-pieds", "name": "Pack pieds", "items": [{ "model": "pied-xs", "qty": 15 }, { "model": "pied-s", "qty": 10 }, { "model": "pied-m", "qty": 5 }], "priceCents": 9900 },
+    { "id": "pack-mixte", "name": "Pack mixte", "items": [{ "model": "bac-l", "qty": 4 }, { "model": "reg-m", "qty": 3 }, { "model": "pince-m", "qty": 3 }, { "model": "plat-l", "qty": 2 }, { "model": "inv-m", "qty": 2 }, { "model": "lat-m", "qty": 2 }, { "model": "pied-s", "qty": 4 }], "priceCents": 44000 },
+    { "id": "pack-devers", "name": "Pack dévers", "items": [{ "model": "bac-ergo", "qty": 3 }, { "model": "inv-l", "qty": 2 }, { "model": "lat-l", "qty": 2 }, { "model": "pince-l", "qty": 2 }, { "model": "plat-xl", "qty": 1 }], "priceCents": 35000 },
+    { "id": "pack-expert", "name": "Pack expert", "items": [{ "model": "reg-s", "qty": 4 }, { "model": "reg-xs", "qty": 3 }, { "model": "mono", "qty": 2 }, { "model": "bi-m", "qty": 3 }], "priceCents": 14000 }
+  ],
+  "starter": {
+    "jaune": [{ "model": "bac-l", "qty": 4 }, { "model": "bac-m", "qty": 3 }, { "model": "bac-xl", "qty": 1 }, { "model": "pied-m", "qty": 8 }],
+    "vert": [{ "model": "bac-m", "qty": 3 }, { "model": "bac-ergo", "qty": 2 }, { "model": "lat-l", "qty": 1 }, { "model": "inv-l", "qty": 1 }, { "model": "pied-m", "qty": 4 }, { "model": "pied-s", "qty": 5 }],
+    "bleu": [{ "model": "bac-m", "qty": 2 }, { "model": "pince-m", "qty": 2 }, { "model": "reg-l", "qty": 2 }, { "model": "lat-m", "qty": 1 }, { "model": "plat-l", "qty": 1 }, { "model": "pied-s", "qty": 8 }],
+    "rouge": [{ "model": "reg-m", "qty": 3 }, { "model": "pince-m", "qty": 2 }, { "model": "plat-m", "qty": 2 }, { "model": "inv-m", "qty": 1 }, { "model": "pied-s", "qty": 4 }, { "model": "pied-xs", "qty": 4 }],
+    "noir": [{ "model": "reg-s", "qty": 3 }, { "model": "reg-m", "qty": 2 }, { "model": "bi-m", "qty": 2 }, { "model": "pince-s", "qty": 1 }, { "model": "pied-xs", "qty": 8 }]
+  }
+}
