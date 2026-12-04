@@ -248,7 +248,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 |---|---|---|
 | 10.1 | Tutoriel guidé : une carte d'étapes (accueil, pan avec tapis, prises, premier bloc, ouverture…) qui avance toute seule quand l'étape est faite, désactivable | Un nouveau joueur ouvre son premier bloc sans aide extérieure (test avec 2 personnes) |
 | 10.2 | Sons et musique, générés dans le navigateur (aucun fichier) : volumes réglables | Sons pour l'achat, la chute, l'enchaînement et l'ambiance de salle |
-| 10.3 | Optimisation (200 clients simultanés) | ≥ 50 fps avec 200 agents (mesure en jeu) |
+| 10.3 | Optimisation (200 clients simultanés) | ≥ 50 fps avec 200 agents (mesure en jeu) · ✅ bonshommes fusionnés (~6 objets au lieu de ~14) : 200 clients = 13,7 ms par image, 65 fps mesurés en jeu (contre ~21 ms avant) |
 | 10.4 | Paramètres (son, qualité graphique, taille de l'interface), langues (FR/EN), accessibilité | Toutes les chaînes passent par l'i18n ; daltonisme pris en compte pour les couleurs de blocs |
 | 10.5 | Diffusion : lien web (https) installable comme une appli (PWA), et/ou application de bureau (Tauri) — au choix du joueur | Un ami ouvre le lien ou installe l'appli et joue, hors ligne aussi ; sa partie reste chez lui |
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { profilePoints, wallFrame, wallMatsRect, type Rect, type Wall } from '../sim/building';
 import { BEHAVIOUR, blocSpot, moodOf, type Client, type Mood } from '../sim/clients';
 import { deskStaffSpots, furnitureRects, SEAT_HEIGHT, type Seat } from '../sim/furniture';
@@ -10,7 +11,7 @@ import { boardDef, boardGrid, boardMatsRect, boardProblem, boardWall } from '../
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
 import type { GameState } from '../sim/state';
-import { mat, textSprite } from './materials';
+import { textSprite } from './materials';
 
 /** Bonshommes des clients (style validé en phase 0) et leurs animations. */
 
@@ -150,6 +151,33 @@ function glowTexture(color: string): THREE.CanvasTexture {
   return t;
 }
 
+/**
+ * Optimisation (10.3) : chaque partie du bonhomme (jambe + chaussure, épaule + bras, tête + cheveux + yeux,
+ * buste + sac) est une seule géométrie colorée par sommet : ~6 objets par personne au lieu de ~14.
+ */
+const peopleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, flatShading: true });
+const mergedCache = new Map<string, THREE.BufferGeometry>();
+type Piece = [THREE.BufferGeometry, string, [number, number, number], [number, number, number]?, [number, number, number]?];
+function merged(key: string, pieces: Piece[]): THREE.BufferGeometry {
+  const cached = mergedCache.get(key);
+  if (cached) return cached;
+  const parts = pieces.map(([g, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]]) => {
+    const p = (g.index ? g.toNonIndexed() : g.clone()) as THREE.BufferGeometry;
+    p.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+    const c = new THREE.Color(color);
+    const n = p.getAttribute('position').count;
+    const colors = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
+    p.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return p;
+  });
+  const out = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  out.userData.shared = true;
+  mergedCache.set(key, out);
+  return out;
+}
+
 function makePerson(look: number, outfit?: Outfit): Person {
   const pickC = (arr: string[], k: number) => arr[Math.floor(look / k) % arr.length] as string;
   const skin = pickC(SKINS, 1);
@@ -160,22 +188,30 @@ function makePerson(look: number, outfit?: Outfit): Person {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const add = (parent: THREE.Object3D, g: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(g, mat(color));
-    m.position.set(x, y, z);
+  const mesh = (parent: THREE.Object3D, g: THREE.BufferGeometry) => {
+    const m = new THREE.Mesh(g, peopleMat);
     m.castShadow = true;
     parent.add(m);
     return m;
   };
+  const legGeo = merged(`leg|${pants}|${shoes}`, [
+    [geo.limb, pants, [0, -0.36, 0]],
+    [geo.shoe, shoes, [0, -0.77, 0.05]],
+  ]);
   const legs = [-1, 1].map((s) => {
     const p = new THREE.Group();
     p.position.set(s * 0.1, 0.82, 0);
     body.add(p);
-    add(p, geo.limb, pants, 0, -0.36, 0);
-    add(p, geo.shoe, shoes, 0, -0.77, 0.05);
+    mesh(p, legGeo);
     return p;
   });
-  add(body, geo.torso, shirt, 0, 1.13, 0).scale.z = 0.75;
+  mesh(
+    body,
+    merged(`torso|${shirt}|${outfit ? 0 : 1}`, [
+      [geo.torso, shirt, [0, 1.13, 0], [0, 0, 0], [1, 1, 0.75]],
+      ...(outfit ? [] : ([[geo.bag, '#f5f5f5', [0, 0.9, -0.17]]] as Piece[])),
+    ]),
+  );
   if (outfit) {
     // Nom de la salle devant et dans le dos
     for (const side of [1, -1]) {
@@ -184,22 +220,30 @@ function makePerson(look: number, outfit?: Outfit): Person {
       logo.rotation.y = side > 0 ? 0 : Math.PI;
       body.add(logo);
     }
-  } else add(body, geo.bag, '#f5f5f5', 0, 0.9, -0.17);
+  }
+  const armGeo = merged(`arm|${shirt}|${skin}`, [
+    [geo.shoulder, shirt, [0, -0.02, 0]],
+    [geo.arm, skin, [0, -0.26, 0]],
+  ]);
   const arms = [-1, 1].map((s) => {
     const p = new THREE.Group();
     p.position.set(s * 0.25, 1.36, 0);
     body.add(p);
-    add(p, geo.shoulder, shirt, 0, -0.02, 0);
-    add(p, geo.arm, skin, 0, -0.26, 0);
+    mesh(p, armGeo);
     return p;
   });
   const head = new THREE.Group();
   head.position.y = 1.7;
   body.add(head);
-  add(head, geo.head, skin, 0, 0, 0);
-  add(head, geo.hair, hair, 0, 0.03, -0.015).rotation.x = -0.25;
-  add(head, geo.eye, '#1f2430', -0.07, 0.01, 0.18);
-  add(head, geo.eye, '#1f2430', 0.07, 0.01, 0.18);
+  mesh(
+    head,
+    merged(`head|${skin}|${hair}`, [
+      [geo.head, skin, [0, 0, 0]],
+      [geo.hair, hair, [0, 0.03, -0.015], [-0.25, 0, 0]],
+      [geo.eye, '#1f2430', [-0.07, 0.01, 0.18]],
+      [geo.eye, '#1f2430', [0.07, 0.01, 0.18]],
+    ]),
+  );
   const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture('content'), depthTest: false }));
   bubble.scale.set(0.5, 0.5, 1);
   bubble.position.y = 2.25;
