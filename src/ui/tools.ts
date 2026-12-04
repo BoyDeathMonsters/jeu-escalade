@@ -23,6 +23,7 @@ import {
 import type { Game } from '../sim/game';
 import { formatMoney } from './format';
 import { Store } from './store';
+import type { StaffTab } from './StaffUi';
 
 export type ToolKind = 'select' | 'wall' | 'zone' | 'decor' | 'demolish';
 
@@ -55,6 +56,11 @@ export interface UiState {
   shopOpen: boolean;
   statsOpen: boolean;
   financeOpen: boolean;
+  /** Fenêtre Personnel ouverte (onglet), ou null. */
+  staffOpen: StaffTab | null;
+  inboxOpen: boolean;
+  /** Pan présélectionné pour un nouveau chantier. */
+  jobWallId: number | null;
   wall: WallDraft;
   zoneType: ZoneType;
   hover: Hover | null;
@@ -78,6 +84,9 @@ export class ToolController {
     shopOpen: false,
     statsOpen: false,
     financeOpen: false,
+    staffOpen: null,
+    inboxOpen: false,
+    jobWallId: null,
     wall: { presetId: 'vertical', width: 4, segments: structuredClone(WALL_PRESETS[0]!.segments), rot: 0, mats: true },
     zoneType: 'accueil',
     hover: null,
@@ -121,7 +130,7 @@ export class ToolController {
       this.refreshSelection();
       this.refresh();
     };
-    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'decor:built', 'decor:removed', 'setting:changed', 'game:loaded'] as const)
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'decor:built', 'decor:removed', 'setting:changed', 'game:loaded', 'staff:changed'] as const)
       game.bus.on(ev, resync);
   }
 
@@ -169,7 +178,7 @@ export class ToolController {
   /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
   get modalOpen(): boolean {
     const s = this.ui.get();
-    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen;
+    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen;
   }
 
   select(pick: Pick | null): void {
@@ -283,7 +292,9 @@ export class ToolController {
     const k = e.key.toLowerCase();
     if (this.modalOpen) {
       if (k === 'escape') {
-        if (this.ui.get().financeOpen) this.ui.set({ financeOpen: false });
+        if (this.ui.get().inboxOpen) this.ui.set({ inboxOpen: false });
+        else if (this.ui.get().staffOpen) this.ui.set({ staffOpen: null });
+        else if (this.ui.get().financeOpen) this.ui.set({ financeOpen: false });
         else if (this.ui.get().statsOpen) this.ui.set({ statsOpen: false });
         else if (this.ui.get().shopOpen) this.setShop(false);
         else this.closeEditor();

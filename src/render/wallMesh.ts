@@ -28,6 +28,8 @@ export function buildWallMesh(
     focusBlocId?: number | null;
     /** Étiquette de cotation par bloc (couleur du scotch de départ quand elle diffère des prises). */
     labels?: Map<number, string>;
+    /** Pan fermé (chantier) : rubalise devant les tapis. */
+    closed?: boolean;
   } = {},
 ): THREE.Group {
   const root = new THREE.Group();
@@ -60,7 +62,7 @@ export function buildWallMesh(
       panel.add(tNuts(W, s.length));
       const focus = opts.focusBlocId;
       for (const h of opts.holds ?? [])
-        if (h.seg === i) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId)));
+        if (h.seg === i && !h.broken) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId)));
     }
   });
 
@@ -123,6 +125,8 @@ export function buildWallMesh(
     root.add(rectOutline(-W / 2, W / 2, 0, matDepth, color));
   }
 
+  if (opts.closed && !ghost) root.add(barrier(W, matDepth));
+
   if (opts.issues?.length) {
     const warn = textSprite(`⚠ ${opts.issues[0]}`, { bg: '#d6453d', scale: 0.8 });
     warn.position.set(0, top.y + 0.6, (vBack + top.v) / 2);
@@ -137,7 +141,7 @@ function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: 
   const g = new THREE.Group();
   g.position.set(u, s - L / 2, PANEL_T / 2);
   const mesh = buildHoldMesh(h.model, h.color, dim ? 0.3 : 1);
-  mesh.rotation.z = (-h.rot * Math.PI) / 180;
+  mesh.rotation.z = (-(h.rot + (h.spun ? 100 : 0)) * Math.PI) / 180; // une prise tournée pend de travers
   mesh.scale.setScalar(HOLD_VISUAL_SCALE);
   g.add(mesh);
   if (h.role === 'start' || h.role === 'top') {
@@ -150,6 +154,26 @@ function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: 
     }
   }
   g.userData.holdId = h.id;
+  return g;
+}
+
+/** Rubalise rouge et blanche tendue entre deux poteaux, au bord des tapis. */
+function barrier(W: number, depth: number): THREE.Group {
+  const g = new THREE.Group();
+  const z = depth + 0.15;
+  for (const x of [-W / 2, W / 2]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1, 6), mat('#46464f'));
+    post.position.set(x, 0.5, z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 10), mat('#2b2b30'));
+    base.position.set(x, 0.025, z);
+    g.add(post, base);
+  }
+  const n = Math.max(2, Math.round(W / 0.4));
+  for (let i = 0; i < n; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(W / n, 0.08, 0.01), mat(i % 2 ? '#f5f5f5' : '#d6453d'));
+    seg.position.set(-W / 2 + (i + 0.5) * (W / n), 0.92, z);
+    g.add(seg);
+  }
   return g;
 }
 

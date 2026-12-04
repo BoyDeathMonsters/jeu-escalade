@@ -34,6 +34,7 @@ Règle d'or : l'UI n'écrit jamais dans l'état. Elle envoie une **commande** (`
 - Espace : pause · 1 / 2 / 3 : vitesse ×1 / ×3 / ×10
 - Clic gauche glissé : déplacer la vue (en mode Sélection ; un clic simple sélectionne) · Molette enfoncée glissée (ou clic droit) : tourner · Molette : zoom
 - ZQSD / WASD / flèches : déplacer · A / E : pivoter de 45°
+- Personnel : bouton 👷 (équipe, recrutement, chantiers d'ouverture, lavage) · Messages : 🔔
 - Compta : bouton 💶 en bas à droite (bilan par poste, graphiques, tarifs, abonnés, banque)
 - Construction : bouton 🏗️ en bas à droite (menu déroulant : pan, accueil, vestiaires, coin repos, brosses, démolir) · M pan · B brosses · R tourner le pan · X démolir · Suppr démolir la sélection · Échap annuler l'outil (retour à la sélection)
 - Clic gauche : utiliser l'outil (poser un pan, tracer une zone en glissant, sélectionner)

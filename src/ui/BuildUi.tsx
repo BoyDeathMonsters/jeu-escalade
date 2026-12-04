@@ -24,6 +24,10 @@ import { dayName } from '../sim/time';
 import { Shop } from './Shop';
 import { StatsModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
+import { InboxModal, StaffModal } from './StaffUi';
+import { unreadCount } from '../sim/inbox';
+import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
+import { jobEstimateDays } from '../sim/staff';
 import { carnetVisitsPerDay, demandFactor, memberVisitsPerDay } from '../sim/economy';
 import { WallEditor } from './WallEditor';
 import { formatMoney } from './format';
@@ -38,7 +42,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
   const ui = useStore(tools.ui);
   return (
     <>
-      <Toolbar tools={tools} />
+      <Toolbar game={game} tools={tools} />
       <aside class="side-panel">
         {ui.tool === 'wall' && <WallPanel game={game} tools={tools} />}
         {ui.tool === 'zone' && <ZonePanel tools={tools} />}
@@ -73,6 +77,8 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.shopOpen && <Shop game={game} tools={tools} />}
       {ui.statsOpen && <StatsModal game={game} tools={tools} />}
       {ui.financeOpen && <FinanceModal game={game} tools={tools} />}
+      {ui.staffOpen && <StaffModal game={game} tools={tools} />}
+      {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
     </>
   );
 }
@@ -96,8 +102,9 @@ const BUILD_MENU: MenuEntry[] = [
  * Petit dock en bas à droite : statistiques, boutique de prises et menu « Construire » déroulant.
  * Sans outil actif, on est en sélection ; l'outil en cours s'annule avec ✕ ou Échap.
  */
-function Toolbar({ tools }: { tools: ToolController }) {
+function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
   const ui = useStore(tools.ui);
+  const unread = unreadCount(game.state.inbox);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -128,6 +135,10 @@ function Toolbar({ tools }: { tools: ToolController }) {
           ))}
         </ul>
       )}
+      <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
+        🔔{unread > 0 && <i class="badge">{unread > 9 ? '9+' : unread}</i>}
+      </button>
+      <button class="dock-btn" title="Personnel : équipe, recrutement, chantiers, lavage" onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
       <button class="dock-btn" title="Compta : bilan, tarifs, abonnés, banque" onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>
       <button class="dock-btn" title="Fréquentation et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
       <button class="dock-btn" title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒</button>
@@ -290,6 +301,7 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
             Poser les tapis ({formatMoney(wallCosts(w).mats)})
           </button>
         )}
+        <WallUpkeep game={game} tools={tools} wallId={w.id} />
         <WallBlocs game={game} tools={tools} wallId={w.id} />
         <button class="wide primary" onClick={() => tools.openEditor(w.id)}>🧗 Ouvrir des blocs</button>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
@@ -339,6 +351,42 @@ function BuildingCard({ game }: { game: Game }) {
   );
 }
 
+/** Âge des blocs, usure, fermeture et chantier d'un pan (phase 6). */
+function WallUpkeep({ game, tools, wallId }: { game: Game; tools: ToolController; wallId: number }) {
+  const s = game.state;
+  const w = s.gym.walls.find((x) => x.id === wallId)!;
+  const age = meanAgeDays(s, wallId);
+  const wear = wallWear(s, wallId);
+  const job = s.jobs.find((j) => j.wallId === wallId);
+  const est = job ? jobEstimateDays(s, job) : null;
+  return (
+    <div class="upkeep">
+      <dl class="stats">
+        <dt>Âge des blocs</dt>
+        <dd class={age !== null && age > 35 ? 'bad' : ''}>{age === null ? '—' : `${(age / 7).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} sem.`}</dd>
+        <dt>Prises gommées</dt>
+        <dd class={wear > 0.4 ? 'bad' : ''}>{Math.round(wear * 100)} %</dd>
+      </dl>
+      {job ? (
+        <div class="muted small">
+          🚧 Chantier : {job.stripLeftMin > 0 ? 'démontage' : `ouverture (${job.done} faits, ${job.blocs.length} à faire)`}
+          {est !== null && ` · ~${Math.max(1, Math.ceil(est))} j`}{' '}
+          <button class="link" onClick={() => tools.ui.set({ staffOpen: 'chantiers' })}>voir</button>
+        </div>
+      ) : (
+        <div class="row">
+          <button onClick={() => tools.ui.set({ staffOpen: 'chantiers', jobWallId: wallId })}>🚧 Chantier…</button>
+          {w.closed ? (
+            <button onClick={() => tools.run({ type: 'reopenWall', id: wallId })}>🔓 Rouvrir</button>
+          ) : (
+            <button onClick={() => tools.run({ type: 'closeWall', id: wallId })}>🔒 Fermer</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController; wallId: number }) {
   const blocs = game.state.gym.blocs.filter((b) => b.wallId === wallId);
   if (!blocs.length) return <p class="muted small">Aucun bloc sur ce pan. Stock : {stockTotal(game.state.gym.holdStock)} prises.</p>;
@@ -350,7 +398,12 @@ function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController;
         return (
           <li key={b.id}>
             <i class="dot" style={{ background: COLOR_INFO[gradeColorOf(b)].hex }} /> {b.name}
-            <span class="muted">{label}</span>
+            <span class="muted">{label}{b.status === 'open' && ` · ${Math.floor(blocAgeDays(game.state.time.day, b) / 7)} sem.`}</span>
+            {b.incident && (
+              <button class="relabel" title={b.incident.kind === 'broken' ? 'Remplacer la prise cassée (même prise prise dans le stock)' : 'Resserrer la prise tournée'} onClick={() => tools.run({ type: 'fixBloc', id: b.id })}>
+                ⚠ {b.incident.kind === 'broken' ? 'remplacer' : 'resserrer'}
+              </button>
+            )}
             {b.status === 'open' && (() => {
               const est = estimatedColorOf(game.state.gym.gradeScale, b);
               return est && est !== gradeColorOf(b) ? (

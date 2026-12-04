@@ -151,7 +151,7 @@ export class GymScene {
     const labels = new Map(state.gym.blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex]));
     for (const w of state.gym.walls)
       this.world.add(
-        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels }),
+        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels, closed: w.closed }),
       );
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
     for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));

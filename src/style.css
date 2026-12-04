@@ -280,3 +280,31 @@ b.neg { color: #b8382f; }
 .difficulties button { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; }
 .difficulties button span { font-weight: 400; font-size: 12px; color: var(--muted); }
 .difficulties button.active span { color: #fff; }
+
+/* ---------- Personnel, messages (phase 6) ---------- */
+.dock-btn .badge {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px;
+  background: #d6453d; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px;
+}
+.bar { display: inline-block; width: 64px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; vertical-align: middle; }
+.bar i { display: block; height: 100%; background: #3fae5a; }
+.bar.bad i { background: #d6453d; }
+.ledger.staff td, .ledger.staff th { font-size: 12px; }
+.cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.cv { background: var(--bg); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.cv .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.job { background: var(--bg); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.job .row, .finance-grid .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.finance-grid .row.check { justify-content: flex-start; }
+.brief { display: flex; flex-wrap: wrap; gap: 6px; }
+.brief .stepper b { min-width: 18px; }
+.crew { display: flex; flex-direction: column; gap: 2px; }
+.dirty { columns: 2; padding-left: 18px; }
+.inbox { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.inbox li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border-left: 4px solid #8d939b; }
+.inbox li.warn { border-left-color: #f2c230; }
+.inbox li.danger { border-left-color: #d6453d; }
+.inbox li.unread { font-weight: 600; }
+.upkeep { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
+.upkeep .row { display: flex; gap: 6px; }
+.upkeep .row button { flex: 1; border-color: var(--line); text-align: center; }

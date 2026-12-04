@@ -191,7 +191,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 4.13 | Retours de test : grimpe qui suit la pente (dévers, toit) sans traverser le pan ; pauses par terre / coin repos / petit tour (jamais assis sur les tapis) ; attente au bord des tapis ; passages aux vestiaires ; essais rapides (≈ 20 s) avec sous-pas de 5 s ; pot de trépieds à l'accueil ; brosses à long manche posées par le joueur ; joues des pans à l'intérieur de leur largeur | ✅ tests (sous-pas déterministes, essais < 1 min, pas de pause sur les tapis, brosses) + banc d'essai dev/pose.html (distance mains/pieds/tête à la face) |
 | 4.14 | Mobilier calculé selon l'emplacement (partagé rendu/simulation) : coin repos collé aux tapis = banc à casiers à chaussons, contre un mur = banc + plante, au milieu = îlot ; on s'assoit sur les vraies places ; les meubles se contournent (casiers, comptoir…) ; collisions à l'affichage avec les gens assis et les meubles ; accueil détaillé (clavier, souris, chaise, terminal, kakémono des couleurs), pot de trépieds ouvert ; menu Construire déroulant en bas à droite | ✅ tests (agencement, personne dans un meuble, places assises uniques) + vérif visuelle |
 
-### Phase 5 — Économie 🟡 livrée le 2026-12-02, à valider
+### Phase 5 — Économie ✅ validée le 2026-12-04
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 5.1 | Tarifs modifiables (entrée, carnet, abonnements, location de chaussons) | Changer un tarif modifie les revenus et l'affluence (élasticité testée) · ✅ test (entrée à 20 € : 50–80 % des visiteurs à l'unité, plus de recette par visite) ; onglet Tarifs de 💶 Compta |
@@ -203,15 +203,15 @@ Une phase est terminée quand **tous** ses critères sont validés.
 
 > 🎯 **Jalon MVP** (fin de la phase 5, bloc uniquement) : je démarre avec un budget, je construis 2 pans, j'achète des prises, j'ouvre 10 blocs de couleurs différentes, les clients viennent, grimpent, paient, et je vois mon bilan. **On peut jouer 4 semaines de jeu sans bug bloquant.**
 
-### Phase 6 — Cycle hebdomadaire et personnel
+### Phase 6 — Cycle hebdomadaire et personnel 🟡 livrée le 2026-12-04, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 6.1 | Ancienneté des blocs et rotation obligatoire d'un secteur par semaine | Notification en début de semaine ; un secteur trop vieux fait baisser la satisfaction |
-| 6.2 | Démontage, lavage et remontage (le secteur est fermé pendant l'ouverture) | Le secteur est indisponible pendant la durée calculée ; les prises reviennent au stock « à laver » |
-| 6.3 | Usure : prises gommées, tournées, cassées | Test : une prise très utilisée perd en adhérence ; une prise cassée génère un incident |
-| 6.4 | Recrutement (CV : compétence, style, vitesse, salaire) | Embaucher ajoute l'employé et son salaire aux charges |
-| 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation |
-| 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission |
+| 6.1 | Ancienneté des blocs et rotation obligatoire d'un secteur par semaine | Notification en début de semaine ; un secteur trop vieux fait baisser la satisfaction · ✅ test (blocs de 8 semaines : < 80 % des visiteurs, habitués déçus) ; message chaque lundi dans 🔔 Messages ; âge des blocs sur la fiche du pan |
+| 6.2 | Démontage, lavage et remontage (le secteur est fermé pendant l'ouverture) | Le secteur est indisponible pendant la durée calculée ; les prises reviennent au stock « à laver » · ✅ test (durée = 1,5 min par prise et par personne ; le gérant démonte seul sans ouvreur) ; lavage prêt le lendemain à 8 h ; rubalise devant un pan fermé |
+| 6.3 | Usure : prises gommées, tournées, cassées | Test : une prise très utilisée perd en adhérence ; une prise cassée génère un incident · ✅ tests (gommage → bloc plus dur ; prise cassée → incident, message, réparation) ; les brosses et l’entretien ralentissent l’usure |
+| 6.4 | Recrutement (CV : compétence, style, vitesse, salaire) | Embaucher ajoute l'employé et son salaire aux charges · ✅ test ; CV chaque lundi ; l’accueil non couvert passe en intérim (plus cher) |
+| 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation · ✅ tests (erreurs de cotation : compétent < 20 %, débutant nettement plus ; chantier démontage → brief → réouverture) |
+| 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission · ✅ test (4 semaines de rush : bien plus de démissions) |
 
 ### Phase 7 — Améliorations et extensions
 | # | Tâche | Critère d'acceptation |
@@ -290,3 +290,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Les clients agissent toutes les 5 s de jeu (sous-pas déterministes), pas seulement à la minute | À ×1, attendre la minute suivante rendait la grimpe très lente à regarder |
 | 2026-12-02 | Phase 4 validée ; phase 5 : la difficulté (facile / normal / difficile) se choisit à la nouvelle partie, faillite seulement en difficile | Choix du joueur (décisions) |
 | 2026-12-02 | Charges de base : accueil 1,5 personne pendant l'ouverture (phase 6 : vrais employés), frais généraux 600 €/mois ; équilibrage fin en phase 9 | Économie plausible sans attendre le personnel |
+| 2026-12-04 | Phase 5 validée ; phase 6 : un secteur = un pan, les chantiers (démontage + brief) ferment le pan, l’accueil non couvert par des salariés passe en intérim | Rester simple et lisible |
