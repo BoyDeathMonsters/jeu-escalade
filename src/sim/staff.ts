@@ -142,6 +142,19 @@ export function onShift(day: number, minute: number, rush: boolean): boolean {
   return false;
 }
 
+/** Où en est l'ouvreur : au travail maintenant, ou prochaine prise de poste (jour, heure). */
+export function shiftStatus(day: number, minute: number, rush: boolean): { working: boolean; day: number; minute: number } {
+  const sh = data.setterShift;
+  if (onShift(day, minute, rush)) return { working: true, day, minute: rush ? sh.rushEnd : sh.end };
+  for (let d = day; d < day + 8; d++) if ((d > day || minute < sh.start) && onShift(d, sh.start, rush)) return { working: false, day: d, minute: sh.start };
+  return { working: false, day, minute: sh.start };
+}
+
+/** Nombre de blocs qu'un pan peut accueillir à peu près (place entre les lignes de prises). */
+export function wallBlocCapacity(width: number): number {
+  return Math.max(1, Math.floor(width * 1.15));
+}
+
 /** Écart de cotation d'un ouvreur (écart-type, en niveaux) : plus il est compétent, plus il est juste. */
 export function gradingSd(skill: number): number {
   return data.grading.baseSd + data.grading.skillSd * (1 - skill);
@@ -223,7 +236,12 @@ export class StaffSystem implements System {
         const setter = crew[job.done % crew.length]!;
         const res = autoSetBloc(game, job.wallId, color, setter.skill, job.style);
         if (res.ok) job.done++;
-        else notify(game, 'warn', `${setter.name} n'a pas pu ouvrir un bloc ${color} : ${res.reason}`);
+        else if (/place/.test(res.reason)) {
+          // Pan plein : on arrête là, un seul message
+          const left = job.blocs.length + 1;
+          job.blocs = [];
+          notify(game, 'warn', `Pan plein : ${setter.name} a ouvert ${job.done} blocs, les ${left} autres du brief sont abandonnés.`);
+        } else notify(game, 'warn', `${setter.name} n'a pas pu ouvrir un bloc ${color} : ${res.reason}`);
       }
     }
     if (job.stripLeftMin === 0 && !job.blocs.length) this.finish(game, job);

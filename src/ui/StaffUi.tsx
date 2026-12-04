@@ -7,6 +7,8 @@ import {
   employerMonthCost,
   interimDayCost,
   jobEstimateDays,
+  shiftStatus,
+  wallBlocCapacity,
   marketSalary,
   resignChance,
   SET_STYLES,
@@ -186,6 +188,7 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
           const w = s.gym.walls.find((x) => x.id === j.wallId);
           const team = s.staff.employees.filter((e) => j.setterIds.includes(e.id));
           const d = jobEstimateDays(s, j);
+          const st = shiftStatus(s.time.day, s.time.minute, j.rush);
           return (
             <div key={j.id} class="job">
               <div class="row">
@@ -199,6 +202,12 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
                   <span> ({j.blocs.map((c, i) => <i key={i} class="dot" style={{ background: COLOR_INFO[c].hex }} />)})</span>
                 )}
               </div>
+              {team.length > 0 && (
+                <div class={`small ${st.working ? 'pos' : 'muted'}`}>
+                  {st.working ? `🔨 Au travail jusqu'à ${formatClock(st.minute)}` : `💤 Hors horaires : reprise ${st.day === s.time.day ? "aujourd'hui" : dayName(st.day).toLowerCase()} à ${formatClock(st.minute)}`}
+                  <span class="muted"> (les ouvreurs travaillent du lundi au vendredi de {formatClock(STAFF.setterShift.start)} à {formatClock(STAFF.setterShift.end)}, avant l'ouverture ; rush : jusqu'à {formatClock(STAFF.setterShift.rushEnd)} et le samedi)</span>
+                </div>
+              )}
               <div class="muted small">
                 {team.length ? `Équipe : ${team.map((e) => e.name).join(', ')}` : j.blocs.length ? '⚠ Aucun ouvreur : le chantier est à l’arrêt' : 'Le gérant démonte lui-même (8 h → 20 h)'}
                 {d !== null && ` · reste ~${d < 1 ? 'moins d’1' : Math.ceil(d)} jour${d > 1 ? 's' : ''} ouvré${d > 1 ? 's' : ''}`}
@@ -267,6 +276,9 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
               {colors.length} blocs · {est === null ? 'il faut un ouvreur pour ouvrir des blocs' : `~${Math.max(1, Math.ceil(est))} jour${est > 1 ? 's' : ''} ouvré${est > 1 ? 's' : ''}`} · le pan est
               fermé au public pendant le chantier et rouvre tout seul à la fin.
             </p>
+            {wall && colors.length > wallBlocCapacity(wall.width) && (
+              <p class="error small">⚠ Ce pan de {wall.width} m tient environ {wallBlocCapacity(wall.width)} blocs : au-delà, le reste du brief sera abandonné.</p>
+            )}
             <button class="primary" disabled={wallId === null} onClick={launch}>Lancer le chantier</button>
           </>
         )}
