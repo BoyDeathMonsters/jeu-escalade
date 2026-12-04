@@ -22,6 +22,7 @@ export interface GameEvents {
   'decor:built': { id: number };
   'finance:changed': Record<string, never>;
   'staff:changed': Record<string, never>;
+  'building:changed': Record<string, never>;
   'inbox:new': { id: number };
   'gym:bankrupt': { day: number };
   'decor:removed': { id: number };

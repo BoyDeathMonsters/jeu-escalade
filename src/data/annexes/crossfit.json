@@ -1,0 +1,27 @@
+{
+  "id": "crossfit",
+  "label": "Crossfit / muscu",
+  "icon": "🏋️",
+  "color": "#46464f",
+  "description": "Attire des sportifs qui ne grimpent pas (encore). Débloque l'abonnement combo escalade + muscu.",
+  "costPerM2Cents": 55000,
+  "minAreaM2": 16,
+  "max": 1,
+  "upkeepDayCents": 2500,
+  "combo": true,
+  "arrivals": { "profile": "crossfit", "perDay": 22 },
+  "visit": {
+    "when": "arrivee",
+    "chance": { "decouverte": 0, "debutant": 0.04, "habitue": 0.08, "fort": 0.12, "crossfit": 1 },
+    "minutes": [40, 70],
+    "spendCents": [0, 0],
+    "costRatio": 0,
+    "mood": 0.06,
+    "pose": "stand"
+  },
+  "furniture": [
+    { "prefab": "rack", "at": [0.25, 0.15], "repeat": [2.2, 0], "use": true },
+    { "prefab": "bike", "at": [0.2, 0.7], "repeat": [1.1, 0], "use": true },
+    { "prefab": "mat", "at": [0.75, 0.65], "use": true }
+  ]
+}

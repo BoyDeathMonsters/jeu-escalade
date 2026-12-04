@@ -1,0 +1,24 @@
+{
+  "id": "boutique",
+  "label": "Boutique",
+  "icon": "🛍️",
+  "color": "#8a4fc8",
+  "description": "Chaussons, magnésie, brosses : une petite vente à la sortie. Marge de 45 %.",
+  "costPerM2Cents": 45000,
+  "minAreaM2": 6,
+  "max": 1,
+  "upkeepDayCents": 1500,
+  "visit": {
+    "when": "fin",
+    "chance": { "decouverte": 0.04, "debutant": 0.12, "habitue": 0.08, "fort": 0.06, "crossfit": 0.03 },
+    "minutes": [5, 12],
+    "spendCents": [800, 9000],
+    "costRatio": 0.55,
+    "mood": 0.02,
+    "pose": "stand"
+  },
+  "furniture": [
+    { "prefab": "shelf", "at": [0.3, 0.15], "repeat": [1.4, 0], "use": true },
+    { "prefab": "counter", "at": [0.5, 0.8], "rot": 180 }
+  ]
+}

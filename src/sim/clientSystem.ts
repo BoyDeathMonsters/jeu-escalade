@@ -42,9 +42,12 @@ import {
   type Member,
 } from './economy';
 import { furnitureRects, restSeats, zoneLayout, type Seat } from './furniture';
+import { annexDemand, ANNEXES, comboAvailable, isAnnex, profileBoost, type AnnexDef, type VisitWhen } from './annexes';
+import type { ProfileId } from './clients';
 import { NavGrid, pathLength, type Point } from './nav';
 import { freshnessDemand, stalenessMoodLoss, UPKEEP, UpkeepSystem, wearAfterAttempt } from './upkeep';
 import { StaffSystem, welcomeBonus } from './staff';
+import { ExtensionSystem } from './extension';
 import { chance, nextFloat, nextInt, nextPoisson } from './rng';
 import type { Bloc } from './setting';
 import type { GameState } from './state';
@@ -79,6 +82,8 @@ interface Cache {
   furniture: Rect[];
   /** Places assises sur les bancs des coins repos. */
   seats: Seat[];
+  /** Annexes construites et places où les clients les utilisent. */
+  annexes: { id: number; def: AnnexDef; spots: Seat[] }[];
   /** Tapis posés : on n'y fait pas de pause (on y marche seulement pour aller grimper). */
   mats: Rect[];
   exit: Point;
@@ -98,7 +103,7 @@ export class ClientSystem implements System {
       this.nav = null;
       this.cache = null;
     };
-    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'setting:changed', 'scale:changed', 'game:loaded'] as const)
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'setting:changed', 'scale:changed', 'game:loaded', 'building:changed'] as const)
       game.bus.on(ev, dirty);
   }
 
@@ -119,6 +124,7 @@ export class ClientSystem implements System {
       desk: accueil ? zoneLayout(state, accueil).spots.map((p): Point => [p.x, p.z]) : [[b.entrance.x, b.depthM - 1]],
       rest,
       seats: restSeats(state),
+      annexes: state.gym.zones.filter((z) => isAnnex(z.type)).map((z) => ({ id: z.id, def: ANNEXES[z.type]!, spots: zoneLayout(state, z).spots })),
       lockers: state.gym.zones.filter((z) => z.type === 'vestiaire').flatMap((z) => zoneLayout(state, z).spots.map((p): Point => [p.x, p.z])),
       furniture: furnitureRects(state),
       mats: state.gym.walls.filter((w) => w.mats).map(wallMatsRect),
@@ -134,9 +140,10 @@ export class ClientSystem implements System {
     const w = this.world(s);
     const open = isOpen(s.time.minute) && w.canOpen;
 
-    if (open) this.arrivals(game, (pass, member) => this.spawn(game, now, pass, member));
+    if (open) this.arrivals(game, (pass, member, profile) => this.spawn(game, now, pass, member, profile));
 
-    const crowded = s.clients.length > 1.3 * Math.max(1, w.blocs.length);
+    // Affluence autour des blocs : seuls ceux qui vont grimper comptent (pas le café ni les vestiaires)
+    const crowded = s.clients.filter((c) => c.goal.kind === 'bloc').length > 1.3 * Math.max(1, w.blocs.length);
     for (const c of [...s.clients]) {
       if (!open && c.state !== 'leaving') {
         this.leave(game, c, now);
@@ -167,14 +174,21 @@ export class ClientSystem implements System {
    * Trois flux d'arrivées : les visiteurs à l'unité (selon les blocs, la réputation et le prix d'entrée),
    * les abonnés (selon leur nombre et leur satisfaction) et les détenteurs de carnet.
    */
-  private arrivals(game: Game, visit: (pass: 'walkin' | 'carnet' | 'member', member: Member | null) => void): void {
+  private arrivals(game: Game, visit: (pass: 'walkin' | 'carnet' | 'member', member: Member | null, profile?: ProfileId) => void): void {
     const s = game.state;
     const w = this.world(s);
     const f = s.finance;
     const share = minuteShare(s.time.day, s.time.minute);
     const walk =
-      (baseRate(s.time.day, s.time.minute) / 60) * attractiveness(w.blocs.length, s.gym.reputation.stars) * demandFactor(f.pricing) * freshnessDemand(s);
+      (baseRate(s.time.day, s.time.minute) / 60) *
+      attractiveness(w.blocs.length, s.gym.reputation.stars) *
+      demandFactor(f.pricing) *
+      freshnessDemand(s) *
+      annexDemand(s);
     for (let n = nextPoisson(s.rng, walk); n > 0; n--) visit('walkin', null);
+    // Annexes qui amènent leur propre public (sportifs du crossfit…)
+    for (const a of w.annexes)
+      if (a.def.arrivals) for (let n = nextPoisson(s.rng, a.def.arrivals.perDay * share * demandFactor(f.pricing)); n > 0; n--) visit('walkin', null, a.def.arrivals.profile);
     for (let n = nextPoisson(s.rng, carnetVisitsPerDay(f) * share); n > 0 && f.carnetEntries > 0; n--) visit('carnet', null);
     if (f.members.length) {
       const inside = new Set(s.clients.map((c) => c.memberId));
@@ -240,29 +254,83 @@ export class ClientSystem implements System {
       }
       return;
     }
-    if (!chance(s.rng, joinChance(c.profile, c.mood, f.pricing))) return;
-    const annual = chance(s.rng, annualChance(f.pricing));
+    const combo = c.profile === 'crossfit' && comboAvailable(s);
+    if (!chance(s.rng, joinChance(c.profile, c.mood, combo ? { ...f.pricing, monthly: f.pricing.combo * (5500 / 7500) } : f.pricing))) return;
+    const annual = !combo && chance(s.rng, annualChance(f.pricing));
     f.members.push({
       id: s.gym.nextId++,
       profile: c.profile,
       level: c.level,
-      plan: annual ? 'annual' : 'monthly',
+      plan: combo ? 'combo' : annual ? 'annual' : 'monthly',
       joinedDay: s.time.day,
       nextBillDay: s.time.day + (annual ? MEMBER.yearDays : MEMBER.monthDays),
       sat: c.mood,
       visits: 1,
     });
-    changeMoney(game, annual ? f.pricing.annual : f.pricing.monthly, annual ? 'Abonnement annuel' : 'Abonnement mensuel', 'abonnements');
+    changeMoney(
+      game,
+      combo ? f.pricing.combo : annual ? f.pricing.annual : f.pricing.monthly,
+      combo ? 'Abonnement combo' : annual ? 'Abonnement annuel' : 'Abonnement mensuel',
+      'abonnements',
+    );
     weekStats(s).joins++;
     if (game.absent && game.absenceReport) game.absenceReport.joins++;
   }
 
-  // ------------------------------------------------------------ Agents
+  // ------------------------------------------------------------ Annexes (7.2 à 7.4)
 
-  private spawn(game: Game, now: number, pass: 'walkin' | 'carnet' | 'member' = 'walkin', member: Member | null = null): void {
+  /** Le client paie (consommation, cours…), prend de l'humeur ; la visite est comptée par annexe. */
+  private payAnnex(game: Game, c: { mood: number }, def: AnnexDef): void {
+    const s = game.state;
+    const [lo, hi] = def.visit.spendCents;
+    const spend = Math.round((lo + (hi - lo) * nextFloat(s.rng)) / 10) * 10;
+    if (spend > 0) {
+      changeMoney(game, spend, def.label, 'annexes');
+      if (def.visit.costRatio > 0) changeMoney(game, -Math.round(spend * def.visit.costRatio), `${def.label} : achats`, 'annexesFrais');
+    }
+    c.mood = Math.max(0, Math.min(1, c.mood + def.visit.mood));
+    const st = dayStats(s);
+    st.annex ??= {};
+    const a = (st.annex[def.id] ??= { visits: 0, revenue: 0 });
+    a.visits++;
+    a.revenue += spend;
+  }
+
+  /** Va peut-être dans une annexe (une fois par séance chacune). Renvoie vrai s'il y va. */
+  private tryAnnex(game: Game, c: Client, now: number, when: VisitWhen, then: 'climb' | 'exit'): boolean {
     const s = game.state;
     const w = this.world(s);
-    const profile = member?.profile ?? pickProfile(s.rng);
+    for (const a of w.annexes) {
+      const v = a.def.visit;
+      if (v.when !== when || c.annexes?.includes(a.def.id)) continue;
+      if (!chance(s.rng, v.chance[c.profile] ?? 0)) continue;
+      const taken = (p: Seat) => s.clients.some((o) => o !== c && o.goal.kind === 'annex' && o.seat && o.seat.x === p.x && o.seat.z === p.z);
+      const free = a.spots.filter((p) => !taken(p));
+      c.annexes = [...(c.annexes ?? []), a.def.id];
+      if (!free.length) continue; // plein : tant pis
+      const spot = free[nextInt(s.rng, 0, free.length - 1)]!;
+      c.goal = { kind: 'annex', zoneId: a.id, type: a.def.id, then };
+      c.seat = { ...spot };
+      c.pose = v.pose;
+      this.walkTo(game, c, [spot.x, spot.z], now);
+      return true;
+    }
+    return false;
+  }
+
+  /** Absence : les mêmes visites d'annexes, sans déplacement. */
+  private quickAnnexes(game: Game, c: { profile: ProfileId; mood: number }, when: VisitWhen): void {
+    const s = game.state;
+    for (const a of this.world(s).annexes)
+      if (a.def.visit.when === when && chance(s.rng, a.def.visit.chance[c.profile] ?? 0)) this.payAnnex(game, c, a.def);
+  }
+
+  // ------------------------------------------------------------ Agents
+
+  private spawn(game: Game, now: number, pass: 'walkin' | 'carnet' | 'member' = 'walkin', member: Member | null = null, forced?: ProfileId): void {
+    const s = game.state;
+    const w = this.world(s);
+    const profile = member?.profile ?? forced ?? pickProfile(s.rng, (p) => profileBoost(s, p));
     const p = PROFILES[profile];
     const session = nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]);
     const c: Client = {
@@ -325,7 +393,7 @@ export class ClientSystem implements System {
         if (now < c.untilMs) return;
         this.arrive(c);
         if (c.state === 'leaving') return this.finish(game, c);
-        if (c.goal.kind !== 'rest') {
+        if (c.goal.kind !== 'rest' && c.goal.kind !== 'annex') {
           delete c.pose;
           delete c.seat;
         }
@@ -339,6 +407,14 @@ export class ClientSystem implements System {
           c.state = 'resting';
           c.pose = 'stand';
           c.untilMs = now + nextInt(s.rng, 2, 4) * MIN;
+        } else if (c.goal.kind === 'annex') {
+          const def = ANNEXES[c.goal.type];
+          c.state = 'resting';
+          if (def) {
+            this.payAnnex(game, c, def);
+            c.pose = def.visit.pose;
+            c.untilMs = now + nextInt(s.rng, def.visit.minutes[0], def.visit.minutes[1]) * MIN;
+          } else c.untilMs = now + MIN;
         } else {
           c.state = 'resting';
           c.untilMs = now + (c.pose === 'stand' ? nextInt(s.rng, 1, 2) : nextInt(s.rng, 3, 6)) * MIN;
@@ -361,6 +437,7 @@ export class ClientSystem implements System {
         if (perMinute) c.fatigue = Math.max(0, c.fatigue - 0.04);
         if (now < c.untilMs) return;
         if (c.goal.kind === 'locker' && c.goal.then === 'exit') return this.leave(game, c, now, false);
+        if (c.goal.kind === 'annex' && c.goal.then === 'exit') return this.leave(game, c, now);
         return this.decide(game, c, now);
     }
   }
@@ -379,6 +456,10 @@ export class ClientSystem implements System {
     const w = this.world(s);
     if (s.time.minute >= CLOSE_MINUTE - 5 || s.time.tick >= c.leaveTick || c.fatigue > BEHAVIOUR.leaveFatigue || c.mood < BEHAVIOUR.leaveMood)
       return this.leave(game, c, now);
+    if (!c.annexChecked) {
+      c.annexChecked = true;
+      if (this.tryAnnex(game, c, now, 'arrivee', 'climb')) return;
+    }
     if (c.fatigue > 0.5 && chance(s.rng, 0.5)) return this.rest(game, c, now);
     const attempts = Object.values(c.tries).reduce((a, b) => a + b, 0);
     const bloc = chooseBloc(s.rng, c, w.blocs, this.context(game), attempts < 2);
@@ -446,6 +527,7 @@ export class ClientSystem implements System {
   private rest(game: Game, c: Client, now: number, near?: { at: Point; along: Point; out: Point }): void {
     const s = game.state;
     const w = this.world(s);
+    if (this.tryAnnex(game, c, now, 'pause', 'climb')) return;
     c.goal = { kind: 'rest' };
     delete c.seat;
     const r = nextFloat(s.rng);
@@ -488,6 +570,7 @@ export class ClientSystem implements System {
   private leave(game: Game, c: Client, now: number, viaLocker = true): void {
     const s = game.state;
     c.attempt = null;
+    if (viaLocker && isOpen(s.time.minute) && s.time.minute < CLOSE_MINUTE - 30 && this.tryAnnex(game, c, now, 'fin', 'exit')) return;
     if (viaLocker && isOpen(s.time.minute) && s.time.minute < CLOSE_MINUTE - 10 && this.world(s).lockers.length && chance(s.rng, 0.5))
       return this.toLocker(game, c, now, 'exit');
     c.goal = { kind: 'exit' };
@@ -584,15 +667,15 @@ export class ClientSystem implements System {
     for (const c of [...s.clients]) this.finish(game, c);
     const w = this.world(s);
     if (!isOpen(s.time.minute) || !w.canOpen) return;
-    this.arrivals(game, (pass, member) => this.quickVisit(game, pass, member));
+    this.arrivals(game, (pass, member, profile) => this.quickVisit(game, pass, member, profile));
   }
 
   /** Une visite entière résumée : mêmes règles que les agents, sans déplacements ni files d'attente. */
-  private quickVisit(game: Game, pass: 'walkin' | 'carnet' | 'member', member: Member | null): void {
+  private quickVisit(game: Game, pass: 'walkin' | 'carnet' | 'member', member: Member | null, forced?: ProfileId): void {
     const s = game.state;
     const w = this.world(s);
     const rep = game.absenceReport;
-    const profile = member?.profile ?? pickProfile(s.rng);
+    const profile = member?.profile ?? forced ?? pickProfile(s.rng, (p) => profileBoost(s, p));
     const p = PROFILES[profile];
     const c = {
       profile,
@@ -607,6 +690,7 @@ export class ClientSystem implements System {
     };
     this.admit(game, profile, pass);
     this.arrivalMood(game, c);
+    this.quickAnnexes(game, c, 'arrivee');
     const st = dayStats(s);
     const ctx: ChoiceContext = { scale: s.gym.gradeScale, day: s.time.day, walls: w.walls, busy: new Map() };
     const cycles = Math.round(nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]) / 6.5);
@@ -645,6 +729,8 @@ export class ClientSystem implements System {
       c.mood = Math.max(0, Math.min(1, c.mood));
       if (c.fatigue > BEHAVIOUR.leaveFatigue || c.mood < BEHAVIOUR.leaveMood) break;
     }
+    this.quickAnnexes(game, c, 'pause');
+    this.quickAnnexes(game, c, 'fin');
     if (chance(s.rng, BEHAVIOUR.reviewChance))
       this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: starsFor(c.mood), text: reviewText(s.rng, c, noBloc && !c.sends.length), profile });
     this.afterVisit(game, c);
@@ -656,6 +742,7 @@ export function installSystems(game: Game): Game {
   game.addSystem(new EconomySystem());
   game.addSystem(new UpkeepSystem());
   game.addSystem(new StaffSystem());
+  game.addSystem(new ExtensionSystem());
   game.addSystem(new ClientSystem(game));
   return game;
 }

@@ -8,7 +8,7 @@ import { defaultBuilding, type GameState } from '../sim/state';
 
 export const SAVE_FORMAT = 'crux-save';
 /** Incrémenter à chaque changement de structure de GameState, et ajouter une migration. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -50,6 +50,15 @@ export const MIGRATIONS: Record<number, Migration> = {
   6: (s) => ({ ...s, finance: initialFinance('normal'), stats: { ...(s.stats as object), weeks: [] } }),
   // v7 → v8 : personnel, chantiers, messages, prises à laver.
   7: (s) => ({ ...s, gym: { ...(s.gym as object), dirtyStock: {}, washing: null }, staff: emptyStaff(), jobs: [], inbox: emptyInbox() }),
+  // v8 → v9 : annexes (tarif combo), agrandissement du bâtiment.
+  8: (s) => {
+    const fin = s.finance as { pricing: Record<string, number> };
+    return {
+      ...s,
+      finance: { ...fin, pricing: { ...fin.pricing, combo: 7500 } },
+      building: { ...(s.building as object), extension: null, extensionsDone: [] },
+    };
+  },
 };
 
 export class SaveError extends Error {}

@@ -14,12 +14,14 @@ export type LedgerCat =
   | 'carnets'
   | 'abonnements'
   | 'chaussons'
+  | 'annexes'
   | 'loyer'
   | 'salaires'
   | 'energie'
   | 'assurance'
   | 'entretien'
   | 'frais'
+  | 'annexesFrais'
   | 'construction'
   | 'prises'
   | 'emprunt'
@@ -34,12 +36,14 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   carnets: { label: 'Carnets de 10', group: 'recettes' },
   abonnements: { label: 'Abonnements', group: 'recettes' },
   chaussons: { label: 'Location de chaussons', group: 'recettes' },
+  annexes: { label: 'Annexes (café, boutique, sauna…)', group: 'recettes' },
   loyer: { label: 'Loyer', group: 'charges' },
   salaires: { label: 'Salaires (accueil)', group: 'charges' },
   energie: { label: 'Énergie', group: 'charges' },
   assurance: { label: 'Assurance', group: 'charges' },
   entretien: { label: 'Entretien et consommables', group: 'charges' },
   frais: { label: 'Frais généraux (compta, caisse, internet)', group: 'charges' },
+  annexesFrais: { label: 'Annexes : achats et entretien', group: 'charges' },
   construction: { label: 'Construction et aménagement', group: 'investissements' },
   prises: { label: 'Achat de prises', group: 'investissements' },
   emprunt: { label: 'Emprunts reçus', group: 'banque' },

@@ -35,10 +35,12 @@ export class GymScene {
   private readonly ghost = new THREE.Group();
   private readonly selection = new THREE.Group();
   private buildingWalls: BuildingWall[] = [];
+  private readonly buildingGroup = new THREE.Group();
+  private sun: THREE.DirectionalLight | null = null;
   private ghostKey = '';
   private readonly raycaster = new THREE.Raycaster();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private readonly center: THREE.Vector3;
+  private center: THREE.Vector3;
   private readonly people: PeopleLayer;
   private elapsed = 0;
 
@@ -54,7 +56,7 @@ export class GymScene {
     this.scene.background = new THREE.Color(ENV_COLORS.background);
     this.addLights(b.widthM, b.depthM);
     this.addBuilding(state);
-    this.scene.add(this.world, this.ghost, this.selection);
+    this.scene.add(this.buildingGroup, this.world, this.ghost, this.selection);
     this.people = new PeopleLayer(this.scene);
     this.rig = new CameraRig(this.renderer.domElement, { minX: 0, maxX: b.widthM, minZ: 0, maxZ: b.depthM });
 
@@ -80,6 +82,26 @@ export class GymScene {
     Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 60 });
     sun.shadow.bias = -0.0005;
     this.scene.add(sun, sun.target);
+    this.sun = sun;
+  }
+
+  /** Le bâtiment a changé (agrandissement) : murs, sol, lumière et limites de la caméra. */
+  rebuildBuilding(state: GameState): void {
+    disposeTree(this.buildingGroup);
+    this.buildingGroup.clear();
+    this.buildingWalls = [];
+    const b = state.building;
+    this.center = new THREE.Vector3(b.widthM / 2, 0, b.depthM / 2);
+    if (this.sun) {
+      const W = b.widthM + 10;
+      this.sun.position.set(b.widthM / 2 + 8, 16, b.depthM / 2 + 10);
+      this.sun.target.position.set(b.widthM / 2, 0, b.depthM / 2);
+      const r = Math.max(W, b.depthM);
+      Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r });
+      this.sun.shadow.camera.updateProjectionMatrix();
+    }
+    this.addBuilding(state);
+    this.rig.setBounds({ minX: 0, maxX: b.widthM + (b.extension ? 10 : 0), minZ: 0, maxZ: b.depthM });
   }
 
   private addBuilding(state: GameState): void {
@@ -87,7 +109,7 @@ export class GymScene {
     const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, D), mat(ENV_COLORS.concrete));
     floor.position.set(W / 2, -0.05, D / 2);
     floor.receiveShadow = true;
-    this.scene.add(floor);
+    this.buildingGroup.add(floor);
 
     const pts: number[] = [];
     for (let x = 0; x <= W + 1e-6; x += 1) pts.push(x, 0.003, 0, x, 0.003, D);
@@ -96,7 +118,7 @@ export class GymScene {
       new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)),
       lineMat(ENV_COLORS.gridLine, 0.45),
     );
-    this.scene.add(grid);
+    this.buildingGroup.add(grid);
 
     // Quatre murs du bâtiment ; chacun a une version basse (« cutaway ») affichée quand il cache la salle.
     const wallMat = mat(ENV_COLORS.wall);
@@ -114,7 +136,7 @@ export class GymScene {
           group.add(m);
         }
       }
-      this.scene.add(full, stub);
+      this.buildingGroup.add(full, stub);
       this.buildingWalls.push({ full, stub, normal: new THREE.Vector2(...normal) });
     };
     const ex = entrance.x;
@@ -127,7 +149,8 @@ export class GymScene {
     doormat.position.set(ex, 0.01, D - 0.5);
     const label = textSprite('Entrée', { bg: '#1f2430', scale: 0.8 });
     label.position.set(ex, 2.6, D);
-    this.scene.add(doormat, label);
+    this.buildingGroup.add(doormat, label);
+    if (state.building.extension) this.buildingGroup.add(constructionSite(state));
   }
 
   /** Masque les murs du bâtiment situés entre la caméra et la salle. */
@@ -252,4 +275,39 @@ export class GymScene {
     this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed);
     this.renderer.render(this.scene, this.rig.camera);
   }
+}
+
+/** Chantier d'agrandissement : la cellule voisine, palissade et engins, derrière le mur est. */
+function constructionSite(state: GameState): THREE.Group {
+  const b = state.building;
+  const ext = b.extension!;
+  const g = new THREE.Group();
+  const x0 = b.widthM + 0.2;
+  const add = 10;
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(add, 0.08, b.depthM), mat('#b9ae98'));
+  ground.position.set(x0 + add / 2, -0.04, b.depthM / 2);
+  g.add(ground);
+  const n = Math.round((add + b.depthM) / 1.2);
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    const onFront = t < add / (add + b.depthM);
+    const x = onFront ? x0 + (t * (add + b.depthM)) : x0 + add;
+    const z = onFront ? b.depthM : b.depthM - (t * (add + b.depthM) - add);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(onFront ? 1.15 : 0.05, 1.8, onFront ? 0.05 : 1.15), mat(i % 2 ? '#f2c230' : '#2b2b30'));
+    panel.position.set(x, 0.9, z);
+    g.add(panel);
+  }
+  const pile = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.2, 7), mat('#a8a08c'));
+  pile.position.set(x0 + 3, 0.6, 3);
+  const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.2), mat('#a87a4f'));
+  pallet.position.set(x0 + 6.5, 0.4, 5);
+  const mixer = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 1.2, 8), mat('#ff7a3d'));
+  mixer.position.set(x0 + 5, 0.9, 8);
+  mixer.rotation.z = 0.5;
+  g.add(pile, pallet, mixer);
+  const days = Math.max(0, ext.readyDay - state.time.day);
+  const label = textSprite(`🚧 Travaux : encore ${days} j`, { bg: '#f2c230', scale: 0.9 });
+  label.position.set(x0 + add / 2, 3, b.depthM / 2);
+  g.add(label);
+  return g;
 }

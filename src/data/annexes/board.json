@@ -1,0 +1,22 @@
+{
+  "id": "board",
+  "label": "Board LED",
+  "icon": "💡",
+  "color": "#2f7fd6",
+  "description": "Un pan d'entraînement à 40° avec des blocs lumineux : les forts s'y entraînent et restent abonnés plus longtemps.",
+  "costPerM2Cents": 90000,
+  "minAreaM2": 8,
+  "max": 1,
+  "upkeepDayCents": 1000,
+  "churnReduction": { "fort": 0.35, "habitue": 0.15 },
+  "visit": {
+    "when": "pause",
+    "chance": { "decouverte": 0, "debutant": 0.02, "habitue": 0.15, "fort": 0.45, "crossfit": 0 },
+    "minutes": [15, 35],
+    "spendCents": [0, 0],
+    "costRatio": 0,
+    "mood": 0.08,
+    "pose": "stand"
+  },
+  "furniture": [{ "prefab": "board", "at": [0.5, 0.2], "use": true }]
+}

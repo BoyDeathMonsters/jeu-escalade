@@ -1,0 +1,25 @@
+{
+  "id": "cafe",
+  "label": "Café",
+  "icon": "☕",
+  "color": "#b5643c",
+  "description": "Un bar pour souffler et papoter : les clients restent plus longtemps et repartent de meilleure humeur.",
+  "costPerM2Cents": 70000,
+  "minAreaM2": 10,
+  "max": 1,
+  "upkeepDayCents": 3500,
+  "demand": 0.03,
+  "visit": {
+    "when": "fin",
+    "chance": { "decouverte": 0.35, "debutant": 0.35, "habitue": 0.3, "fort": 0.2, "crossfit": 0.3 },
+    "minutes": [15, 35],
+    "spendCents": [300, 1100],
+    "costRatio": 0.35,
+    "mood": 0.07,
+    "pose": "bench"
+  },
+  "furniture": [
+    { "prefab": "counter", "at": [0.5, 0.18] },
+    { "prefab": "tableSet", "at": [0.22, 0.62], "repeat": [1.7, 1.5], "use": true }
+  ]
+}

@@ -20,6 +20,7 @@ import {
   type PriceKey,
 } from '../sim/economy';
 import type { Game } from '../sim/game';
+import { comboAvailable } from '../sim/annexes';
 import { LEDGER_CATS, LEDGER_INFO, ledgerTotal, type Ledger, type LedgerGroup, type WeekStats } from '../sim/money';
 import { dayName } from '../sim/time';
 import { formatMoney, formatPrice } from './format';
@@ -202,6 +203,7 @@ function Prices({ game, tools }: { game: Game; tools: ToolController }) {
     carnet10: p.carnet10 >= 10 * p.entry ? 'Plus cher que 10 entrées : personne ne l’achète' : `${pct(1 - p.carnet10 / (10 * p.entry))} d'économie · achat par un habitué : ${pct(carnetChance('habitue', p))} des visites`,
     monthly: `${(p.monthly / p.entry).toFixed(1)} entrées par mois`,
     annual: `${(p.annual / p.monthly).toFixed(1)} mois de mensuel · ${pct(annualChance(p))} des nouveaux abonnés le prennent`,
+    combo: comboAvailable(game.state) ? `${(p.combo / p.monthly).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} × le mensuel · pour les sportifs du crossfit` : 'Il faut un espace crossfit / muscu pour le proposer',
     shoes: `Louées par ${pct(shoeChance('decouverte', p))} des découvertes, ${pct(shoeChance('debutant', p))} des débutants`,
   };
   return (

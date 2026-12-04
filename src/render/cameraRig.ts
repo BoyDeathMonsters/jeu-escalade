@@ -20,7 +20,7 @@ export class CameraRig {
   private keys = new Set<string>();
   private readonly viewHeight = 22; // mètres visibles verticalement au zoom 1
 
-  constructor(dom: HTMLElement, private readonly bounds: Bounds) {
+  constructor(dom: HTMLElement, private bounds: Bounds) {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
     const cx = (bounds.minX + bounds.maxX) / 2;
     const cz = (bounds.minZ + bounds.maxZ) / 2;
@@ -44,6 +44,10 @@ export class CameraRig {
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => this.keys.clear());
+  }
+
+  setBounds(b: Bounds): void {
+    this.bounds = b;
   }
 
   /** Le clic gauche déplace la vue seulement quand aucun outil de construction ne l'utilise. */

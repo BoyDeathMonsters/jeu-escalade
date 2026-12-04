@@ -463,6 +463,10 @@ export class PeopleLayer {
       p.head.rotation.x = Math.sin(t * 0.5 + c.id) * 0.08;
       return false;
     }
+    if (c.state === 'resting' && c.seat && c.goal.kind === 'annex') {
+      p.root.position.set(c.seat.x, 0, c.seat.z);
+      p.root.rotation.y = c.seat.facing;
+    }
     if (c.state === 'resting' && c.pose === 'sit') {
       // Assis par terre (jamais sur les tapis) : jambes devant, buste un peu plus bas
       p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -Math.PI / 2;

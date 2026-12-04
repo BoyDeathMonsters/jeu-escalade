@@ -49,7 +49,12 @@
     ]
   },
   "decor": {
-    "brosses": { "label": "Brosses", "costCents": 9000, "widthM": 1, "depthM": 0.4 }
+    "brosses": {
+      "label": "Brosses",
+      "costCents": 9000,
+      "widthM": 1,
+      "depthM": 0.4
+    }
   },
   "zones": {
     "accueil": {
@@ -70,5 +75,24 @@
       "minAreaM2": 4,
       "max": 6
     }
-  }
+  },
+  "extensions": [
+    {
+      "id": "est",
+      "label": "Cellule voisine à l’est (+10 m)",
+      "addWidthM": 10,
+      "costCents": 18000000,
+      "rentAddCents": 125000,
+      "days": 28
+    },
+    {
+      "id": "est2",
+      "label": "Deuxième cellule à l’est (+10 m)",
+      "addWidthM": 10,
+      "costCents": 26000000,
+      "rentAddCents": 140000,
+      "days": 42,
+      "requires": "est"
+    }
+  ]
 }

@@ -1,4 +1,5 @@
-import { wallMatsRect, zoneRect, type Rect, type ZoneSpec } from './building';
+import { rectsOverlap, wallMatsRect, zoneRect, type Rect, type ZoneSpec } from './building';
+import { ANNEXES, isAnnex } from './annexes';
 import type { GameState } from './state';
 
 /**
@@ -12,7 +13,25 @@ import type { GameState } from './state';
  */
 export type RestLayoutKind = 'mats' | 'wall' | 'island';
 
-export type ItemKind = 'desk' | 'chair' | 'borne' | 'tripods' | 'banner' | 'lockers' | 'bench' | 'planter' | 'plant';
+export type ItemKind = 'desk' | 'chair' | 'borne' | 'tripods' | 'banner' | 'lockers' | 'bench' | 'planter' | 'plant' | 'prefab';
+
+/**
+ * Bibliothèque d'objets des annexes (7.1) : un fichier JSON d'annexe les place par leur nom.
+ * w × d = emprise au sol ; solid = on le contourne ; spots = places des clients, en repère local.
+ */
+export const PREFABS: Record<string, { w: number; d: number; solid: boolean; spots: [number, number][] }> = {
+  counter: { w: 2.2, d: 0.6, solid: true, spots: [[-0.6, 0.75], [0, 0.75], [0.6, 0.75]] },
+  tableSet: { w: 1.2, d: 1.2, solid: true, spots: [[-0.6, 0], [0.6, 0], [0, 0.6]] },
+  rack: { w: 1.6, d: 0.8, solid: true, spots: [[-0.4, 0.85], [0.4, 0.85]] },
+  bike: { w: 0.6, d: 1.2, solid: true, spots: [[0.65, 0]] },
+  mat: { w: 0.8, d: 1.9, solid: false, spots: [[0, 0]] },
+  shelf: { w: 1.2, d: 0.45, solid: true, spots: [[0, 0.65]] },
+  kidsWall: { w: 2.4, d: 0.5, solid: true, spots: [[-0.7, 0.8], [0, 0.8], [0.7, 0.8]] },
+  toys: { w: 0.8, d: 0.8, solid: true, spots: [[0, 0.7]] },
+  board: { w: 2.6, d: 1.5, solid: true, spots: [[-0.7, 1.1], [0.7, 1.1]] },
+  sauna: { w: 2.0, d: 2.0, solid: false, spots: [[-0.45, -0.55], [0.45, -0.55]] },
+  plant: { w: 0.5, d: 0.5, solid: true, spots: [] },
+};
 
 /** Meuble posé au sol. Repère local : x = largeur, z = profondeur, tourné de `facing` (0 = face vers +z). */
 export interface Item {
@@ -24,6 +43,10 @@ export interface Item {
   facing: number;
   /** Banc : casiers à chaussons sous l'assise. */
   cubbies?: boolean;
+  /** Objet de la bibliothèque (annexes). */
+  prefab?: string;
+  /** On le contourne (false : tapis de yoga, intérieur du sauna…). */
+  solid?: boolean;
 }
 
 /** Place (assise ou debout) avec le regard. */
@@ -214,7 +237,48 @@ function lockerItems(state: GameState, zone: ZoneSpec): { items: Item[]; spots: 
   return { items, spots };
 }
 
+/** Annexe : objets du fichier JSON, placés en proportion de la zone et répétés tant qu'ils rentrent. */
+function annexItems(zone: ZoneSpec): { items: Item[]; spots: Seat[] } {
+  const def = ANNEXES[zone.type];
+  const items: Item[] = [];
+  const spots: Seat[] = [];
+  if (!def) return { items, spots };
+  const r = zoneRect(zone);
+  for (const p of def.furniture) {
+    const pf = PREFABS[p.prefab];
+    if (!pf) continue;
+    const facing = ((p.rot ?? 0) * Math.PI) / 180;
+    const x0 = r.minX + p.at[0] * zone.w;
+    const z0 = r.minZ + p.at[1] * zone.d;
+    const [dx, dz] = p.repeat ?? [0, 0];
+    for (let iz = 0; iz < (dz > 0 ? 20 : 1); iz++)
+      for (let ix = 0; ix < (dx > 0 ? 20 : 1); ix++) {
+        const it: Item = { kind: 'prefab', prefab: p.prefab, x: x0 + ix * dx, z: z0 + iz * dz, w: pf.w, d: pf.d, facing, solid: pf.solid };
+        const ir = itemRect(it);
+        if (ir.minX < r.minX - 1e-6 || ir.maxX > r.maxX + 1e-6 || ir.minZ < r.minZ - 1e-6 || ir.maxZ > r.maxZ + 1e-6) {
+          if (ix === 0 && iz === 0 && !items.some((x) => x.prefab === p.prefab)) {
+            // Même un seul ne rentre pas : on le recentre dans la zone
+            it.x = Math.min(Math.max(it.x, r.minX + (ir.maxX - ir.minX) / 2), r.maxX - (ir.maxX - ir.minX) / 2);
+            it.z = Math.min(Math.max(it.z, r.minZ + (ir.maxZ - ir.minZ) / 2), r.maxZ - (ir.maxZ - ir.minZ) / 2);
+          } else continue;
+        }
+        if (items.some((o) => rectsOverlap(itemRect(o), itemRect(it)))) continue;
+        items.push(it);
+        if (p.use)
+          for (const [u, v] of pf.spots) {
+            const [x, z] = local(it.x, it.z, facing, u, v);
+            if (x < r.minX + 0.15 || x > r.maxX - 0.15 || z < r.minZ + 0.15 || z > r.maxZ - 0.15) continue;
+            // On regarde l'objet (ou, sur un tapis, dans son sens)
+            const look = u === 0 && v === 0 ? facing : Math.atan2(it.x - x, it.z - z);
+            spots.push({ x, z, facing: look });
+          }
+      }
+  }
+  return { items, spots };
+}
+
 export function zoneLayout(state: GameState, zone: ZoneSpec): ZoneLayout {
+  if (isAnnex(zone.type)) return { ...annexItems(zone), seats: [] };
   if (zone.type === 'accueil') return { ...deskItems(state, zone), seats: [] };
   if (zone.type === 'vestiaire') return { ...lockerItems(state, zone), seats: [] };
   const { kind, items } = restItems(state, zoneRect(zone));
@@ -232,5 +296,5 @@ export function restSeats(state: GameState): Seat[] {
 
 /** Emprises de tous les meubles de la salle (pour les placer et marcher autour). */
 export function furnitureRects(state: GameState): Rect[] {
-  return state.gym.zones.flatMap((z) => zoneLayout(state, z).items.map(itemRect));
+  return state.gym.zones.flatMap((z) => zoneLayout(state, z).items.filter((i) => i.solid !== false).map(itemRect));
 }

@@ -4,6 +4,7 @@ import { baseRate, dayRateTotal, type ProfileId } from './clients';
 import type { Game, System } from './game';
 import { cannotAfford, changeMoney, euros, LEDGER_INFO, ledgerTotal, weekStats } from './money';
 import { chance } from './rng';
+import { annexUpkeep, churnReduction, comboAvailable } from './annexes';
 import { dailySalaryCost, interimDayCost } from './staff';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, OPEN_MINUTE } from './time';
@@ -17,15 +18,16 @@ export type Difficulty = 'facile' | 'normal' | 'difficile';
 export const DIFFICULTIES = data.difficulties as Record<Difficulty, { label: string; startMoneyCents: number; overdraftLimitCents: number; bankruptcy: boolean }>;
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES) as Difficulty[];
 
-export type PriceKey = 'entry' | 'carnet10' | 'monthly' | 'annual' | 'shoes';
+export type PriceKey = 'entry' | 'carnet10' | 'monthly' | 'annual' | 'shoes' | 'combo';
 export type Pricing = Record<PriceKey, number>;
-export const PRICE_KEYS: PriceKey[] = ['entry', 'carnet10', 'monthly', 'annual', 'shoes'];
+export const PRICE_KEYS: PriceKey[] = ['entry', 'carnet10', 'monthly', 'annual', 'combo', 'shoes'];
 export const PRICE_LABELS: Record<PriceKey, string> = {
   entry: 'Entrée',
   carnet10: 'Carnet de 10 entrées',
   monthly: 'Abonnement mensuel',
   annual: 'Abonnement annuel',
   shoes: 'Location de chaussons',
+  combo: 'Abonnement combo (escalade + muscu)',
 };
 export const PRICE_REF = data.pricing.reference as Pricing;
 export const PRICE_MIN = data.pricing.min as Pricing;
@@ -38,7 +40,7 @@ export interface Member {
   id: number;
   profile: ProfileId;
   level: number;
-  plan: 'monthly' | 'annual';
+  plan: 'monthly' | 'annual' | 'combo';
   joinedDay: number;
   /** Jour du prochain prélèvement (et de la décision de renouveler). */
   nextBillDay: number;
@@ -189,7 +191,7 @@ export function monthlyRunningCosts(state: GameState): number {
   const day = midnightCharges(state).reduce((a, c) => a + c.cents, 0) + openingCharges(state).reduce((a, c) => a + c.cents, 0);
   const loans = state.finance.loans.reduce((a, l) => a + l.payment, 0);
   const salaries = state.staff.employees.reduce((a, e) => a + dailySalaryCost(e), 0);
-  return day * 30 + salaries * 30 + loans;
+  return day * 30 + salaries * 30 + annexUpkeep(state) * 30 + loans;
 }
 
 // ---------------------------------------------------------------- Alertes
@@ -247,6 +249,8 @@ export class EconomySystem implements System {
     const f = s.finance;
     weekStats(s);
     for (const c of midnightCharges(s)) changeMoney(game, -c.cents, c.label, c.cat);
+    const annexes = annexUpkeep(s);
+    if (annexes) changeMoney(game, -annexes, 'Annexes : entretien et personnel', 'annexesFrais');
     this.renewMembers(game);
     this.payLoans(game);
     // Découvert : agios, puis compte des jours au-delà de la limite
@@ -269,11 +273,12 @@ export class EconomySystem implements System {
         kept.push(m);
         continue;
       }
-      if (chance(s.rng, churnChance(m.sat, f.pricing))) {
+      if (chance(s.rng, churnChance(m.sat, f.pricing) * (1 - churnReduction(s, m.profile)))) {
         week.cancels++;
         continue;
       }
-      const price = m.plan === 'annual' ? f.pricing.annual : f.pricing.monthly;
+      if (m.plan === 'combo' && !comboAvailable(s)) m.plan = 'monthly'; // l'espace muscu a disparu
+      const price = m.plan === 'annual' ? f.pricing.annual : m.plan === 'combo' ? f.pricing.combo : f.pricing.monthly;
       changeMoney(game, price, 'Renouvellement d’abonnement', 'abonnements');
       m.nextBillDay += m.plan === 'annual' ? M.yearDays : M.monthDays;
       kept.push(m);

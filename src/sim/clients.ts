@@ -11,7 +11,7 @@ import { dayOfWeek, OPEN_MINUTE } from './time';
 
 /** Clients : profils, arrivées, choix des blocs, essais, ressenti, avis. Fonctions pures et testables. */
 
-export type ProfileId = 'decouverte' | 'debutant' | 'habitue' | 'fort';
+export type ProfileId = 'crossfit' | 'decouverte' | 'debutant' | 'habitue' | 'fort';
 export interface Profile {
   label: string;
   share: number;
@@ -67,9 +67,13 @@ export interface Client {
     | { kind: 'rest' }
     | { kind: 'exit' }
     | { kind: 'desk' }
-    | { kind: 'locker'; then: 'climb' | 'exit' };
+    | { kind: 'locker'; then: 'climb' | 'exit' }
+    | { kind: 'annex'; zoneId: number; type: string; then: 'climb' | 'exit' };
   /** Attitude pendant une pause : assis par terre ou debout (jamais assis sur les tapis). */
   pose?: 'sit' | 'stand' | 'bench';
+  /** Annexes déjà visitées pendant la séance, et premier passage aux annexes « à l'arrivée » fait. */
+  annexes?: string[];
+  annexChecked?: boolean;
   /** Comment il est entré : à l'unité, avec un carnet, ou abonné (memberId). */
   pass?: VisitPass;
   memberId?: number;
@@ -105,6 +109,8 @@ export interface DayStats {
   complaints: number;
   /** Grand livre du jour (5.3). */
   ledger?: import('./money').Ledger;
+  /** Fréquentation et recettes par annexe (7.4). */
+  annex?: Record<string, { visits: number; revenue: number }>;
 }
 
 export interface Reputation {
@@ -122,13 +128,16 @@ export function initialReputation(): Reputation {
 
 // ---------------------------------------------------------------- Génération (4.1)
 
-export function pickProfile(r: RngState): ProfileId {
-  let x = nextFloat(r);
-  for (const id of PROFILE_IDS) {
-    x -= PROFILES[id].share;
-    if (x <= 0) return id;
+/** Tire un profil de visiteur ; boost : part relative en plus (ex. espace kids → +35 % de découvertes). */
+export function pickProfile(r: RngState, boost: (p: ProfileId) => number = () => 0): ProfileId {
+  const ids = PROFILE_IDS.filter((id) => PROFILES[id].share > 0);
+  const w = ids.map((id) => PROFILES[id].share * (1 + boost(id)));
+  let x = nextFloat(r) * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ids.length; i++) {
+    x -= w[i]!;
+    if (x <= 0) return ids[i]!;
   }
-  return PROFILE_IDS[PROFILE_IDS.length - 1] as ProfileId;
+  return ids[ids.length - 1]!;
 }
 
 export function rollLevel(r: RngState, profile: ProfileId): number {

@@ -74,7 +74,7 @@ describe('Profils de clients (4.1)', () => {
       levels.push(lv);
       (byProfile[p] ??= []).push(lv);
     }
-    for (const p of PROFILE_IDS) {
+    for (const p of PROFILE_IDS.filter((x) => PROFILES[x].share > 0)) { // le crossfit n'arrive que par son annexe
       expect(counts[p]! / 1000, p).toBeGreaterThan(PROFILES[p].share - 0.05);
       expect(counts[p]! / 1000, p).toBeLessThan(PROFILES[p].share + 0.05);
       const mean = byProfile[p]!.reduce((a, b) => a + b, 0) / byProfile[p]!.length;

@@ -11,9 +11,8 @@ import {
   wallIssues,
   wallSurfaceM2,
   DECOR_DEFS,
-  ZONE_DEFS,
   ZONE_TYPES,
-  type ZoneType,
+  type ZoneType, zoneDef,
 } from '../sim/building';
 import type { Game } from '../sim/game';
 import { expectedVisitorsPerDay, openBlocs, REFERENCE_BLOCS } from '../sim/clients';
@@ -93,7 +92,7 @@ interface MenuEntry {
 
 const BUILD_MENU: MenuEntry[] = [
   { tool: 'wall', icon: '🧗', label: 'Pan de bloc', key: 'M' },
-  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: ZONE_ICONS[z], label: ZONE_DEFS[z].label })),
+  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: ZONE_ICONS[z], label: zoneDef(z).label })),
   { tool: 'decor', icon: '🧹', label: 'Brosses', key: 'B' },
   { tool: 'demolish', icon: '🔨', label: 'Démolir', key: 'X' },
 ];
@@ -240,7 +239,7 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
 
 function ZonePanel({ tools }: { tools: ToolController }) {
   const { zoneType } = useStore(tools.ui);
-  const def = ZONE_DEFS[zoneType];
+  const def = zoneDef(zoneType);
   const hint: Record<ZoneType, string> = {
     accueil: "Obligatoire pour ouvrir : caisse, badges, location de chaussons.",
     vestiaire: 'Casiers et bancs. Les clients les apprécient (effet sur la satisfaction en phase 4).',
@@ -325,7 +324,7 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   if (!z) return null;
   return (
     <section class="panel">
-      <h3>{ZONE_ICONS[z.type]} {ZONE_DEFS[z.type].label}</h3>
+      <h3>{ZONE_ICONS[z.type]} {zoneDef(z.type).label}</h3>
       <dl class="stats">
         <dt>Taille</dt>
         <dd>{z.w} × {z.d} m</dd>

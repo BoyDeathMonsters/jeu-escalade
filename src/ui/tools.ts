@@ -13,12 +13,11 @@ import {
   wallMatsRect,
   zoneCost,
   zoneRect,
-  ZONE_DEFS,
   type Rot,
   type Segment,
   type WallSpec,
   type ZoneSpec,
-  type ZoneType,
+  type ZoneType, zoneDef,
 } from '../sim/building';
 import type { Game } from '../sim/game';
 import { formatMoney } from './format';
@@ -124,13 +123,15 @@ export class ToolController {
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.ui.subscribe(() => this.refreshSelection());
+    game.bus.on('building:changed', () => this.scene.rebuildBuilding(this.game.state));
+    game.bus.on('day:start', () => this.game.state.building.extension && this.scene.rebuildBuilding(this.game.state));
     const resync = () => {
       this.scene.syncWorld(this.game.state);
       this.dropStaleSelection();
       this.refreshSelection();
       this.refresh();
     };
-    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'decor:built', 'decor:removed', 'setting:changed', 'game:loaded', 'staff:changed'] as const)
+    for (const ev of ['wall:built', 'wall:updated', 'wall:removed', 'zone:built', 'zone:removed', 'decor:built', 'decor:removed', 'setting:changed', 'game:loaded', 'staff:changed', 'building:changed'] as const)
       game.bus.on(ev, resync);
   }
 
@@ -244,7 +245,7 @@ export class ToolController {
         costCents: cost,
         label: this.dragStart
           ? `${spec.w} × ${spec.d} m = ${spec.w * spec.d} m² · ${formatMoney(cost)}`
-          : `Clique-glisse pour tracer (${ZONE_DEFS[spec.type].minAreaM2} m² min.)`,
+          : `Clique-glisse pour tracer (${zoneDef(spec.type).minAreaM2} m² min.)`,
       };
     } else {
       this.scene.clearGhost();

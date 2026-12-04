@@ -1,0 +1,21 @@
+{
+  "id": "sauna",
+  "label": "Sauna",
+  "icon": "🧖",
+  "color": "#d6453d",
+  "description": "Un sauna pour récupérer après la séance : payant, très apprécié des habitués.",
+  "costPerM2Cents": 120000,
+  "minAreaM2": 6,
+  "max": 1,
+  "upkeepDayCents": 3000,
+  "visit": {
+    "when": "fin",
+    "chance": { "decouverte": 0.04, "debutant": 0.08, "habitue": 0.18, "fort": 0.2, "crossfit": 0.15 },
+    "minutes": [20, 30],
+    "spendCents": [600, 600],
+    "costRatio": 0.2,
+    "mood": 0.08,
+    "pose": "bench"
+  },
+  "furniture": [{ "prefab": "sauna", "at": [0.5, 0.45], "use": true }]
+}

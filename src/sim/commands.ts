@@ -15,6 +15,7 @@ import type { Game } from './game';
 import { cannotAfford, changeMoney } from './money';
 import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
 import { STAFF_HANDLERS, type StaffCommand } from './staff';
+import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
 import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { SPEEDS, type Speed } from './state';
@@ -40,7 +41,8 @@ export type Command =
   | SettingCommand
   | EconomyCommand
   | UpkeepCommand
-  | StaffCommand;
+  | StaffCommand
+  | ExtensionCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -63,6 +65,7 @@ export const COMMAND_HANDLERS: Handlers = {
   ...ECONOMY_HANDLERS,
   ...UPKEEP_HANDLERS,
   ...STAFF_HANDLERS,
+  ...EXTENSION_HANDLERS,
   setSpeed(game, { speed }) {
     if (!SPEEDS.includes(speed)) return fail(`Vitesse inconnue : ${String(speed)}`);
     if (game.state.clock.speed !== speed) {

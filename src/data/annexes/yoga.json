@@ -1,0 +1,21 @@
+{
+  "id": "yoga",
+  "label": "Salle de yoga",
+  "icon": "🧘",
+  "color": "#5bc0be",
+  "description": "Des cours d'étirement et de yoga, payés à la séance, en fin de grimpe.",
+  "costPerM2Cents": 35000,
+  "minAreaM2": 12,
+  "max": 1,
+  "upkeepDayCents": 2000,
+  "visit": {
+    "when": "fin",
+    "chance": { "decouverte": 0.03, "debutant": 0.06, "habitue": 0.08, "fort": 0.05, "crossfit": 0.1 },
+    "minutes": [45, 60],
+    "spendCents": [1000, 1200],
+    "costRatio": 0.3,
+    "mood": 0.1,
+    "pose": "sit"
+  },
+  "furniture": [{ "prefab": "mat", "at": [0.2, 0.3], "repeat": [1.2, 2.2], "use": true }]
+}

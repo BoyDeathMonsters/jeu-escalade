@@ -1,18 +1,22 @@
 import * as THREE from 'three';
-import { ZONE_DEFS, type ZoneSpec, type ZoneType } from '../sim/building';
+import { type ZoneSpec, type ZoneType, zoneDef } from '../sim/building';
 import { SEAT_HEIGHT, type Item, type ZoneLayout } from '../sim/furniture';
+import { ANNEXES } from '../sim/annexes';
 import { ghostMat, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS, GRADE_COLORS } from './palette';
 import type { GhostState } from './wallMesh';
 
-export const ZONE_COLORS: Record<ZoneType, string> = { accueil: '#ff7a3d', vestiaire: '#2f7fd6', repos: '#3fae5a' };
+const BASE_COLORS: Record<string, string> = { accueil: '#ff7a3d', vestiaire: '#2f7fd6', repos: '#3fae5a' };
+export function zoneColor(type: ZoneType): string {
+  return BASE_COLORS[type] ?? ANNEXES[type]?.color ?? '#8d939b';
+}
 
 /** Zone au sol (surcouche colorée + étiquette) avec son mobilier (disposition calculée par la simulation). */
 export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: number; layout?: ZoneLayout } = {}): THREE.Group {
   const root = new THREE.Group();
   root.position.set(zone.x, 0, zone.z);
   if (opts.id !== undefined) root.userData.pick = { kind: 'zone', id: opts.id };
-  const color = opts.ghost ? (opts.ghost === 'ok' ? '#3fae5a' : '#d6453d') : ZONE_COLORS[zone.type];
+  const color = opts.ghost ? (opts.ghost === 'ok' ? '#3fae5a' : '#d6453d') : zoneColor(zone.type);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(zone.w, zone.d), ghostMat(color, opts.ghost ? 0.4 : 0.22));
   floor.rotation.x = -Math.PI / 2;
@@ -27,7 +31,7 @@ export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: n
   root.add(outline);
   if (opts.ghost) return root;
 
-  const label = textSprite(ZONE_DEFS[zone.type].label, { bg: color, scale: 0.75 });
+  const label = textSprite(zoneDef(zone.type).label, { bg: color, scale: 0.75 });
   label.position.set(zone.w / 2, 2.3, zone.d / 2);
   root.add(label);
   for (const it of opts.layout?.items ?? []) {
@@ -84,6 +88,9 @@ export function buildItem(it: Item): THREE.Group {
       break;
     case 'planter':
       planter(g, it.w, it.d);
+      break;
+    case 'prefab':
+      prefab(g, it.prefab ?? '');
       break;
     case 'plant':
       cyl(0.22, 0.18, 0.4, '#b5643c', 0, 0.2, 0, g);
@@ -256,5 +263,115 @@ function planter(g: THREE.Group, w: number, d: number): void {
     leaf.position.set(-w / 2 + (i + 0.5) * (w / n), 0.68 + (i % 2) * 0.06, 0);
     leaf.castShadow = true;
     g.add(leaf);
+  }
+}
+
+// ---------------------------------------------------------------- Objets des annexes (7.1)
+
+function icosa(r: number, color: string, x: number, y: number, z: number, g: THREE.Group): void {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(color));
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  g.add(m);
+}
+
+/** Objets de la bibliothèque, dessinés dans leur repère (centrés, face vers +z). */
+function prefab(g: THREE.Group, name: string): void {
+  switch (name) {
+    case 'counter': {
+      box(2.2, 1.05, 0.6, '#6b4f3a', 0, 0.525, 0, g);
+      box(2.3, 0.05, 0.7, '#3b2416', 0, 1.075, 0, g);
+      box(0.25, 0.35, 0.25, '#8d939b', -0.7, 1.27, -0.1, g); // machine à café
+      box(0.06, 0.12, 0.06, '#f5f5f5', -0.45, 1.16, 0.05, g); // tasses
+      box(0.06, 0.12, 0.06, '#f5f5f5', -0.36, 1.16, 0.05, g);
+      for (const x of [-0.6, 0, 0.6]) {
+        cyl(0.17, 0.17, 0.05, '#1f2430', x, 0.75, 0.7, g, 10); // tabourets hauts
+        cyl(0.03, 0.03, 0.72, '#8d939b', x, 0.37, 0.7, g, 6);
+      }
+      break;
+    }
+    case 'tableSet':
+      cyl(0.42, 0.42, 0.04, '#a87a4f', 0, 0.74, 0, g, 12);
+      cyl(0.04, 0.04, 0.72, '#46464f', 0, 0.37, 0, g, 6);
+      cyl(0.04, 0.04, 0.16, '#f5f5f5', 0.12, 0.84, 0.05, g, 8); // tasse
+      for (const [x, z] of [[-0.6, 0], [0.6, 0], [0, 0.6]] as const) {
+        cyl(0.17, 0.17, 0.05, '#ff7a3d', x, 0.45, z, g, 10);
+        cyl(0.03, 0.03, 0.44, '#8d939b', x, 0.22, z, g, 6);
+      }
+      break;
+    case 'rack': {
+      for (const x of [-0.7, 0.7]) box(0.06, 1.8, 0.06, '#2b2b30', x, 0.9, 0, g);
+      box(1.5, 0.05, 0.05, '#c0c4ca', 0, 1.35, 0.05, g); // barre
+      for (const x of [-0.62, 0.62]) cyl(0.2, 0.2, 0.05, '#1f2430', x, 1.35, 0.05, g, 12).rotation.z = Math.PI / 2;
+      box(1.4, 0.12, 0.5, '#46464f', 0, 0.06, 0.15, g); // plateforme
+      for (let i = 0; i < 4; i++) box(0.12, 0.12, 0.12, '#1f2430', -0.5 + i * 0.33, 0.3, -0.25, g); // kettlebells
+      break;
+    }
+    case 'bike':
+      box(0.12, 0.5, 1.0, '#2b2b30', 0, 0.3, 0, g);
+      cyl(0.28, 0.28, 0.06, '#46464f', 0, 0.4, 0.45, g, 12).rotation.z = Math.PI / 2;
+      box(0.22, 0.06, 0.3, '#1f2430', 0, 0.85, -0.25, g); // selle
+      box(0.5, 0.05, 0.05, '#8d939b', 0, 1.0, 0.35, g); // guidon
+      box(0.05, 0.4, 0.05, '#8d939b', 0, 0.8, 0.35, g);
+      break;
+    case 'mat':
+      box(0.8, 0.02, 1.9, '#5bc0be', 0, 0.01, 0, g);
+      break;
+    case 'shelf': {
+      box(1.2, 1.8, 0.45, '#e9e2d4', 0, 0.9, 0, g);
+      const colors = ['#d6453d', '#2f7fd6', '#f2c230', '#3fae5a', '#8a4fc8', '#ff7a3d'];
+      for (let r = 0; r < 4; r++)
+        for (let c = 0; c < 5; c++) box(0.16, 0.12, 0.2, colors[(r * 5 + c) % colors.length]!, -0.45 + c * 0.22, 0.3 + r * 0.42, 0.15, g); // chaussons, magnésie
+      break;
+    }
+    case 'kidsWall': {
+      box(2.4, 1.6, 0.12, '#f2c230', 0, 0.8, -0.18, g);
+      const colors = ['#d6453d', '#2f7fd6', '#3fae5a', '#8a4fc8', '#ff7a3d'];
+      for (let i = 0; i < 14; i++) icosa(0.07, colors[i % colors.length]!, -1.05 + ((i * 0.37) % 2.1), 0.25 + ((i * 0.53) % 1.25), -0.08, g);
+      box(2.4, 0.15, 0.5, '#2f7fd6', 0, 0.075, 0.1, g); // petit tapis
+      break;
+    }
+    case 'toys':
+      box(0.35, 0.35, 0.35, '#d6453d', -0.18, 0.175, -0.15, g);
+      box(0.3, 0.3, 0.3, '#3fae5a', 0.2, 0.15, 0.1, g);
+      box(0.25, 0.25, 0.25, '#2f7fd6', -0.1, 0.475, -0.15, g);
+      icosa(0.16, '#f2c230', 0.2, 0.45, 0.1, g);
+      break;
+    case 'board': {
+      // Pan d'entraînement à 40° : contreplaqué sombre et prises qui s'allument
+      const panel = new THREE.Group();
+      panel.position.set(0, 0, -0.6);
+      panel.rotation.x = (40 * Math.PI) / 180;
+      box(2.6, 2.8, 0.06, '#2b2b30', 0, 1.4, 0, panel);
+      const lights = ['#3fae5a', '#2f7fd6', '#e86a92', '#f2c230'];
+      for (let r = 0; r < 9; r++)
+        for (let c = 0; c < 8; c++) {
+          const lit = (r * 7 + c * 3) % 5 === 0;
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 6), lit ? new THREE.MeshBasicMaterial({ color: lights[(r + c) % 4] }) : mat('#5a5a63'));
+          m.rotation.x = Math.PI / 2;
+          m.position.set(-1.1 + c * 0.31, 0.25 + r * 0.3, 0.05);
+          panel.add(m);
+        }
+      g.add(panel);
+      box(2.6, 0.25, 1.5, '#26406b', 0, 0.125, 0.0, g); // tapis
+      for (const x of [-1.25, 1.25]) box(0.06, 2.1, 0.06, '#8d939b', x, 1.05, -0.65, g);
+      break;
+    }
+    case 'sauna': {
+      const wood = '#c69a63';
+      box(2.0, 2.1, 0.08, wood, 0, 1.05, -0.96, g); // fond
+      for (const x of [-0.96, 0.96]) box(0.08, 2.1, 2.0, wood, x, 1.05, 0, g);
+      box(2.0, 0.08, 2.0, '#a87a4f', 0, 2.14, 0, g); // toit
+      box(1.2, 2.1, 0.08, wood, -0.4, 1.05, 0.96, g); // façade
+      box(0.6, 1.9, 0.04, '#9fd3e0', 0.6, 0.95, 0.97, g); // porte vitrée
+      box(1.8, 0.08, 0.5, '#a87a4f', 0, 0.45, -0.6, g); // banc
+      box(0.4, 0.5, 0.4, '#46464f', 0.6, 0.25, -0.1, g); // poêle
+      for (let i = 0; i < 4; i++) icosa(0.06, '#6a6e75', 0.5 + (i % 2) * 0.15, 0.55, -0.15 + Math.floor(i / 2) * 0.12, g);
+      break;
+    }
+    case 'plant':
+      cyl(0.2, 0.16, 0.4, '#b5643c', 0, 0.2, 0, g);
+      icosa(0.4, '#4f9a5a', 0, 0.75, 0, g);
+      break;
   }
 }

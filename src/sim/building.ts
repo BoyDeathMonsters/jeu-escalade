@@ -1,5 +1,6 @@
 import balance from '../data/balance.json';
 import type { GameState } from './state';
+import { ANNEXES } from './annexes';
 
 /**
  * Construction de la salle : pans de mur (profils à segments), tapis, zones, accès.
@@ -49,8 +50,15 @@ export interface Decor extends DecorSpec {
 }
 export const DECOR_DEFS = balance.decor as Record<DecorType, { label: string; costCents: number; widthM: number; depthM: number }>;
 
-export type ZoneType = 'accueil' | 'vestiaire' | 'repos';
-export const ZONE_TYPES: readonly ZoneType[] = ['accueil', 'vestiaire', 'repos'];
+/** Définition d'une zone (base ou annexe). */
+export function zoneDef(t: ZoneType): { label: string; costPerM2Cents: number; minAreaM2: number; max: number } {
+  return ZONE_DEFS[t] ?? { label: t, costPerM2Cents: 0, minAreaM2: 1, max: 0 };
+}
+
+/** Zones de base, plus toutes les annexes décrites dans src/data/annexes/ (7.1). */
+export type BaseZoneType = 'accueil' | 'vestiaire' | 'repos';
+export type ZoneType = BaseZoneType | (string & {});
+export const ZONE_TYPES: readonly BaseZoneType[] = ['accueil', 'vestiaire', 'repos'];
 export interface ZoneSpec {
   type: ZoneType;
   /** Coin min (x, z) et dimensions, alignés sur les axes. */
@@ -70,6 +78,10 @@ export interface Building {
   ceilingM: number;
   rentPerMonthCents: number;
   entrance: { x: number; z: number };
+  /** Agrandissement en cours (7.5) : prêt au matin du jour indiqué. */
+  extension?: { id: string; readyDay: number; startDay: number } | null;
+  /** Agrandissements terminés. */
+  extensionsDone?: string[];
 }
 
 export interface Rect {
@@ -80,7 +92,10 @@ export interface Rect {
 }
 
 export const CONSTRUCTION = balance.construction;
-export const ZONE_DEFS: Record<ZoneType, { label: string; costPerM2Cents: number; minAreaM2: number; max: number }> = balance.zones;
+export const ZONE_DEFS: Record<ZoneType, { label: string; costPerM2Cents: number; minAreaM2: number; max: number }> = {
+  ...balance.zones,
+  ...Object.fromEntries(Object.values(ANNEXES).map((a) => [a.id, { label: a.label, costPerM2Cents: a.costPerM2Cents, minAreaM2: a.minAreaM2, max: a.max }])),
+};
 export const ALLOWED_ANGLES: readonly number[] = CONSTRUCTION.angles;
 export const ANGLE_LABELS: Record<number, string> = {
   [-10]: 'Dalle',
@@ -156,7 +171,7 @@ export function wallCosts(spec: Pick<WallSpec, 'width' | 'segments'>): { wall: n
 }
 
 export function zoneCost(spec: Pick<ZoneSpec, 'type' | 'w' | 'd'>): number {
-  return Math.round(spec.w * spec.d * ZONE_DEFS[spec.type].costPerM2Cents);
+  return Math.round(spec.w * spec.d * zoneDef(spec.type).costPerM2Cents);
 }
 
 export function refundOf(cents: number): number {
@@ -271,7 +286,7 @@ export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: nu
   }
   for (const z of state.gym.zones) {
     const zr = zoneRect(z);
-    if (rectsOverlap(fp, zr) || rectsOverlap(mats, zr)) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
+    if (rectsOverlap(fp, zr) || rectsOverlap(mats, zr)) errors.push(`Chevauche la zone ${zoneDef(z.type).label}`);
   }
   for (const d of state.gym.decor)
     if (rectsOverlap(fp, decorRect(d)) || rectsOverlap(mats, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
@@ -287,7 +302,7 @@ export function validateDecor(state: GameState, spec: DecorSpec): string[] {
   if (!rectInside(r, state.building)) errors.push('Hors du bâtiment');
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Gêne ${w.name}`);
-  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Dans la zone ${ZONE_DEFS[z.type].label}`);
+  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Dans la zone ${zoneDef(z.type).label}`);
   for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push('Il y a déjà quelque chose ici');
   const e = state.building.entrance;
   if (rectsOverlap(r, { minX: e.x - 1.5, maxX: e.x + 1.5, minZ: e.z - 1.5, maxZ: e.z + 0.5 })) errors.push("Devant l'entrée");
@@ -295,7 +310,7 @@ export function validateDecor(state: GameState, spec: DecorSpec): string[] {
 }
 
 export function validateZone(state: GameState, spec: ZoneSpec): string[] {
-  const def = ZONE_DEFS[spec.type];
+  const def = zoneDef(spec.type);
   if (!def) return ['Type de zone inconnu'];
   const errors: string[] = [];
   if (![spec.x, spec.z, spec.w, spec.d].every((v) => isMultiple(v, 0.5)) || spec.w < 1 || spec.d < 1)
@@ -307,7 +322,7 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   if (!rectInside(r, state.building)) errors.push('La zone dépasse du bâtiment');
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
-  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${ZONE_DEFS[z.type].label}`);
+  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${zoneDef(z.type).label}`);
   for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
   return [...new Set(errors)];
 }
