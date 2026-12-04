@@ -213,7 +213,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation · ✅ tests (erreurs de cotation : compétent < 20 %, débutant nettement plus ; chantier démontage → brief → réouverture) |
 | 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission · ✅ test (4 semaines de rush : bien plus de démissions) |
 
-### Phase 7 — Améliorations et extensions 🟡 livrée le 2026-12-04, à valider (7.6 et 7.7 plus tard)
+### Phase 7 — Améliorations et extensions ✅ validée le 2026-12-04 (7.6 et 7.7 plus tard)
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON · ✅ test : chaque fichier de src/data/annexes/ donne une annexe constructible et meublée (bibliothèque d'objets) ; 7 annexes livrées |
@@ -224,13 +224,13 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
 | 7.7 | Étages : quand un niveau a reçu un certain nombre d'agrandissements (seuil réglable dans le JSON, 2 par défaut), on peut construire un étage au-dessus (gros chantier, coût et loyer en plus). L'étage a sa propre surface aménageable (annexes, pans de bloc si la hauteur le permet) et peut à son tour être agrandi ; on y monte par un escalier (puis un ascenseur) | Test : l'étage n'est proposé qu'après le seuil d'agrandissements ; une fois fini, on y construit et les clients y montent par l'escalier ; la vue permet de passer d'un niveau à l'autre |
 
-### Phase 8 — Événements et animation
+### Phase 8 — Événements et animation 🔨 en cours
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 8.1 | Compétition locale (inscriptions, blocs dédiés, classement, prix) | Une compétition du début à la fin, avec un bilan financier et de réputation |
-| 8.2 | Cours et stages (entraîneur, créneaux) | Le créneau réserve un secteur et rapporte des revenus |
-| 8.3 | Anniversaires, groupes scolaires, entreprises | Réservations aux heures creuses avec effet sur le remplissage |
-| 8.4 | Événements aléatoires (panne, contrôle sécurité, influenceur, canicule…) | Au moins 10 événements, chacun avec un choix et une conséquence |
+| 8.1 | Compétition locale : on la programme au moins 7 jours à l'avance (frais d'inscription, prix), les inscriptions montent chaque jour (réputation, blocs neufs « dédiés » ouverts la semaine d'avant, montant des prix) ; le jour J la salle est réservée aux compétiteurs de 10 h à 17 h, ils grimpent en 3D, puis classement, remise des prix et bilan | Une compétition du début à la fin, avec un bilan financier (inscriptions, prix, organisation) et de réputation (avis des compétiteurs, effet « bouche à oreille » les jours suivants) |
+| 8.2 | Cours et stages : nouveau métier d'entraîneur ; un créneau = un jour et une heure par semaine, un pan réservé, un niveau, un prix ; les élèves s'inscrivent selon la demande et viennent grimper sur ce pan | Le créneau réserve un secteur (fermé au public pendant le cours) et rapporte des revenus (poste « Cours » en compta) |
+| 8.3 | Anniversaires, groupes scolaires, entreprises : des demandes arrivent dans les messages, on accepte ou on refuse ; le groupe vient à l'heure prévue (heures creuses), paie un forfait et grimpe | Réservations aux heures creuses avec effet sur le remplissage (fréquentation par heure) |
+| 8.4 | Événements aléatoires (une annonce dans les messages, deux ou trois choix) : panne de chauffage, contrôle sécurité, influenceur, canicule, fuite d'eau, journaliste, promo d'un fournisseur de prises, grève des transports, client blessé, club qui cherche un créneau… Ajout d'un événement = une entrée dans un fichier JSON | Au moins 10 événements, chacun avec un choix et une conséquence (argent, réputation, fréquentation ou humeur pendant quelques jours) ; sans réponse, le choix par défaut s'applique |
 
 ### Phase 9 — Progression et équilibrage
 | # | Tâche | Critère d'acceptation |
@@ -239,7 +239,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 9.2 | Déblocages (catalogues de prises, annexes, murs de voie) | L'arbre de déblocage est visible ; chaque palier débloque quelque chose |
 | 9.3 | Simulation automatique de 52 semaines (bot joueur) pour l'équilibrage | Script `npm run balance` : un joueur « moyen » est rentable vers la semaine 20 à 30 |
 | 9.4 | Niveaux de difficulté (budget, loyer, exigence des clients ; faillite possible uniquement en difficile) | 3 niveaux (détente, normal, difficile) avec des différences mesurées par le script 9.3 |
-| 9.5 | Grimpeurs pros résidents : des pros (inventés, pas de vrais noms) s'entraînent dans ta salle et apparaissent en 3D. Chacun a une rareté liée à son niveau réel (commun ≈ 7A, rare ≈ 7C, épique ≈ 8A+, légendaire ≈ 8C et plus) et un bonus différent : plus de clients, réputation, fidélité des abonnés, qualité d'ouverture, recettes des cours, attrait des compétitions… | Chaque pro a un effet mesurable dans les statistiques, plus fort selon sa rareté ; on choisit les pros actifs (nombre de places limité) ; fiche du pro avec son niveau et son bonus |
+| 9.5 | Grimpeurs pros résidents : des pros avec leurs vrais noms (liste dans un fichier JSON, facile à modifier) s'entraînent dans ta salle et apparaissent en 3D. Chacun a une rareté liée à son niveau réel (commun ≈ 7A, rare ≈ 7C, épique ≈ 8A+, légendaire ≈ 8C et plus) et un bonus différent : plus de clients, réputation, fidélité des abonnés, qualité d'ouverture, recettes des cours, attrait des compétitions… | Chaque pro a un effet mesurable dans les statistiques, plus fort selon sa rareté ; on choisit les pros actifs (nombre de places limité) ; fiche du pro avec son niveau et son bonus |
 | 9.6 | Ouverture de packs : un pack contient 1 à 3 pros tirés au sort selon des chances affichées par rareté, avec une animation d'ouverture (cartes qui se retournent, effet selon la rareté). Un doublon fait monter le pro de niveau (bonus plus fort) | Test : sur 10 000 ouvertures, les fréquences suivent les chances affichées (±2 %) ; l'animation se joue et se passe d'un clic |
 | 9.7 | Obtenir des packs : niveau du gérant qui monte avec l'argent gagné (chiffre d'affaires cumulé) et donne des packs gratuits à chaque niveau, et/ou achat de packs avec l'argent du jeu (jamais d'argent réel) | Test : passer un niveau donne le pack prévu ; acheter un pack débite la trésorerie ; le choix entre les deux modes (ou les deux) se fera en jouant |
 
@@ -301,3 +301,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Ajout de 7.7 (étages) : après un certain nombre d'agrandissements sur le même niveau, on construit un étage, lui-même agrandissable | Demande du joueur : continuer à grandir quand la parcelle est pleine |
 | 2026-12-04 | Ajout de 9.5 à 9.7 : grimpeurs pros à rareté (niveau réel) qui donnent des bonus, débloqués par ouverture de packs (niveau du gérant lié à l'argent gagné et/ou achat avec l'argent du jeu) | Idée du joueur : un aspect « collection » en plus de la gestion |
 | 2026-12-04 | Billets qui volent : quand un client paie au comptoir de l'accueil (entrée, chaussons), au café ou s'abonne (montant en vert), et quand le joueur construit (montant en rouge, sur place) ; les achats de prises font tomber les billets du compteur d'argent. Effet seulement visuel, rien pendant l'absence | Demande du joueur : rendre l'argent visible |
+| 2026-12-04 | Phase 7 validée ; phase 8 : les événements passent par les messages (avec boutons de choix) et un agenda (compétitions, cours, réservations). Les grimpeurs pros de 9.5 porteront de vrais noms | Choix du joueur ; avant toute diffusion publique du jeu, vérifier le droit d'utiliser ces noms |
