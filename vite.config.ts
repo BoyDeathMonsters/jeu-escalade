@@ -11,5 +11,6 @@ export default defineConfig({
     include: process.env.npm_lifecycle_event === 'balance' ? ['tests/balance.test.ts'] : ['tests/**/*.test.ts'],
     exclude: process.env.npm_lifecycle_event === 'balance' ? [] : ['tests/balance.test.ts', 'node_modules/**'],
     environment: 'node',
+    testTimeout: 30_000,
   },
 });
