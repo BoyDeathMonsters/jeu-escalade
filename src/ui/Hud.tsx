@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
-import { SPEEDS } from '../sim/state';
+import { MAX_SPEED, SPEEDS } from '../sim/state';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
@@ -17,6 +17,50 @@ export interface HudProps {
 }
 
 const SPEED_HINT: Record<number, string> = { 1: 'temps réel', 3: '3 fois plus vite', 10: '10 fois plus vite' };
+
+/** Multiple de temps libre (×56, ×100…) : on tape le nombre puis Entrée. */
+function CustomSpeed({ game, onError }: { game: Game; onError: (text: string) => void }) {
+  const { speed, paused } = game.state.clock;
+  const custom = !SPEEDS.includes(speed);
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (custom ? String(speed) : '');
+  const apply = () => {
+    if (draft === null) return;
+    setDraft(null);
+    if (draft.trim() === '') return;
+    const res = game.dispatch({ type: 'setSpeed', speed: Number(draft.replace(',', '.')) });
+    if (!res.ok) onError(res.reason);
+  };
+  return (
+    <label
+      class={`speed-custom${!paused && custom ? ' active' : ''}`}
+      title={`Multiple de temps au choix, de ×1 à ×${MAX_SPEED} : tape un nombre puis Entrée`}
+    >
+      ×
+      <input
+        type="number"
+        min={1}
+        max={MAX_SPEED}
+        step={1}
+        placeholder="…"
+        value={shown}
+        onInput={(e) => setDraft(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            apply();
+            e.currentTarget.blur();
+          }
+          if (e.key === 'Escape') {
+            setDraft(null);
+            e.currentTarget.blur();
+          }
+        }}
+        onBlur={apply}
+        data-testid="speed-custom"
+      />
+    </label>
+  );
+}
 
 export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   const [toast, setToast] = useState<{ text: string; ms: number } | null>(welcome ? { text: welcome, ms: 6000 } : null);
@@ -96,6 +140,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
               ×{s}
             </button>
           ))}
+          <CustomSpeed game={game} onError={(text) => setToast({ text, ms: 3000 })} />
         </div>
         <div class="hud-block hud-actions">
           <button onClick={save} title="La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes">

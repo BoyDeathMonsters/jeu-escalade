@@ -4,7 +4,7 @@ import { SUBSTEP_MS, type Game } from './game';
 /**
  * Fait avancer la simulation au rythme du temps réel.
  *
- * - Joueur présent : vitesse choisie (×1 = temps réel, ×3, ×10) ; la pause arrête le temps.
+ * - Joueur présent : vitesse choisie (×1 = temps réel, ×3, ×10 ou un multiple libre jusqu'à ×1000) ; la pause arrête le temps.
  * - Joueur absent (jeu fermé, onglet caché, PC en veille) : le monde continue **à ×1**,
  *   même en pause. Les vitesses rapides ne servent que quand on est là.
  *

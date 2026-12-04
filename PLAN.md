@@ -68,7 +68,7 @@ Pourquoi :
 
 **Principes :**
 - **La simulation ne connaît pas le rendu.** Le rendu lit l'état, l'UI envoie des commandes. → On peut tester la simulation seule.
-- **Temps discret** : 1 tick = 1 minute de jeu. La salle est ouverte, par exemple, de 10 h à 23 h. On peut accélérer (×1, ×3, ×10) ou passer la journée.
+- **Temps discret** : 1 tick = 1 minute de jeu. La salle est ouverte, par exemple, de 10 h à 23 h. On peut accélérer (×1, ×3, ×10, ou un multiple libre jusqu'à ×1000) ou passer la journée.
 - **Hasard reproductible** (générateur à graine) : un test donne toujours le même résultat.
 - **Contenu dans des fichiers de données** : ajouter une prise ou une annexe ne demande pas de code.
 - **Bus d'événements** (`client:arrive`, `bloc:enchaîné`, `prise:tournée`…) pour l'UI, les sons et les statistiques.
@@ -293,3 +293,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Phase 5 validée ; phase 6 : un secteur = un pan, les chantiers (démontage + brief) ferment le pan, l’accueil non couvert par des salariés passe en intérim | Rester simple et lisible |
 | 2026-12-04 | Phase 6 validée ; phase 7 : une annexe = un fichier JSON posé comme une zone, mobilier choisi dans une bibliothèque d'objets ; agrandissement vers l'est ; murs de voie (7.6) toujours pour plus tard | Ajouter du contenu sans toucher au code |
 | 2026-12-04 | Rythme : test du joueur automatique (`tests/progression.test.ts`, rapport `docs/progression.md`). Aux prix réels, tout le bâtiment de départ se payait le 1er jour puis il fallait ≈ 3 mois sans rien acheter avant l'agrandissement (fini au jour 122). Baisse d'environ 30 % : murs 350 €/m², tapis 140 €/m², zones et annexes, loyer 1 800 €/mois, salaires −15 %, intérim 22 €/h ; agrandissements 60 000 € (12 j) puis 70 000 € (14 j). Résultat : 1er agrandissement lancé au jour 10, salle complète (4 pans, toutes les annexes) au jour 73 | 1 jour de jeu = 1 jour réel : attendre des mois était trop long (demande du joueur) |
+| 2026-12-04 | Multiple de temps libre : en plus de ×1 / ×3 / ×10, un champ accepte n'importe quel entier de ×1 à ×1000 (seulement en présence du joueur ; absent, toujours ×1) | Demande du joueur ; le calcul reste léger (≈ 0,2 ms par image à ×1000 avec 50 clients) |

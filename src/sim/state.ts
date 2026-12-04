@@ -10,8 +10,15 @@ import type { WeekStats } from './money';
 import { emptyInbox, type Inbox } from './inbox';
 import { emptyStaff, type Job, type Staff } from './staff';
 
-export type Speed = 1 | 3 | 10;
-export const SPEEDS: readonly Speed[] = balance.time.speeds as Speed[];
+/** Multiplicateur de temps : ×1 = temps réel. Boutons rapides ×1, ×3, ×10, ou un multiple libre (×56, ×100…). */
+export type Speed = number;
+export const SPEEDS: readonly Speed[] = balance.time.speeds;
+export const MIN_SPEED = 1;
+export const MAX_SPEED: number = balance.time.maxSpeed;
+/** Une vitesse valide est un entier de MIN_SPEED à MAX_SPEED. */
+export function isValidSpeed(v: unknown): v is Speed {
+  return typeof v === 'number' && Number.isInteger(v) && v >= MIN_SPEED && v <= MAX_SPEED;
+}
 
 /**
  * État complet d'une partie. Uniquement des données JSON (pas de classes, pas de fonctions)

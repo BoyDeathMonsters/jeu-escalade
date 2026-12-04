@@ -9,6 +9,7 @@
       3,
       10
     ],
+    "maxSpeed": 1000,
     "absenceThresholdMs": 5000,
     "autosaveEveryMs": 30000,
     "absenceModeMinutes": 30

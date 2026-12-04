@@ -13,7 +13,7 @@ function present(driver: TimeDriver, totalMs: number, frameMs = 100) {
   return ticks;
 }
 
-function setup(speed: 1 | 3 | 10 = 1) {
+function setup(speed = 1) {
   const game = Game.create(1, { day: 0, minute: 0 });
   game.dispatch({ type: 'setSpeed', speed });
   return { game, driver: new TimeDriver(game, MIN, 5000) };
@@ -36,6 +36,11 @@ describe('Horloge de jeu (1.2) : ×1 = temps réel', () => {
   it('×3 : 20 min réelles = 1 h de jeu · ×10 : 1 h réelle = 10 h de jeu', () => {
     expect(present(setup(3).driver, 20 * MIN)).toBe(60);
     expect(present(setup(10).driver, HOUR)).toBe(600);
+  });
+
+  it('vitesse libre : ×56 pendant 10 min réelles = 560 min de jeu, ×100 pendant 1 min = 100 min', () => {
+    expect(present(setup(56).driver, 10 * MIN)).toBe(560);
+    expect(present(setup(100).driver, MIN, 16)).toBe(100);
   });
 
   it('la pause bloque le temps tant que le joueur est là', () => {

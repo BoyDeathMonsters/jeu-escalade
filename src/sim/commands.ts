@@ -18,7 +18,7 @@ import { STAFF_HANDLERS, type StaffCommand } from './staff';
 import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
 import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
-import { SPEEDS, type Speed } from './state';
+import { isValidSpeed, MAX_SPEED, type Speed } from './state';
 import { isOpen, OPEN_MINUTE } from './time';
 
 /**
@@ -67,7 +67,7 @@ export const COMMAND_HANDLERS: Handlers = {
   ...STAFF_HANDLERS,
   ...EXTENSION_HANDLERS,
   setSpeed(game, { speed }) {
-    if (!SPEEDS.includes(speed)) return fail(`Vitesse inconnue : ${String(speed)}`);
+    if (!isValidSpeed(speed)) return fail(`Vitesse : un nombre entier de ×1 à ×${MAX_SPEED}`);
     if (game.state.clock.speed !== speed) {
       game.state.clock.speed = speed;
       game.bus.emit('clock:speed', { speed });

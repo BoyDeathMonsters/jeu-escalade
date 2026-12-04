@@ -18,11 +18,16 @@ describe('Commandes et bus d’événements (1.4)', () => {
     const game = Game.create(1);
     const log: unknown[] = [];
     game.bus.onAny((t) => log.push(t));
-    // @ts-expect-error : vitesse volontairement invalide
-    const res = game.dispatch({ type: 'setSpeed', speed: 7 });
-    expect(res.ok).toBe(false);
+    for (const speed of [0, -3, 2.5, 1001, NaN]) expect(game.dispatch({ type: 'setSpeed', speed }).ok).toBe(false);
     expect(game.state.clock.speed).toBe(1);
     expect(log).toEqual([]);
+  });
+
+  it('vitesse libre : on peut choisir ×56 ou ×100', () => {
+    const game = Game.create(1);
+    expect(game.dispatch({ type: 'setSpeed', speed: 56 })).toEqual({ ok: true });
+    expect(game.state.clock.speed).toBe(56);
+    expect(game.dispatch({ type: 'setSpeed', speed: 1000 }).ok).toBe(true);
   });
 
   it('togglePause alterne et n’émet que lors d’un vrai changement', () => {
