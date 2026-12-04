@@ -203,7 +203,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 
 > 🎯 **Jalon MVP** (fin de la phase 5, bloc uniquement) : je démarre avec un budget, je construis 2 pans, j'achète des prises, j'ouvre 10 blocs de couleurs différentes, les clients viennent, grimpent, paient, et je vois mon bilan. **On peut jouer 4 semaines de jeu sans bug bloquant.**
 
-### Phase 6 — Cycle hebdomadaire et personnel 🟡 livrée le 2026-12-04, à valider
+### Phase 6 — Cycle hebdomadaire et personnel ✅ validée le 2026-12-04
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 6.1 | Ancienneté des blocs et rotation obligatoire d'un secteur par semaine | Notification en début de semaine ; un secteur trop vieux fait baisser la satisfaction · ✅ test (blocs de 8 semaines : < 80 % des visiteurs, habitués déçus) ; message chaque lundi dans 🔔 Messages ; âge des blocs sur la fiche du pan |
@@ -213,14 +213,14 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation · ✅ tests (erreurs de cotation : compétent < 20 %, débutant nettement plus ; chantier démontage → brief → réouverture) |
 | 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission · ✅ test (4 semaines de rush : bien plus de démissions) |
 
-### Phase 7 — Améliorations et extensions
+### Phase 7 — Améliorations et extensions 🟡 livrée le 2026-12-04, à valider (7.6 plus tard)
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON |
-| 7.2 | Café / bar | Revenus des consommations ; les clients y restent plus longtemps ; humeur en hausse |
-| 7.3 | Espace crossfit / musculation | Attire un nouveau profil de client ; abonnement « combo » possible |
-| 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques |
-| 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable |
+| 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON · ✅ test : chaque fichier de src/data/annexes/ donne une annexe constructible et meublée (bibliothèque d'objets) ; 7 annexes livrées |
+| 7.2 | Café / bar | Revenus des consommations ; les clients y restent plus longtemps ; humeur en hausse · ✅ test (séjour plus long, recettes, humeur des clients passés au café) |
+| 7.3 | Espace crossfit / musculation | Attire un nouveau profil de client ; abonnement « combo » possible · ✅ test (profil « sportif crossfit », abonnements combo ; tarif combo dans la compta) |
+| 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques · ✅ test (visites et recettes par annexe ; kids → plus de découvertes, board → abonnés forts plus fidèles) ; section Annexes dans 📊 |
+| 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable · ✅ test (180 000 €, 28 jours de travaux, +10 m à l’est et loyer +1 250 €/mois ; un 2ᵉ agrandissement ensuite) ; chantier visible derrière le mur |
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
 
 ### Phase 8 — Événements et animation
@@ -291,3 +291,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Phase 4 validée ; phase 5 : la difficulté (facile / normal / difficile) se choisit à la nouvelle partie, faillite seulement en difficile | Choix du joueur (décisions) |
 | 2026-12-02 | Charges de base : accueil 1,5 personne pendant l'ouverture (phase 6 : vrais employés), frais généraux 600 €/mois ; équilibrage fin en phase 9 | Économie plausible sans attendre le personnel |
 | 2026-12-04 | Phase 5 validée ; phase 6 : un secteur = un pan, les chantiers (démontage + brief) ferment le pan, l’accueil non couvert par des salariés passe en intérim | Rester simple et lisible |
+| 2026-12-04 | Phase 6 validée ; phase 7 : une annexe = un fichier JSON posé comme une zone, mobilier choisi dans une bibliothèque d'objets ; agrandissement vers l'est ; murs de voie (7.6) toujours pour plus tard | Ajouter du contenu sans toucher au code |

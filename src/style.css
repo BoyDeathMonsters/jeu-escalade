@@ -308,3 +308,8 @@ b.neg { color: #b8382f; }
 .upkeep { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
 .upkeep .row { display: flex; gap: 6px; }
 .upkeep .row button { flex: 1; border-color: var(--line); text-align: center; }
+
+/* ---------- Annexes (phase 7) ---------- */
+.dock-menu { max-height: calc(100vh - 140px); overflow-y: auto; }
+.dock-menu .menu-section { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
+.building-card button.link { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }

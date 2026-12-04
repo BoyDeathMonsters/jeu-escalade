@@ -60,6 +60,7 @@ export interface UiState {
   inboxOpen: boolean;
   /** Pan présélectionné pour un nouveau chantier. */
   jobWallId: number | null;
+  extensionOpen: boolean;
   wall: WallDraft;
   zoneType: ZoneType;
   hover: Hover | null;
@@ -86,6 +87,7 @@ export class ToolController {
     staffOpen: null,
     inboxOpen: false,
     jobWallId: null,
+    extensionOpen: false,
     wall: { presetId: 'vertical', width: 4, segments: structuredClone(WALL_PRESETS[0]!.segments), rot: 0, mats: true },
     zoneType: 'accueil',
     hover: null,
@@ -179,7 +181,7 @@ export class ToolController {
   /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
   get modalOpen(): boolean {
     const s = this.ui.get();
-    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen;
+    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen || s.extensionOpen;
   }
 
   select(pick: Pick | null): void {
@@ -293,7 +295,8 @@ export class ToolController {
     const k = e.key.toLowerCase();
     if (this.modalOpen) {
       if (k === 'escape') {
-        if (this.ui.get().inboxOpen) this.ui.set({ inboxOpen: false });
+        if (this.ui.get().extensionOpen) this.ui.set({ extensionOpen: false });
+        else if (this.ui.get().inboxOpen) this.ui.set({ inboxOpen: false });
         else if (this.ui.get().staffOpen) this.ui.set({ staffOpen: null });
         else if (this.ui.get().financeOpen) this.ui.set({ financeOpen: false });
         else if (this.ui.get().statsOpen) this.ui.set({ statsOpen: false });

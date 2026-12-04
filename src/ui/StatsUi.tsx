@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import type { AbsenceReport } from '../sim/clientSystem';
 import type { FinanceAlert } from '../sim/economy';
 import { PROFILES } from '../sim/clients';
+import { builtAnnexes } from '../sim/annexes';
 import type { Game } from '../sim/game';
 import { dayName, formatClock, formatDuration } from '../sim/time';
 import { formatMoney } from './format';
@@ -117,6 +118,7 @@ export function StatsModal({ game, tools }: { game: Game; tools: ToolController 
             </p>
           )}
         </section>
+        <AnnexStats game={game} />
         <section>
           <div class="row">
             <b>Réputation</b>
@@ -137,5 +139,45 @@ export function StatsModal({ game, tools }: { game: Game; tools: ToolController 
         </section>
       </div>
     </div>
+  );
+}
+
+/** Effet de chaque annexe sur les 7 derniers jours (7.4). */
+function AnnexStats({ game }: { game: Game }) {
+  const s = game.state;
+  const built = builtAnnexes(s);
+  if (!built.length) return null;
+  const days = s.stats.days.slice(-7);
+  return (
+    <section>
+      <b>Annexes, 7 derniers jours</b>
+      <table class="ledger">
+        <thead>
+          <tr><th>Annexe</th><td>Visites</td><td>Recettes</td><td>Entretien</td><td>Effet</td></tr>
+        </thead>
+        <tbody>
+          {built.map(({ id, def }) => {
+            const v = days.reduce((a, d) => a + (d.annex?.[def.id]?.visits ?? 0), 0);
+            const r = days.reduce((a, d) => a + (d.annex?.[def.id]?.revenue ?? 0), 0);
+            const effects = [
+              def.demand ? `+${Math.round(def.demand * 100)} % de visiteurs` : '',
+              def.arrivals ? `~${def.arrivals.perDay} sportifs / jour` : '',
+              def.churnReduction ? 'abonnés plus fidèles' : '',
+              def.profileBoost ? 'plus de familles et de découvertes' : '',
+              def.visit.mood ? `humeur +${Math.round(def.visit.mood * 100)}` : '',
+            ].filter(Boolean);
+            return (
+              <tr key={id}>
+                <th>{def.icon} {def.label}</th>
+                <td>{v}</td>
+                <td class="pos">{formatMoney(r)}</td>
+                <td class="neg">{formatMoney(def.upkeepDayCents * days.length)}</td>
+                <td class="muted small">{effects.join(' · ')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }

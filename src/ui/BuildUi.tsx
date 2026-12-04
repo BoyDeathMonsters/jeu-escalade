@@ -24,6 +24,9 @@ import { Shop } from './Shop';
 import { StatsModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
 import { InboxModal, StaffModal } from './StaffUi';
+import { ANNEXES, ANNEX_IDS } from '../sim/annexes';
+import { availableExtensions } from '../sim/extension';
+import { ExtensionModal } from './ExtensionUi';
 import { unreadCount } from '../sim/inbox';
 import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
 import { jobEstimateDays } from '../sim/staff';
@@ -35,7 +38,8 @@ import { WALL_PRESETS, type ToolController, type ToolKind } from './tools';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 const fmtM = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
-const ZONE_ICONS: Record<ZoneType, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️' };
+const BASE_ICONS: Record<string, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️' };
+const zoneIcon = (t: ZoneType) => BASE_ICONS[t] ?? ANNEXES[t]?.icon ?? '▫️';
 
 export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) {
   const ui = useStore(tools.ui);
@@ -71,18 +75,21 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
         )}
         {ui.message && <section class="panel error-box">⚠ {ui.message}</section>}
       </aside>
-      <BuildingCard game={game} />
+      <BuildingCard game={game} tools={tools} />
       {ui.editor && <WallEditor game={game} tools={tools} />}
       {ui.shopOpen && <Shop game={game} tools={tools} />}
       {ui.statsOpen && <StatsModal game={game} tools={tools} />}
       {ui.financeOpen && <FinanceModal game={game} tools={tools} />}
       {ui.staffOpen && <StaffModal game={game} tools={tools} />}
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
+      {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
   );
 }
 
 interface MenuEntry {
+  /** Titre de section dans le menu (pas un outil). */
+  section?: string;
   tool: ToolKind;
   zone?: ZoneType;
   icon: string;
@@ -92,9 +99,11 @@ interface MenuEntry {
 
 const BUILD_MENU: MenuEntry[] = [
   { tool: 'wall', icon: '🧗', label: 'Pan de bloc', key: 'M' },
-  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: ZONE_ICONS[z], label: zoneDef(z).label })),
+  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: zoneIcon(z), label: zoneDef(z).label })),
   { tool: 'decor', icon: '🧹', label: 'Brosses', key: 'B' },
   { tool: 'demolish', icon: '🔨', label: 'Démolir', key: 'X' },
+  { section: 'Annexes', tool: 'select', icon: '', label: 'Annexes' },
+  ...ANNEX_IDS.map((id): MenuEntry => ({ tool: 'zone', zone: id, icon: ANNEXES[id]!.icon, label: ANNEXES[id]!.label })),
 ];
 
 /**
@@ -114,7 +123,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
   }, [open]);
-  const current = BUILD_MENU.find((m) => m.tool === ui.tool && (!m.zone || m.zone === ui.zoneType));
+  const current = BUILD_MENU.find((m) => !m.section && m.tool === ui.tool && (!m.zone || m.zone === ui.zoneType));
   const choose = (m: MenuEntry) => {
     tools.setTool(m.tool, m.zone);
     setOpen(false);
@@ -123,7 +132,10 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
     <nav class="dock" aria-label="Outils" ref={ref}>
       {open && (
         <ul class="dock-menu" role="menu">
-          {BUILD_MENU.map((m) => (
+          {BUILD_MENU.map((m) =>
+            m.section ? (
+              <li key={m.label} class="menu-section">{m.section}</li>
+            ) : (
             <li key={m.label}>
               <button role="menuitem" class={current === m ? 'active' : ''} onClick={() => choose(m)}>
                 <span class="ico">{m.icon}</span>
@@ -131,7 +143,8 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
                 {m.key && <kbd>{m.key}</kbd>}
               </button>
             </li>
-          ))}
+            ),
+          )}
         </ul>
       )}
       <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
@@ -240,15 +253,16 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
 function ZonePanel({ tools }: { tools: ToolController }) {
   const { zoneType } = useStore(tools.ui);
   const def = zoneDef(zoneType);
-  const hint: Record<ZoneType, string> = {
+  const hint: Record<string, string> = {
     accueil: "Obligatoire pour ouvrir : caisse, badges, location de chaussons.",
     vestiaire: 'Casiers et bancs. Les clients les apprécient (effet sur la satisfaction en phase 4).',
     repos: 'Bancs pour souffler entre deux essais.',
   };
   return (
     <section class="panel">
-      <h3>{ZONE_ICONS[zoneType]} {def.label}</h3>
-      <p class="muted">{hint[zoneType]}</p>
+      <h3>{zoneIcon(zoneType)} {def.label}</h3>
+      <p class="muted">{hint[zoneType] ?? ANNEXES[zoneType]?.description}</p>
+      {ANNEXES[zoneType] && <p class="muted small">Entretien : {formatMoney(ANNEXES[zoneType]!.upkeepDayCents)} / jour</p>}
       <dl class="stats">
         <dt>Prix</dt>
         <dd>{formatMoney(def.costPerM2Cents)} / m²</dd>
@@ -324,24 +338,43 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   if (!z) return null;
   return (
     <section class="panel">
-      <h3>{ZONE_ICONS[z.type]} {zoneDef(z.type).label}</h3>
+      <h3>{zoneIcon(z.type)} {zoneDef(z.type).label}</h3>
+      {ANNEXES[z.type] && <p class="muted small">{ANNEXES[z.type]!.description}</p>}
       <dl class="stats">
         <dt>Taille</dt>
         <dd>{z.w} × {z.d} m</dd>
         <dt>Surface</dt>
         <dd>{z.w * z.d} m²</dd>
+        {ANNEXES[z.type] && (() => {
+          const st = state.stats.days.slice(-7).reduce((a, d) => ({ v: a.v + (d.annex?.[z.type]?.visits ?? 0), r: a.r + (d.annex?.[z.type]?.revenue ?? 0) }), { v: 0, r: 0 });
+          return (
+            <>
+              <dt>Visites (7 j)</dt>
+              <dd>{st.v}</dd>
+              <dt>Recettes (7 j)</dt>
+              <dd>{formatMoney(st.r)}</dd>
+              <dt>Entretien</dt>
+              <dd>{formatMoney(ANNEXES[z.type]!.upkeepDayCents)} / jour</dd>
+            </>
+          );
+        })()}
       </dl>
       <button class="wide danger" onClick={() => tools.demolish(selection)}>Démonter (+{formatMoney(refundOf(z.costCents))})</button>
     </section>
   );
 }
 
-function BuildingCard({ game }: { game: Game }) {
+function BuildingCard({ game, tools }: { game: Game; tools: ToolController }) {
   const b = game.state.building;
   const status = gymStatus(game.state);
   return (
     <section class="building-card">
-      <b>{game.state.gym.name}</b> · {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois
+      <b>{game.state.gym.name}</b> · {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois{' '}
+      {b.extension ? (
+        <span class="muted">· 🚧 travaux : encore {Math.max(0, b.extension.readyDay - game.state.time.day)} j</span>
+      ) : (
+        availableExtensions(b.extensionsDone).length > 0 && <button class="link" onClick={() => tools.ui.set({ extensionOpen: true })}>🏗️ Agrandir…</button>
+      )}
       <div class={status.canOpen ? 'ok' : 'error'}>
         {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}
       </div>
