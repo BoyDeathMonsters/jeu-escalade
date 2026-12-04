@@ -3,7 +3,7 @@ import type { Game } from './game';
 import { COLOR_INFO, GRADE_COLORS, MAX_GRADE, validateScale, type GradeColor, type GradeScale } from './grades';
 import { addToStock, holdModel, PACKS, stockOf } from './holds';
 import { nextNormal } from './rng';
-import { cannotAfford, changeMoney } from './money';
+import { cannotAfford, changeMoney, moneyFx } from './money';
 import { blocHolds, canPlaceHold, checkBloc, nextBlocName, type HoldRole } from './setting';
 import { returnHolds } from './upkeep';
 
@@ -63,6 +63,7 @@ export const SETTING_HANDLERS: Handlers = {
     if (broke) return broke;
     addToStock(game.state.gym.holdStock, model, color, qty);
     changeMoney(game, -cost, `Achat : ${qty} × ${m.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
+    moneyFx(game, -cost);
     game.bus.emit('stock:changed', {});
     return OK;
   },
@@ -74,6 +75,7 @@ export const SETTING_HANDLERS: Handlers = {
     if (broke) return broke;
     for (const it of p.items) addToStock(game.state.gym.holdStock, it.model, color, it.qty);
     changeMoney(game, -p.priceCents, `Achat : ${p.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
+    moneyFx(game, -p.priceCents);
     game.bus.emit('stock:changed', {});
     return OK;
   },

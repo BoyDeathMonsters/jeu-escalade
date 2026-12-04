@@ -122,6 +122,15 @@ export function changeMoney(game: Game, delta: number, reason: string, cat: Ledg
   game.bus.emit('money:changed', { money: s.gym.money, delta, reason });
 }
 
+/**
+ * Billets qui volent (effet visuel uniquement, rien ne change dans la simulation).
+ * Sans position : l'effet part du compteur d'argent du HUD. Rien pendant le calcul d'absence.
+ */
+export function moneyFx(game: Game, cents: number, at?: { x: number; z: number }): void {
+  if (game.absent || !cents) return;
+  game.bus.emit('fx:money', at ? { cents, x: at.x, z: at.z } : { cents });
+}
+
 /** Renvoie un refus si la trésorerie ne couvre pas la dépense, sinon null (découvert : achats bloqués). */
 export function cannotAfford(game: Game, cents: number): CommandResult | null {
   const money = game.state.gym.money;

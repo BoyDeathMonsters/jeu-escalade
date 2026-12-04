@@ -10,6 +10,7 @@ import { buildWallMesh, type GhostState } from './wallMesh';
 import { animateBoard, buildZoneMesh } from './zoneMesh';
 import { zoneLayout } from '../sim/furniture';
 import { buildDecorMesh } from './decorMesh';
+import { MoneyFx } from './moneyFx';
 
 export type Pick = { kind: 'wall' | 'zone' | 'decor'; id: number };
 
@@ -27,6 +28,7 @@ const DOOR_W = 2;
  * Scène 3D de la salle : bâtiment (murs masqués côté caméra), pans, tapis, zones,
  * fantômes de construction et sélection. Repère : x = largeur, z = profondeur, y = hauteur, 1 unité = 1 m.
  */
+
 export class GymScene {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -44,6 +46,7 @@ export class GymScene {
   private readonly people: PeopleLayer;
   private elapsed = 0;
   private boards: { obj: THREE.Object3D; zoneId: number }[] = [];
+  private readonly money: MoneyFx;
 
   constructor(private readonly container: HTMLElement, state: GameState) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -59,6 +62,7 @@ export class GymScene {
     this.addBuilding(state);
     this.scene.add(this.buildingGroup, this.world, this.ghost, this.selection);
     this.people = new PeopleLayer(this.scene);
+    this.money = new MoneyFx(this.scene);
     this.rig = new CameraRig(this.renderer.domElement, { minX: 0, maxX: b.widthM, minZ: 0, maxZ: b.depthM });
 
     new ResizeObserver(() => this.resize()).observe(container);
@@ -273,6 +277,11 @@ export class GymScene {
     this.rig.resize(w, h);
   }
 
+  /** Billets qui volent à un endroit de la salle (paiement d'un client, construction). */
+  moneyFx(x: number, z: number, cents: number): void {
+    this.money.spawn(x, z, cents);
+  }
+
   render(dtMs: number, state: GameState): void {
     this.rig.update(dtMs);
     this.updateCutaway();
@@ -282,6 +291,7 @@ export class GymScene {
       if (z) animateBoard(b.obj, z.type, z.board?.angle ?? 40, z.board?.problem ?? 1, dtMs);
     }
     this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed);
+    this.money.update(dtMs / 1000, this.rig.camera, this.container.clientHeight);
     this.renderer.render(this.scene, this.rig.camera);
   }
 }

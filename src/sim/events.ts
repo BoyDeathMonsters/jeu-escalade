@@ -14,6 +14,8 @@ export interface GameEvents {
   'gym:renamed': { name: string };
   'time:skipped': { minutes: number };
   'money:changed': { money: number; delta: number; reason: string };
+  /** Effet visuel seulement (billets qui volent) : un client paie (+) ou le joueur achète (−), à un endroit ou dans le HUD. */
+  'fx:money': { cents: number; x?: number; z?: number };
   'wall:built': { id: number };
   'wall:updated': { id: number };
   'wall:removed': { id: number };

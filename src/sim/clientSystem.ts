@@ -26,7 +26,7 @@ import {
   type Review,
 } from './clients';
 import type { Game, System } from './game';
-import { changeMoney, weekStats } from './money';
+import { changeMoney, moneyFx, weekStats } from './money';
 import {
   annualChance,
   CHARGES,
@@ -204,7 +204,7 @@ export class ClientSystem implements System {
   }
 
   /** Passage en caisse : entrée, carnet ou abonnement ; location de chaussons ; consommables. */
-  private admit(game: Game, profile: Client['profile'], pass: 'walkin' | 'carnet' | 'member'): void {
+  private admit(game: Game, profile: Client['profile'], pass: 'walkin' | 'carnet' | 'member'): number {
     const s = game.state;
     const f = s.finance;
     const st = dayStats(s);
@@ -213,14 +213,23 @@ export class ClientSystem implements System {
     st.entries++;
     weekStats(s).visitors++;
     if (game.absent && game.absenceReport) game.absenceReport.visitors++;
+    let paid = 0;
     if (pass === 'walkin') {
       if (chance(s.rng, carnetChance(profile, f.pricing))) {
         changeMoney(game, f.pricing.carnet10, 'Carnet de 10 entrées', 'carnets');
         f.carnetEntries += 9;
-      } else changeMoney(game, f.pricing.entry, 'Entrée', 'entrees');
+        paid += f.pricing.carnet10;
+      } else {
+        changeMoney(game, f.pricing.entry, 'Entrée', 'entrees');
+        paid += f.pricing.entry;
+      }
     } else if (pass === 'carnet') f.carnetEntries = Math.max(0, f.carnetEntries - 1);
-    if (chance(s.rng, shoeChance(profile, f.pricing))) changeMoney(game, f.pricing.shoes, 'Location de chaussons', 'chaussons');
+    if (chance(s.rng, shoeChance(profile, f.pricing))) {
+      changeMoney(game, f.pricing.shoes, 'Location de chaussons', 'chaussons');
+      paid += f.pricing.shoes;
+    }
     changeMoney(game, -CHARGES.cleaningPerVisitorCents, 'Consommables (magnésie, nettoyage)', 'entretien');
+    return paid;
   }
 
   /** En arrivant : une salle qui ne change pas déçoit les habitués ; un accueil aimable fait plaisir. */
@@ -244,7 +253,7 @@ export class ClientSystem implements System {
   }
 
   /** Fin de séance : un abonné met à jour sa satisfaction ; un client content peut s'abonner. */
-  private afterVisit(game: Game, c: { profile: Client['profile']; level: number; mood: number; memberId?: number }): void {
+  private afterVisit(game: Game, c: { profile: Client['profile']; level: number; mood: number; memberId?: number }): number {
     const s = game.state;
     const f = s.finance;
     if (c.memberId !== undefined) {
@@ -253,10 +262,10 @@ export class ClientSystem implements System {
         m.sat = 0.75 * m.sat + 0.25 * c.mood;
         m.visits++;
       }
-      return;
+      return 0;
     }
     const combo = c.profile === 'crossfit' && comboAvailable(s);
-    if (!chance(s.rng, joinChance(c.profile, c.mood, combo ? { ...f.pricing, monthly: f.pricing.combo * (5500 / 7500) } : f.pricing))) return;
+    if (!chance(s.rng, joinChance(c.profile, c.mood, combo ? { ...f.pricing, monthly: f.pricing.combo * (5500 / 7500) } : f.pricing))) return 0;
     const annual = !combo && chance(s.rng, annualChance(f.pricing));
     f.members.push({
       id: s.gym.nextId++,
@@ -268,20 +277,22 @@ export class ClientSystem implements System {
       sat: c.mood,
       visits: 1,
     });
+    const price = combo ? f.pricing.combo : annual ? f.pricing.annual : f.pricing.monthly;
     changeMoney(
       game,
-      combo ? f.pricing.combo : annual ? f.pricing.annual : f.pricing.monthly,
+      price,
       combo ? 'Abonnement combo' : annual ? 'Abonnement annuel' : 'Abonnement mensuel',
       'abonnements',
     );
     weekStats(s).joins++;
     if (game.absent && game.absenceReport) game.absenceReport.joins++;
+    return price;
   }
 
   // ------------------------------------------------------------ Annexes (7.2 à 7.4)
 
   /** Le client paie (consommation, cours…), prend de l'humeur ; la visite est comptée par annexe. */
-  private payAnnex(game: Game, c: { mood: number }, def: AnnexDef): void {
+  private payAnnex(game: Game, c: { mood: number }, def: AnnexDef): number {
     const s = game.state;
     const [lo, hi] = def.visit.spendCents;
     const spend = Math.round((lo + (hi - lo) * nextFloat(s.rng)) / 10) * 10;
@@ -295,6 +306,7 @@ export class ClientSystem implements System {
     const a = (st.annex[def.id] ??= { visits: 0, revenue: 0 });
     a.visits++;
     a.revenue += spend;
+    return spend;
   }
 
   /** Va peut-être dans une annexe (une fois par séance chacune). Renvoie vrai s'il y va. */
@@ -433,7 +445,8 @@ export class ClientSystem implements System {
     this.walkTo(game, c, this.floorPoint(game, w.desk[nextInt(s.rng, 0, w.desk.length - 1)]!), now, 'arriving');
     this.arrivalMood(game, c, now);
     s.clients.push(c);
-    this.admit(game, profile, pass);
+    const paid = this.admit(game, profile, pass);
+    if (paid) c.paid = paid;
   }
 
   private walkTo(game: Game, c: Client, to: Point, now: number, state: Client['state'] = 'walking'): void {
@@ -472,6 +485,8 @@ export class ClientSystem implements System {
         if (c.goal.kind === 'desk') {
           c.state = 'checkin';
           c.untilMs = now + MIN;
+          if (c.paid) moneyFx(game, c.paid, { x: c.x, z: c.z });
+          delete c.paid;
         } else if (c.goal.kind === 'bloc') {
           if (c.goal.ready) this.tryBloc(game, c, now);
           else this.approach(game, c, now);
@@ -483,7 +498,7 @@ export class ClientSystem implements System {
           const def = ANNEXES[c.goal.type];
           c.state = 'resting';
           if (def) {
-            this.payAnnex(game, c, def);
+            moneyFx(game, this.payAnnex(game, c, def), { x: c.x, z: c.z });
             c.pose = def.visit.pose;
             c.untilMs = now + nextInt(s.rng, def.visit.minutes[0], def.visit.minutes[1]) * MIN;
             if (boardDef(def.id)) this.boardArrive(game, c, now);
@@ -715,7 +730,8 @@ export class ClientSystem implements System {
       const noBloc = c.sends.length === 0 && Object.keys(c.tries).length === 0;
       this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: starsFor(c.mood), text: reviewText(s.rng, c, noBloc), profile: c.profile });
     }
-    this.afterVisit(game, c);
+    const sub = this.afterVisit(game, c);
+    if (sub) moneyFx(game, sub, { x: c.x, z: c.z });
     s.clients = s.clients.filter((x) => x !== c);
   }
 

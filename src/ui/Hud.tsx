@@ -62,6 +62,32 @@ function CustomSpeed({ game, onError }: { game: Game; onError: (text: string) =>
   );
 }
 
+/** Billets qui s'envolent du compteur d'argent : achats sans endroit dans la salle (prises, packs). */
+function MoneyFly({ game }: { game: Game }) {
+  const [flights, setFlights] = useState<{ id: number; cents: number }[]>([]);
+  useEffect(() => {
+    let next = 0;
+    return game.bus.on('fx:money', ({ cents, x }) => {
+      if (x !== undefined) return;
+      const id = next++;
+      setFlights((l) => [...l.slice(-5), { id, cents }]);
+      setTimeout(() => setFlights((l) => l.filter((f) => f.id !== id)), 1500);
+    });
+  }, [game]);
+  return (
+    <>
+      {flights.map((f) => (
+        <div key={f.id} class={`money-fly ${f.cents > 0 ? 'in' : 'out'}`} aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} class="bill" style={{ '--i': i } as Record<string, number>}>💵</span>
+          ))}
+          <b>{f.cents > 0 ? '+' : '−'}{formatMoney(Math.abs(f.cents))}</b>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   const [toast, setToast] = useState<{ text: string; ms: number } | null>(welcome ? { text: welcome, ms: 6000 } : null);
 
@@ -103,7 +129,10 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
     <>
       <header class="hud">
         <div class="hud-block hud-name" title="Nom de la salle">{gym.name}</div>
-        <div class="hud-block hud-money" data-testid="money">{formatMoney(gym.money)}</div>
+        <div class="hud-block hud-money" data-testid="money">
+          {formatMoney(gym.money)}
+          <MoneyFly game={game} />
+        </div>
         <div class="hud-block hud-rep" title={`Réputation : ${gym.reputation.stars.toFixed(2)} / 5 · clients présents`}>
           <Stars value={gym.reputation.stars} />
           <span data-testid="clients">👥 {game.state.clients.length}</span>

@@ -53,6 +53,8 @@ export interface Client {
   arrivedTick: number;
   leaveTick: number;
   state: ClientState;
+  /** Payé en arrivant (entrée, chaussons…) : les billets s'envolent quand il atteint le comptoir. */
+  paid?: number;
   /** Position au début du déplacement en cours (ou position fixe), en mètres. */
   x: number;
   z: number;

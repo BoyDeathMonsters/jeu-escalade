@@ -72,6 +72,9 @@ function newGame(difficulty: Difficulty): void {
 // ---------- Boucle d'affichage ----------
 const scene = new GymScene(document.getElementById('viewport') as HTMLElement, game.state);
 const tools = new ToolController(game, scene);
+game.bus.on('fx:money', ({ cents, x, z }) => {
+  if (x !== undefined && z !== undefined) scene.moneyFx(x, z, cents);
+});
 const frameListeners = new Set<() => void>();
 let uiDirty = true;
 game.bus.onAny(() => (uiDirty = true));

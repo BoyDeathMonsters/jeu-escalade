@@ -25,7 +25,28 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); backgr
   pointer-events: auto;
 }
 .hud-name { font-weight: 700; }
-.hud-money { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; min-width: 110px; justify-content: center; }
+.hud-money { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; min-width: 110px; justify-content: center; position: relative; }
+.money-fly { position: absolute; left: 50%; top: 70%; pointer-events: none; z-index: 30; }
+.money-fly b {
+  position: absolute; left: 0; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: 15px;
+  color: var(--red, #c8473b); text-shadow: 0 0 4px #fffdf8, 0 0 4px #fffdf8; animation: money-tag 1.5s ease-out forwards;
+}
+.money-fly.in b { color: var(--green); }
+.money-fly .bill {
+  position: absolute; left: -10px; top: 0; font-size: 20px;
+  animation: money-bill 1.3s cubic-bezier(.2, .7, .4, 1) forwards; animation-delay: calc(var(--i) * 70ms); opacity: 0;
+  --dx: calc((var(--i) - 2) * 34px);
+}
+@keyframes money-bill {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(.8); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 90px) rotate(calc((var(--i) - 2) * 50deg + 25deg)) scale(1.1); }
+}
+@keyframes money-tag {
+  0% { opacity: 0; transform: translate(-50%, 0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 40px); }
+}
 .hud-time span { color: var(--muted); }
 .hud-time strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .hud-time strong.running .colon { animation: blink 1s steps(1) infinite; }

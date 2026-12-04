@@ -2,7 +2,7 @@ import balance from '../data/balance.json';
 import { decorRect, refundOf } from './building';
 import type { Game, System } from './game';
 import { notify } from './inbox';
-import { cannotAfford, changeMoney, euros } from './money';
+import { cannotAfford, changeMoney, euros, moneyFx } from './money';
 
 /**
  * Extension du bâtiment (7.5) : on loue la cellule voisine et on abat la cloison.
@@ -60,6 +60,7 @@ export const EXTENSION_HANDLERS = {
     const broke = cannotAfford(game, def.costCents);
     if (broke) return broke as Result;
     changeMoney(game, -def.costCents, `Agrandissement : ${def.label}`, 'construction');
+    moneyFx(game, -def.costCents, { x: s.building.widthM - 1, z: s.building.depthM / 2 });
     s.building.extension = { id: def.id, startDay: s.time.day, readyDay: s.time.day + def.days };
     notify(game, 'info', `Grands travaux lancés : ${def.label}. Fin prévue dans ${def.days} jours.`);
     game.bus.emit('building:changed', {});

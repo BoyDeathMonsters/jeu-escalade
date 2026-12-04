@@ -7,12 +7,16 @@ import {
   validateWallSpec,
   validateZone,
   wallCosts,
+  wallFootprint,
+  wallMatsRect,
   zoneCost,
+  zoneRect,
+  type Rect,
   type WallSpec,
   type ZoneSpec,
 } from './building';
 import type { Game } from './game';
-import { cannotAfford, changeMoney } from './money';
+import { cannotAfford, changeMoney, moneyFx } from './money';
 import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
 import { STAFF_HANDLERS, type StaffCommand } from './staff';
 import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
@@ -59,6 +63,8 @@ const setPaused = (game: Game, paused: boolean): CommandResult => {
   game.bus.emit('clock:pause', { paused });
   return OK;
 };
+
+const mid = (r: Rect) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 });
 
 export const COMMAND_HANDLERS: Handlers = {
   ...SETTING_HANDLERS,
@@ -124,6 +130,7 @@ export const COMMAND_HANDLERS: Handlers = {
       matsCostCents: s.mats ? cost.mats : 0,
     });
     changeMoney(game, -total, `Construction de ${name}`, 'construction');
+    moneyFx(game, -total, mid(wallFootprint(s)));
     game.bus.emit('wall:built', { id });
     return { ok: true, id };
   },
@@ -148,6 +155,7 @@ export const COMMAND_HANDLERS: Handlers = {
     wall.mats = true;
     wall.matsCostCents = cost;
     changeMoney(game, -cost, `Tapis de ${wall.name}`, 'construction');
+    moneyFx(game, -cost, mid(wallMatsRect(wall)));
     game.bus.emit('wall:updated', { id });
     return OK;
   },
@@ -161,6 +169,7 @@ export const COMMAND_HANDLERS: Handlers = {
     const id = game.state.gym.nextId++;
     game.state.gym.zones.push({ ...s, id, costCents: cost });
     changeMoney(game, -cost, `Aménagement : ${s.type}`, 'construction');
+    moneyFx(game, -cost, mid(zoneRect(s)));
     game.bus.emit('zone:built', { id });
     return { ok: true, id };
   },
@@ -184,6 +193,7 @@ export const COMMAND_HANDLERS: Handlers = {
     const id = game.state.gym.nextId++;
     game.state.gym.decor.push({ ...s, id, costCents: cost });
     changeMoney(game, -cost, `Décor : ${DECOR_DEFS[s.type].label}`, 'construction');
+    moneyFx(game, -cost, { x: s.x, z: s.z });
     game.bus.emit('decor:built', { id });
     return { ok: true, id };
   },
