@@ -11,7 +11,7 @@ import { TimeDriver } from './sim/driver';
 import { Game } from './sim/game';
 import { DIFFICULTIES, financialAlerts, type Difficulty } from './sim/economy';
 import { formatDuration, realStart } from './sim/time';
-import { Hud } from './ui/Hud';
+import { Hud, type NewGameChoice } from './ui/Hud';
 import { AbsenceModal } from './ui/StatsUi';
 import type { AbsenceReport } from './sim/clientSystem';
 import './style.css';
@@ -29,11 +29,22 @@ try {
 } catch (err) {
   welcome = `Sauvegarde illisible, nouvelle partie : ${(err as Error).message}`;
 }
+const NEW_GAME_KEY = 'crux-new-game';
 const NEW_DIFFICULTY_KEY = 'crux-new-difficulty';
-const chosen = (localStorage.getItem(NEW_DIFFICULTY_KEY) ?? 'normal') as Difficulty;
+let chosen: NewGameChoice = { difficulty: 'normal', mode: 'carriere' };
+try {
+  const raw = localStorage.getItem(NEW_GAME_KEY);
+  if (raw) chosen = { ...chosen, ...(JSON.parse(raw) as NewGameChoice) };
+  else if (localStorage.getItem(NEW_DIFFICULTY_KEY)) chosen.difficulty = localStorage.getItem(NEW_DIFFICULTY_KEY) as Difficulty;
+} catch {
+  /* choix illisible : valeurs par défaut */
+}
+localStorage.removeItem(NEW_GAME_KEY);
 localStorage.removeItem(NEW_DIFFICULTY_KEY);
 const game = installSystems(
-  saved ? new Game(saved.state) : Game.create(Date.now() >>> 0, realStart(new Date()), DIFFICULTIES[chosen] ? chosen : 'normal'),
+  saved
+    ? new Game(saved.state)
+    : Game.create(Date.now() >>> 0, realStart(new Date()), DIFFICULTIES[chosen.difficulty] ? chosen.difficulty : 'normal', { mode: chosen.mode, budgetCents: chosen.budgetCents }),
 );
 const driver = new TimeDriver(game);
 if (saved && tabLock.active) {
@@ -62,8 +73,8 @@ setInterval(save, balance.time.autosaveEveryMs);
 document.addEventListener('visibilitychange', () => document.hidden && save());
 window.addEventListener('pagehide', save);
 
-function newGame(difficulty: Difficulty): void {
-  localStorage.setItem(NEW_DIFFICULTY_KEY, difficulty);
+function newGame(choice: NewGameChoice): void {
+  localStorage.setItem(NEW_GAME_KEY, JSON.stringify(choice));
   resetting = true;
   slot.clear();
   location.reload();

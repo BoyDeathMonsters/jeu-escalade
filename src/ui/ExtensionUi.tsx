@@ -1,4 +1,5 @@
 import { availableExtensions } from '../sim/extension';
+import { isUnlocked, lockReason } from '../sim/career';
 import type { Game } from '../sim/game';
 import { formatMoney } from './format';
 import { useModal } from './StatsUi';
@@ -20,6 +21,7 @@ export function ExtensionModal({ game, tools }: { game: Game; tools: ToolControl
         </header>
         {b.extension && <div class="alert warn">🚧 Travaux en cours : fin dans {Math.max(0, b.extension.readyDay - game.state.time.day)} jours.</div>}
         {options.length === 0 && <p class="muted">Plus d'agrandissement possible pour l'instant.</p>}
+        {tools.ui.get().message && <p class="error-box">⚠ {tools.ui.get().message}</p>}
         {options.map((o) => (
           <div key={o.id} class="job">
             <div class="row">
@@ -30,9 +32,13 @@ export function ExtensionModal({ game, tools }: { game: Game; tools: ToolControl
               +{o.addWidthM * b.depthM} m² jouables à l'est · loyer +{formatMoney(o.rentAddCents)} / mois · {o.days} jours de travaux (la salle reste ouverte, le chantier
               est derrière la cloison). Les décors accrochés à la cloison sont décrochés à la fin.
             </div>
-            <button class="primary" disabled={!!b.extension} onClick={() => tools.run({ type: 'extendBuilding', id: o.id }) && close()}>
-              Lancer les travaux ({formatMoney(o.costCents)})
-            </button>
+            {isUnlocked(game.state, `extension:${o.id}`) ? (
+              <button class="primary" disabled={!!b.extension} onClick={() => tools.run({ type: 'extendBuilding', id: o.id }) && close()}>
+                Lancer les travaux ({formatMoney(o.costCents)})
+              </button>
+            ) : (
+              <p class="error">{lockReason(`extension:${o.id}`)}</p>
+            )}
           </div>
         ))}
         <p class="muted small">Astuce : un emprunt (💶 Compta → Banque) aide à financer les grands travaux.</p>

@@ -24,11 +24,13 @@ import { Shop } from './Shop';
 import { StatsModal, useModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
 import { InboxModal, StaffModal } from './StaffUi';
-import { ANNEXES, ANNEX_IDS } from '../sim/annexes';
+import { ANNEXES, ANNEX_IDS, isAnnex } from '../sim/annexes';
 import { availableExtensions } from '../sim/extension';
 import { ExtensionModal } from './ExtensionUi';
 import { pendingQuestions, unreadCount } from '../sim/inbox';
 import { AgendaModal } from './AgendaUi';
+import { ProgressModal } from './ProgressUi';
+import { isUnlocked, lockReason } from '../sim/career';
 import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
 import { jobEstimateDays } from '../sim/staff';
 import { carnetVisitsPerDay, demandFactor, memberVisitsPerDay } from '../sim/economy';
@@ -84,6 +86,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
+      {ui.progressOpen && <ProgressModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
   );
@@ -116,6 +119,8 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
   const ui = useStore(tools.ui);
   const unread = unreadCount(game.state.inbox);
   const questions = pendingQuestions(game.state.inbox).length;
+  const packs = game.state.pros.packs.standard + game.state.pros.packs.premium;
+  const locked = (m: MenuEntry) => (m.zone && isAnnex(m.zone) && !isUnlocked(game.state, `annex:${m.zone}`) ? lockReason(`annex:${m.zone}`) : null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -140,8 +145,8 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
               <li key={m.label} class="menu-section">{m.section}</li>
             ) : (
             <li key={m.label}>
-              <button role="menuitem" class={current === m ? 'active' : ''} onClick={() => choose(m)}>
-                <span class="ico">{m.icon}</span>
+              <button role="menuitem" class={current === m ? 'active' : ''} disabled={!!locked(m)} title={locked(m) ?? undefined} onClick={() => choose(m)}>
+                <span class="ico">{locked(m) ? '🔒' : m.icon}</span>
                 {m.label}
                 {m.key && <kbd>{m.key}</kbd>}
               </button>
@@ -152,6 +157,9 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
       )}
       <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
         🔔{unread > 0 && <i class="badge">{unread > 9 ? '9+' : unread}</i>}
+      </button>
+      <button class="dock-btn" title="Progression : carrière, pros, packs" onClick={() => tools.ui.set({ progressOpen: packs > 0 ? 'packs' : 'carriere' })}>
+        ⭐{packs > 0 && <i class="badge">{packs}</i>}
       </button>
       <button class="dock-btn" title="Paramètres : ma salle, commandes" onClick={() => tools.ui.set({ settingsOpen: true })}>⚙️</button>
       <button class="dock-btn" title="Agenda : compétitions, cours, groupes, imprévus" onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>

@@ -372,3 +372,60 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 .settings h4 { margin: 12px 0 6px; font-size: 13px; }
 .settings .building-card { position: static; max-width: none; box-shadow: none; background: var(--bg); }
 .settings input[type=text] { font: inherit; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; }
+
+/* ---------- Progression, pros, packs (phase 9) ---------- */
+.difficulties.modes { grid-template-columns: repeat(2, 1fr); margin-bottom: 8px; }
+.progress .tiers { list-style: none; padding: 0; margin: 0; }
+.progress .card.done { border-left: 4px solid #3fae5a; }
+.progress .card.muted { opacity: .75; }
+.unlocks { display: flex; flex-wrap: wrap; gap: 6px; }
+.unlocks .chip { background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.unlocks .chip.on { background: #e5f4e8; color: #2f8a46; font-weight: 600; }
+.unlocks .chip i { font-style: normal; opacity: .6; margin-left: 4px; }
+.pro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pro-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  padding: 10px 8px; border-radius: 14px; background: var(--card); border: 2px solid var(--rarity); min-height: 170px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.pro-card.active { box-shadow: 0 0 0 3px var(--rarity) inset, 0 2px 12px rgba(0,0,0,.12); }
+.pro-card .rarity { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--rarity); }
+.pro-card .flag { font-size: 26px; line-height: 1.1; }
+.pro-card .grade { font-weight: 800; font-size: 18px; color: var(--rarity); }
+.pro-card .level { color: #e8a317; letter-spacing: 1px; }
+.pro-card .level i { font-style: normal; color: var(--line); }
+.pro-card.legendaire { background: linear-gradient(160deg, #fff8e1, #ffe9a8); }
+.pro-card.epique { background: linear-gradient(160deg, #f6efff, #e8d9fb); }
+.pro-card.rare { background: linear-gradient(160deg, #eef5ff, #dbe9fb); }
+.pack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+.pack { display: flex; flex-direction: column; gap: 4px; align-items: center; background: var(--bg); border-radius: 14px; padding: 12px; }
+.pack.premium { background: linear-gradient(160deg, #f6efff, #ffe9a8); }
+.pack-icon { font-size: 34px; }
+.pack .odds { text-align: center; font-weight: 600; }
+.xp { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.xp i { display: block; height: 100%; background: #e8a317; }
+.pack-opening {
+  position: fixed; inset: 0; z-index: 60; background: rgba(20, 16, 30, .82); color: #fff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+}
+.pack-opening h3 { margin: 0; font-size: 20px; }
+.pack-opening .cards { display: flex; gap: 18px; perspective: 900px; }
+.pack-opening .card-back, .pack-opening .reveal { width: 170px; }
+.pack-opening .card-back {
+  height: 230px; border-radius: 14px; background: repeating-linear-gradient(45deg, #ff7a2f, #ff7a2f 10px, #ff9a5c 10px, #ff9a5c 20px);
+  display: flex; align-items: center; justify-content: center; font-size: 60px; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  animation: pack-wobble 1.6s ease-in-out infinite;
+}
+.pack-opening .reveal { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); }
+.pack-opening .reveal .pro-card { width: 100%; min-height: 230px; }
+.pack-opening .reveal .tag { color: #fff; font-weight: 700; }
+.pack-opening .reveal.epique .pro-card { box-shadow: 0 0 28px #b57cf0; }
+.pack-opening .reveal.legendaire .pro-card { box-shadow: 0 0 40px #ffcc33, 0 0 80px #ffb300; animation: flip-in .7s ease-out, legend-glow 1.2s ease-in-out infinite alternate .7s; }
+.pack-opening .row { gap: 12px; }
+.pack-opening button { color: #fff; border-color: rgba(255,255,255,.5); }
+.flip-in { animation: flip-in .6s ease-out; }
+@keyframes flip-in { from { transform: rotateY(90deg) scale(.9); opacity: .2; } to { transform: rotateY(0) scale(1); opacity: 1; } }
+@keyframes pack-wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-4px); } }
+@keyframes legend-glow { from { box-shadow: 0 0 30px #ffcc33; } to { box-shadow: 0 0 60px #ffcc33, 0 0 100px #ffb300; } }
+.pro-card .country { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 2px 7px; border-radius: 6px; background: var(--rarity); color: #fff; }
+.pro-card .flag { min-height: 30px; display: flex; align-items: center; }

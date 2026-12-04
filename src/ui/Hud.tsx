@@ -2,16 +2,24 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { MAX_SPEED, SPEEDS } from '../sim/state';
 import { activeCompetition, AGENDA_DATA, publicClosed } from '../sim/agenda';
+import { CAREER, type GameMode } from '../sim/career';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
 import { Stars } from './StatsUi';
 import { DIFFICULTIES, DIFFICULTY_IDS, financialAlerts, type Difficulty } from '../sim/economy';
 
+/** Nouvelle partie : difficulté, mode (carrière ou libre) et, en libre, budget de départ. */
+export interface NewGameChoice {
+  difficulty: Difficulty;
+  mode: GameMode;
+  budgetCents?: number;
+}
+
 export interface HudProps {
   game: Game;
   onSave: () => void;
-  onNewGame: (difficulty: Difficulty) => void;
+  onNewGame: (choice: NewGameChoice) => void;
   /** Message d'accueil (temps écoulé pendant l'absence…). */
   welcome: string | null;
   getFps: () => number;
@@ -198,8 +206,12 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
 }
 
 /** Nouvelle partie : choix de la difficulté (et écran de faillite en mode difficile). */
-function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankrupt: boolean; onCancel: () => void; onStart: (d: Difficulty) => void }) {
+function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankrupt: boolean; onCancel: () => void; onStart: (c: NewGameChoice) => void }) {
   const [d, setD] = useState<Difficulty>(game.state.finance.difficulty);
+  const [mode, setMode] = useState<GameMode>('carriere');
+  const [budget, setBudget] = useState(String(DIFFICULTIES[game.state.finance.difficulty].startMoneyCents / 100));
+  const budgetCents = Math.round(Number(budget) * 100) || 0;
+  const free = CAREER.free;
   return (
     <div class="modal-backdrop">
       <div class="modal report">
@@ -214,22 +226,45 @@ function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankr
         ) : (
           <p class="muted">La partie en cours sera effacée.</p>
         )}
+        <div class="difficulties modes">
+          <button class={mode === 'carriere' ? 'active' : ''} onClick={() => setMode('carriere')}>
+            <b>🎯 Carrière</b>
+            <span>{CAREER.tiers.length} paliers d'objectifs, des déblocages et des packs de pros à gagner, puis jeu sans fin</span>
+          </button>
+          <button class={mode === 'libre' ? 'active' : ''} onClick={() => setMode('libre')}>
+            <b>🆓 Libre</b>
+            <span>Tout est débloqué, budget de départ au choix, {free.startPacks.standard} packs offerts</span>
+          </button>
+        </div>
         <div class="difficulties">
           {DIFFICULTY_IDS.map((id) => {
             const x = DIFFICULTIES[id];
             return (
               <button key={id} class={d === id ? 'active' : ''} onClick={() => setD(id)}>
                 <b>{x.label}</b>
-                <span>{formatMoney(x.startMoneyCents)} au départ</span>
+                <span>{mode === 'libre' ? 'budget au choix' : `${formatMoney(x.startMoneyCents)} au départ`}</span>
+                <span>loyer {x.rentFactor === 1 ? 'normal' : `${x.rentFactor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - x.rentFactor) * 100)} %`} · clients {x.moodOffset > 0 ? 'indulgents' : x.moodOffset < 0 ? 'exigeants' : 'normaux'}</span>
                 <span>découvert autorisé {formatMoney(x.overdraftLimitCents)}</span>
                 <span>{x.bankruptcy ? 'faillite possible' : 'pas de faillite'}</span>
               </button>
             );
           })}
         </div>
+        {mode === 'libre' && (
+          <label class="row">
+            Budget de départ (€)
+            <input type="number" min={free.minBudgetCents / 100} max={free.maxBudgetCents / 100} step={10000} value={budget} onInput={(e) => setBudget(e.currentTarget.value)} />
+          </label>
+        )}
         <div class="row">
           {!bankrupt && <button onClick={onCancel}>Annuler</button>}
-          <button class="primary" onClick={() => onStart(d)}>Commencer en {DIFFICULTIES[d].label.toLowerCase()}</button>
+          <button
+            class="primary"
+            disabled={mode === 'libre' && (budgetCents < free.minBudgetCents || budgetCents > free.maxBudgetCents)}
+            onClick={() => onStart({ difficulty: d, mode, ...(mode === 'libre' ? { budgetCents } : {}) })}
+          >
+            Commencer : {mode === 'carriere' ? 'carrière' : 'libre'}, {DIFFICULTIES[d].label.toLowerCase()}
+          </button>
         </div>
       </div>
     </div>

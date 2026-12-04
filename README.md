@@ -35,7 +35,9 @@ Règle d'or : l'UI n'écrit jamais dans l'état. Elle envoie une **commande** (`
 - Clic gauche glissé : déplacer la vue (en mode Sélection ; un clic simple sélectionne) · Molette enfoncée glissée (ou clic droit) : tourner · Molette : zoom
 - ZQSD / WASD / flèches : déplacer · A / E : pivoter de 45°
 - Personnel : bouton 👷 (équipe, recrutement, chantiers d'ouverture, lavage) · Messages : 🔔
+- Agenda 📅 (compétitions, cours, groupes, imprévus) · Progression ⭐ (carrière, pros, packs) · Paramètres ⚙️
+- Nouvelle partie : mode carrière (5 paliers, déblocages) ou libre (tout débloqué, budget au choix) · `npm run balance` : équilibrage sur 52 semaines (docs/equilibrage.md)
 - Compta : bouton 💶 en bas à droite (bilan par poste, graphiques, tarifs, abonnés, banque)
-- Construction : bouton 🏗️ en bas à droite (menu déroulant : pan, accueil, vestiaires, coin repos, brosses, démolir, annexes) · « Agrandir… » sur la carte du bâtiment
+- Construction : bouton 🏗️ en bas à droite (menu déroulant : pan, accueil, vestiaires, coin repos, brosses, démolir, annexes) · « Agrandir… » dans ⚙️ Paramètres (la salle, les commandes)
 - Ajouter une annexe : un fichier JSON dans src/data/annexes/ (voir cafe.json), mobilier pris dans la bibliothèque PREFABS de src/sim/furniture.ts · M pan · B brosses · R tourner le pan · X démolir · Suppr démolir la sélection · Échap annuler l'outil (retour à la sélection)
 - Clic gauche : utiliser l'outil (poser un pan, tracer une zone en glissant, sélectionner)

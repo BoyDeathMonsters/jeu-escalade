@@ -57,6 +57,13 @@ export function emptyPros(packs: Partial<Record<PackType, number>> = {}): ProsSt
 type Result = { ok: true; id?: number } | { ok: false; reason: string };
 const fail = (reason: string): Result => ({ ok: false, reason });
 
+/** Drapeau emoji → code pays (« FR ») : Windows n'affiche pas les drapeaux emoji. Null pour les grimpeurs locaux. */
+export function countryCode(flag: string): string | null {
+  const cps = [...flag].map((c) => c.codePointAt(0)!);
+  if (cps.length !== 2 || cps.some((c) => c < 0x1f1e6 || c > 0x1f1ff)) return null;
+  return String.fromCharCode(...cps.map((c) => c - 0x1f1e6 + 65));
+}
+
 export function proDef(id: string): ProDef | undefined {
   return PRO_DEFS.find((p) => p.id === id);
 }
@@ -195,7 +202,7 @@ export class ProsSystem implements System {
     if (s.time.minute === DATA.visit.start && s.gym.walls.length && s.gym.zones.some((z) => z.type === 'accueil'))
       for (const id of s.pros.active) {
         const def = proDef(id);
-        if (def) s.agenda.queue.push({ pass: 'pro', profile: 'fort', count: 1, level: 14, leaveTick: s.time.tick + DATA.visit.minutes, pro: `${def.flag} ${def.name}` });
+        if (def) s.agenda.queue.push({ pass: 'pro', profile: 'fort', count: 1, level: 14, leaveTick: s.time.tick + DATA.visit.minutes, pro: def.name });
       }
   }
 }

@@ -15,6 +15,7 @@ import {
   type CourseLevel,
 } from '../sim/agenda';
 import type { Game } from '../sim/game';
+import { isUnlocked, lockReason } from '../sim/career';
 import { pendingQuestions, type Message } from '../sim/inbox';
 import { STAFF } from '../sim/staff';
 import { dayName, formatClock, OPEN_MINUTE, CLOSE_MINUTE } from '../sim/time';
@@ -92,6 +93,7 @@ export function AgendaModal({ game, tools }: { game: Game; tools: ToolController
 
 function Competitions({ game, tools }: { game: Game; tools: ToolController }) {
   const s = game.state;
+  if (!isUnlocked(s, 'competitions')) return <p class="card">{lockReason('competitions')}</p>;
   const current = s.agenda.competitions.find((c) => c.status === 'annoncee' || c.status === 'en cours');
   const past = s.agenda.competitions.filter((c) => c.status === 'terminee' || c.status === 'annulee').reverse();
   return (
@@ -211,6 +213,7 @@ function Courses({ game, tools }: { game: Game; tools: ToolController }) {
   const s = game.state;
   const coaches = s.staff.employees.filter((e) => e.role === 'entraineur');
   const levels = AGENDA_DATA.courses.levels;
+  if (!isUnlocked(s, 'courses')) return <p class="card">{lockReason('courses')}</p>;
   return (
     <section>
       {s.agenda.courses.length > 0 && (
@@ -322,6 +325,7 @@ function CourseForm({ game, tools }: { game: Game; tools: ToolController }) {
 function Groups({ game, tools }: { game: Game; tools: ToolController }) {
   const s = game.state;
   const types = AGENDA_DATA.groups.types;
+  if (!isUnlocked(s, 'groups')) return <p class="card">{lockReason('groups')}</p>;
   const questions = pendingQuestions(s.inbox).filter((m) => s.agenda.pending.some((p) => p.messageId === m.id && p.kind === 'booking'));
   const upcoming = s.agenda.bookings.filter((b) => b.status === 'confirmee').sort((a, b) => a.day - b.day || a.start - b.start);
   const past = s.agenda.bookings.filter((b) => b.status === 'venue' || b.status === 'annulee').slice(-6).reverse();
