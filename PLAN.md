@@ -2,7 +2,7 @@
 
 > Document vivant : on le modifie ensemble au fil du projet.
 > Nom du jeu : **« Boulders Tycoon »**.
-> Dernière mise à jour : 2026-12-02
+> Dernière mise à jour : 2026-12-04
 
 ---
 
@@ -213,7 +213,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation · ✅ tests (erreurs de cotation : compétent < 20 %, débutant nettement plus ; chantier démontage → brief → réouverture) |
 | 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission · ✅ test (4 semaines de rush : bien plus de démissions) |
 
-### Phase 7 — Améliorations et extensions ✅ validée le 2026-12-04 (7.6 et 7.7 plus tard)
+### Phase 7 — Améliorations et extensions ✅ validée le 2026-12-04 (7.6 plus tard ; 7.7 repris en phase 11)
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON · ✅ test : chaque fichier de src/data/annexes/ donne une annexe constructible et meublée (bibliothèque d'objets) ; 7 annexes livrées |
@@ -222,7 +222,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques · ✅ test (visites et recettes par annexe ; kids → plus de découvertes, board → abonnés forts plus fidèles) ; section Annexes dans 📊 ; board LED en taille réelle (3,6 × 3,6 m, 20 à 50° réglés au boîtier, bloc lumineux tiré au hasard) |
 | 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable · ✅ test (60 000 €, 12 jours de travaux, +10 m à l’est et loyer +900 €/mois ; un 2ᵉ agrandissement ensuite : 70 000 €, 14 jours) ; chantier visible derrière le mur |
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
-| 7.7 | Étages : quand un niveau a reçu un certain nombre d'agrandissements (seuil réglable dans le JSON, 2 par défaut), on peut construire un étage au-dessus (gros chantier, coût et loyer en plus). L'étage a sa propre surface aménageable (annexes, pans de bloc si la hauteur le permet) et peut à son tour être agrandi ; on y monte par un escalier (puis un ascenseur) | Test : l'étage n'est proposé qu'après le seuil d'agrandissements ; une fois fini, on y construit et les clients y montent par l'escalier ; la vue permet de passer d'un niveau à l'autre |
+| 7.7 | ➡️ *repris en 11.2 à 11.5.* Étages : quand un niveau a reçu un certain nombre d'agrandissements (seuil réglable dans le JSON, 2 par défaut), on peut construire un étage au-dessus (gros chantier, coût et loyer en plus). L'étage a sa propre surface aménageable (annexes, pans de bloc si la hauteur le permet) et peut à son tour être agrandi ; on y monte par un escalier (puis un ascenseur) | Test : l'étage n'est proposé qu'après le seuil d'agrandissements ; une fois fini, on y construit et les clients y montent par l'escalier ; la vue permet de passer d'un niveau à l'autre |
 
 ### Phase 8 — Événements et animation ✅ validée le 2026-12-04
 | # | Tâche | Critère d'acceptation |
@@ -250,7 +250,27 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 10.2 | Sons et musique, générés dans le navigateur (aucun fichier) : volumes réglables | Sons pour l'achat, la chute, l'enchaînement et l'ambiance de salle · ✅ caisse, achat, construction, chute, enchaînement, message, cartes de pros ; prises qui claquent (brouhaha retiré) ; musique au choix : musique du jeu, tes fichiers audio, radio (FIP, France Inter…) ou adresse de flux ; volumes dans ⚙️ |
 | 10.3 | Optimisation (200 clients simultanés) | ≥ 50 fps avec 200 agents (mesure en jeu) · ✅ bonshommes fusionnés (~6 objets au lieu de ~14) : 200 clients = 13,7 ms par image, 65 fps mesurés en jeu (contre ~21 ms avant) |
 | 10.4 | Paramètres (son, qualité graphique, taille de l'interface), langues (FR/EN), accessibilité | Toutes les chaînes passent par l'i18n ; daltonisme pris en compte pour les couleurs de blocs · 🟡 réglages enregistrés à part de la sauvegarde ; aide daltonisme (lettre de la couleur sous la prise de départ) ✅ ; anglais ✅ : tous les panneaux, messages, imprévus, avis, bulles et étiquettes 3D (la sauvegarde reste en français, traduite à l'affichage) |
-| 10.5 | Diffusion : lien web (https) installable comme une appli (PWA), et/ou application de bureau (Tauri) — au choix du joueur | Un ami ouvre le lien ou installe l'appli et joue, hors ligne aussi ; sa partie reste chez lui · 🟡 appli installable et hors ligne (manifeste, icônes, service worker) ✅, publication automatique sur GitHub Pages à chaque push ✅ ; reste à rendre le dépôt public |
+| 10.5 | Diffusion : lien web (https) installable comme une appli (PWA), et/ou application de bureau (Tauri) — au choix du joueur | Un ami ouvre le lien ou installe l'appli et joue, hors ligne aussi ; sa partie reste chez lui · 🟡 appli installable et hors ligne (manifeste, icônes, service worker) ✅, publication automatique sur GitHub Pages à chaque push ✅ ; dépôt public, jeu en ligne sur https://boydeathmonsters.github.io/jeu-escalade/ ✅ ; reste : un ami teste le lien ; application de bureau (Tauri) seulement si quelqu'un la demande |
+| 10.6 | Noms des pros maintenant que le jeu est public : vérifier qu'on peut utiliser les vrais noms, sinon les remplacer par des noms inventés (fichier JSON) ou les réserver à une version privée | Décision prise et appliquée au jeu en ligne |
+| 10.7 | Plusieurs emplacements de sauvegarde, export et import d'une partie (fichier) | On garde 3 parties ; une partie exportée se recharge sur un autre PC ou navigateur |
+
+### Phase 11 — Grandir sans fin et oublis du plan 🔨 en cours
+> Relecture du plan, du GDD et du MVP le 2026-12-04 : ce qui était prévu mais pas encore fait. Le script d'équilibrage (9.3) montrait déjà ≈ 1 M€ en fin d'année « sans rien à acheter » : cette phase donne de quoi grandir.
+
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 11.1 | Agrandissements en série : chaque niveau peut s'agrandir plusieurs fois (cellules voisines, coût et durée croissants, tout dans le JSON) | Test : après les 2 premiers agrandissements, d'autres sont proposés au rez-de-chaussée (jusqu'à la limite de la parcelle) ; coût et loyer augmentent à chaque fois |
+| 11.2 | Étages (ex-7.7) : après 2 agrandissements d'un niveau (seuil dans le JSON), on construit un étage au-dessus (gros chantier, coût, loyer et charges en plus). L'étage couvre la partie d'origine et s'agrandit ensuite au-dessus des agrandissements du dessous ; il peut à son tour porter un étage | Test : l'étage n'est proposé qu'après le seuil ; chantier puis surface jouable ; un étage ne dépasse jamais le niveau du dessous |
+| 11.3 | Escalier entre les niveaux : posé par le joueur (trémie dans le plancher), les clients et le personnel montent et descendent à pied | Test : un client va grimper sur un pan de l'étage en passant par l'escalier ; sans escalier, l'étage est inaccessible et l'ouverture le signale |
+| 11.4 | Vue par niveau : un sélecteur d'étage (et des raccourcis) affiche le niveau choisi et ceux du dessous ; on voit les grimpeurs monter l'escalier | Vérif visuelle : on passe d'un niveau à l'autre, rien ne cache le niveau regardé |
+| 11.5 | Construire sur un étage : zones, annexes, décor et pans de bloc (si la hauteur sous plafond le permet), mêmes outils qu'au rez-de-chaussée | On construit une annexe et un pan à l'étage et les clients s'en servent |
+| 11.6 | Ascenseur (après l'escalier) : familles et enfants le prennent ; utile pour les gros étages | Test : avec un ascenseur, les familles montent à l'étage plus souvent |
+| 11.7 | Volumes, macros et éléments de structure (arête, dièdre) — prévus au MVP pour les phases 6–7 mais jamais faits | Un volume se pose sur le pan, reçoit des prises et compte dans la cotation ; un pan peut avoir une arête ou un dièdre |
+| 11.8 | Statistiques par bloc : popularité, taux de réussite, cotation ressentie, avis (prévu dans le GDD) | La fiche d'un bloc montre ces chiffres ; ils aident à choisir quoi démonter |
+| 11.9 | Résumé de fin de journée (boucle « journée » du GDD) : entrées, recettes, avis, incidents | Un message chaque soir à la fermeture, cohérent avec la compta |
+| 11.10 | Tarif heures creuses (GDD : lisser la fréquentation) | Test : une entrée moins chère avant 17 h déplace une partie des visites vers l'après-midi |
+| 11.11 | Barista (rôle prévu dans le modèle de données) : le café tourne mieux avec un employé | Test : avec un barista, le café sert plus et rapporte plus |
+| 11.12 | Mode libre : taille du bâtiment de départ au choix (prévu dans le GDD) | La nouvelle partie en mode libre propose 2 ou 3 tailles de hangar |
 
 ---
 
@@ -261,7 +281,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 - [x] **Mode** : les deux, carrière (objectifs par paliers) et mode libre
 - [x] **Cotation affichée** : par couleur, comme en salle (voir le tableau ci-dessous)
 - [x] **Durée** : pas de fin de partie, on agrandit et on améliore à l'infini ou presque. **Faillite possible seulement dans les modes difficiles**
-- [ ] **Nom du jeu** : plus tard
+- [x] **Nom du jeu** : « Boulders Tycoon »
 
 ### Échelle de couleurs par défaut (modifiable par le joueur)
 En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le joueur voient la **couleur** de la tranche. Les prises d'un bloc ont toutes la couleur de son niveau.
@@ -289,7 +309,7 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Jeu sans fin ; faillite uniquement en mode difficile | Le jeu reste détente, avec du défi pour qui le veut |
 | 2026-12-02 | ×1 = temps réel (journée de 24 h) ; le jeu continue à ×1 quand on le ferme ; ×3 et ×10 seulement en présence du joueur | Jeu persistant, la salle vit au rythme réel |
 | 2026-12-02 | Une nouvelle partie démarre au jour et à l'heure réels | À ×1, l'heure du jeu suit l'heure réelle |
-| 2026-12-02 | Commit et push sur un dépôt GitHub privé à chaque étape | Demande du joueur |
+| 2026-12-02 | Commit et push sur un dépôt GitHub privé à chaque étape | Demande du joueur (dépôt rendu public le 2026-12-04) |
 | 2026-12-02 | GDD, périmètre MVP et direction artistique v0.1 validés : phase 0 terminée | Validation du joueur |
 | 2026-12-02 | Les clients agissent toutes les 5 s de jeu (sous-pas déterministes), pas seulement à la minute | À ×1, attendre la minute suivante rendait la grimpe très lente à regarder |
 | 2026-12-02 | Phase 4 validée ; phase 5 : la difficulté (facile / normal / difficile) se choisit à la nouvelle partie, faillite seulement en difficile | Choix du joueur (décisions) |
@@ -305,3 +325,6 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Phase 8 validée ; phase 9 : carrière (5 paliers) ou libre ; pros à rareté avec vrais noms (communs = espoirs locaux inventés) ; packs gagnés au niveau du gérant et achetables avec l'argent du jeu ; la carte de la salle et l'aide des commandes passent dans ⚙️ Paramètres | Choix du joueur |
 | 2026-12-04 | Personnel visible en tenue noire au nom de la salle (accueil, ouvreurs au pan de leur chantier, entretien, entraîneur pendant ses cours) ; nom de la salle sur le tapis d'entrée ; pros présents toute la journée avec une lueur de leur rareté, bonus permanent ; enfants (petits, d'abord à l'espace kids) ; 5 personnes max sur la board ; postures dans la salle de sport (vélo, squats, abdos) ; plus personne assis par terre | Retours du joueur en testant |
 | 2026-12-04 | Phase 9 validée ; phase 10. Les parties en cours sont toujours conservées (migrations de sauvegarde) | Demande du joueur |
+| 2026-12-04 | Nom du jeu : « Boulders Tycoon », nouveau logo ; brouhaha retiré, musique au choix (musique du jeu, fichiers, radio) ; anglais complet (la sauvegarde reste en français, traduite à l'affichage) | Choix du joueur |
+| 2026-12-04 | Dépôt public et jeu en ligne sur GitHub Pages (publié à chaque push) ; l'adresse mail des commits remplacée par l'adresse anonyme de GitHub avant | Partager le jeu avec des amis sans hébergeur |
+| 2026-12-04 | Relecture complète du plan : phase 11 ajoutée (agrandissements en série, étages, escalier, ascenseur, volumes, stats par bloc, résumé du jour, heures creuses, barista, taille du hangar en libre) et 10.6–10.7 (noms des pros en public, emplacements de sauvegarde) | Demande du joueur : « revois tout le plan si on a oublié des choses » |
