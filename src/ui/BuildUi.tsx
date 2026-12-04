@@ -21,7 +21,7 @@ import { stockTotal } from '../sim/holds';
 import { checkBloc, estimatedColorOf, gradeColorOf } from '../sim/setting';
 import { dayName } from '../sim/time';
 import { Shop } from './Shop';
-import { StatsModal } from './StatsUi';
+import { StatsModal, useModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
 import { InboxModal, StaffModal } from './StaffUi';
 import { ANNEXES, ANNEX_IDS } from '../sim/annexes';
@@ -76,7 +76,6 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
         )}
         {ui.message && <section class="panel error-box">⚠ {ui.message}</section>}
       </aside>
-      <BuildingCard game={game} tools={tools} />
       {ui.editor && <WallEditor game={game} tools={tools} />}
       {ui.shopOpen && <Shop game={game} tools={tools} />}
       {ui.statsOpen && <StatsModal game={game} tools={tools} />}
@@ -84,6 +83,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.staffOpen && <StaffModal game={game} tools={tools} />}
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
+      {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
   );
@@ -153,6 +153,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
       <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
         🔔{unread > 0 && <i class="badge">{unread > 9 ? '9+' : unread}</i>}
       </button>
+      <button class="dock-btn" title="Paramètres : ma salle, commandes" onClick={() => tools.ui.set({ settingsOpen: true })}>⚙️</button>
       <button class="dock-btn" title="Agenda : compétitions, cours, groupes, imprévus" onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>
         📅{questions > 0 && <i class="badge">{questions}</i>}
       </button>
@@ -370,16 +371,50 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   );
 }
 
+/** Paramètres : la salle (nom, surface, loyer, agrandissement, ouverture) et les commandes. */
+function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
+  useModal();
+  const close = () => tools.ui.set({ settingsOpen: false });
+  const [name, setName] = useState(game.state.gym.name);
+  return (
+    <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div class="modal finance-modal settings">
+        <header>
+          <h3>⚙️ Paramètres</h3>
+          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+        </header>
+        <h4>Ma salle</h4>
+        <label class="row">
+          Nom de la salle
+          <span>
+            <input type="text" maxLength={30} value={name} onInput={(e) => setName(e.currentTarget.value)} />{' '}
+            <button disabled={name.trim() === game.state.gym.name} onClick={() => tools.run({ type: 'renameGym', name })}>Renommer</button>
+          </span>
+        </label>
+        <BuildingCard game={game} tools={tools} />
+        <h4>Commandes</h4>
+        <ul class="plain small">
+          <li><b>Clic</b> : sélectionner · <b>clic gauche glissé</b> : déplacer la vue</li>
+          <li><b>Molette</b> : zoom · <b>molette enfoncée glissée</b> (ou clic droit) : tourner</li>
+          <li><b>ZQSD / flèches</b> : déplacer · <b>A / E</b> : pivoter</li>
+          <li><b>🏗️</b> (en bas à droite) : construire · <b>M</b> pan · <b>B</b> brosses · <b>X</b> démolir · <b>Échap</b> : annuler</li>
+          <li><b>Espace</b> : pause · <b>1 / 2 / 3</b> : ×1 / ×3 / ×10 · champ « × … » : vitesse au choix</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function BuildingCard({ game, tools }: { game: Game; tools: ToolController }) {
   const b = game.state.building;
   const status = gymStatus(game.state);
   return (
     <section class="building-card">
-      <b>{game.state.gym.name}</b> · {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois{' '}
+      {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois{' '}
       {b.extension ? (
         <span class="muted">· 🚧 travaux : encore {Math.max(0, b.extension.readyDay - game.state.time.day)} j</span>
       ) : (
-        availableExtensions(b.extensionsDone).length > 0 && <button class="link" onClick={() => tools.ui.set({ extensionOpen: true })}>🏗️ Agrandir…</button>
+        availableExtensions(b.extensionsDone).length > 0 && <button class="link" onClick={() => tools.ui.set({ settingsOpen: false, extensionOpen: true })}>🏗️ Agrandir…</button>
       )}
       <div class={status.canOpen ? 'ok' : 'error'}>
         {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}

@@ -61,6 +61,8 @@ export interface UiState {
   inboxOpen: boolean;
   /** Agenda (phase 8) ouvert sur un onglet, ou null. */
   agendaOpen: AgendaTab | null;
+  /** Paramètres : la salle, les commandes. */
+  settingsOpen: boolean;
   /** Pan présélectionné pour un nouveau chantier. */
   jobWallId: number | null;
   extensionOpen: boolean;
@@ -90,6 +92,7 @@ export class ToolController {
     staffOpen: null,
     inboxOpen: false,
     agendaOpen: null,
+    settingsOpen: false,
     jobWallId: null,
     extensionOpen: false,
     wall: { presetId: 'vertical', width: 4, segments: structuredClone(WALL_PRESETS[0]!.segments), rot: 0, mats: true },
@@ -185,7 +188,7 @@ export class ToolController {
   /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
   get modalOpen(): boolean {
     const s = this.ui.get();
-    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen || s.extensionOpen || s.agendaOpen !== null;
+    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen || s.extensionOpen || s.agendaOpen !== null || s.settingsOpen;
   }
 
   select(pick: Pick | null): void {
@@ -300,6 +303,7 @@ export class ToolController {
     if (this.modalOpen) {
       if (k === 'escape') {
         if (this.ui.get().extensionOpen) this.ui.set({ extensionOpen: false });
+        else if (this.ui.get().settingsOpen) this.ui.set({ settingsOpen: false });
         else if (this.ui.get().agendaOpen) this.ui.set({ agendaOpen: null, message: null });
         else if (this.ui.get().inboxOpen) this.ui.set({ inboxOpen: false });
         else if (this.ui.get().staffOpen) this.ui.set({ staffOpen: null });

@@ -185,9 +185,6 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           🏆 {comp.name} en cours : salle réservée aux {comp.entrants.length} compétiteurs jusqu'à {formatClock(AGENDA_DATA.competition.endMinute)}
         </div>
       )}
-      <div class="hud-help">
-        Clic : sélectionner · Clic gauche glissé : déplacer · 🏗️ (en bas à droite) : construire · Molette enfoncée glissée : tourner · Molette : zoom · ZQSD/flèches : déplacer · A/E : pivoter
-      </div>
       <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} fps</div>
       {toast && <div class="toast">{toast.text}</div>}
       {alerts[0] && !game.state.finance.bankrupt && (
