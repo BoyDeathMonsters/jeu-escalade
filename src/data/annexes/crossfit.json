@@ -4,7 +4,7 @@
   "icon": "🏋️",
   "color": "#46464f",
   "description": "Attire des sportifs qui ne grimpent pas (encore). Débloque l'abonnement combo escalade + muscu.",
-  "costPerM2Cents": 55000,
+  "costPerM2Cents": 38000,
   "minAreaM2": 16,
   "max": 1,
   "upkeepDayCents": 2500,

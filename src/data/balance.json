@@ -21,15 +21,15 @@
     "widthM": 20,
     "depthM": 12.5,
     "ceilingM": 4.5,
-    "rentPerMonthCents": 250000,
+    "rentPerMonthCents": 180000,
     "entrance": {
       "x": 17,
       "z": 12.5
     }
   },
   "construction": {
-    "wallCostPerM2Cents": 50000,
-    "matCostPerM2Cents": 20000,
+    "wallCostPerM2Cents": 35000,
+    "matCostPerM2Cents": 14000,
     "demolitionRefund": 0.3,
     "structureDepthM": 0.5,
     "matMarginM": 2,
@@ -59,19 +59,19 @@
   "zones": {
     "accueil": {
       "label": "Accueil",
-      "costPerM2Cents": 40000,
+      "costPerM2Cents": 28000,
       "minAreaM2": 6,
       "max": 1
     },
     "vestiaire": {
       "label": "Vestiaires",
-      "costPerM2Cents": 30000,
+      "costPerM2Cents": 21000,
       "minAreaM2": 6,
       "max": 4
     },
     "repos": {
       "label": "Coin repos",
-      "costPerM2Cents": 8000,
+      "costPerM2Cents": 6000,
       "minAreaM2": 4,
       "max": 6
     }
@@ -81,17 +81,17 @@
       "id": "est",
       "label": "Cellule voisine à l’est (+10 m)",
       "addWidthM": 10,
-      "costCents": 18000000,
-      "rentAddCents": 125000,
-      "days": 28
+      "costCents": 6000000,
+      "rentAddCents": 90000,
+      "days": 12
     },
     {
       "id": "est2",
       "label": "Deuxième cellule à l’est (+10 m)",
       "addWidthM": 10,
-      "costCents": 26000000,
-      "rentAddCents": 140000,
-      "days": 42,
+      "costCents": 7000000,
+      "rentAddCents": 100000,
+      "days": 14,
       "requires": "est"
     }
   ]

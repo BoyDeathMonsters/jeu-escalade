@@ -123,7 +123,7 @@ describe('Charges et bilan (5.3)', () => {
     });
     const full = weeks[1]!.ledger;
     for (const c of ['loyer', 'salaires', 'energie', 'assurance', 'entretien', 'entrees'] as const) expect(Math.abs(full[c] ?? 0)).toBeGreaterThan(0);
-    expect(full.loyer).toBe(-Math.round((250000 * 12) / 365) * 7);
+    expect(full.loyer).toBe(-Math.round((180000 * 12) / 365) * 7);
     // Tous les postes connus
     for (const k of Object.keys(full)) expect(LEDGER_CATS).toContain(k);
   });

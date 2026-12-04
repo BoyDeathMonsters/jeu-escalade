@@ -142,7 +142,7 @@ describe('Boutique, kids, board, yoga, sauna (7.4)', () => {
 });
 
 describe('Extension du bâtiment (7.5)', () => {
-  it('coût élevé, plusieurs semaines de travaux, puis une surface jouable en plus', () => {
+  it('coût élevé, une à deux semaines de travaux, puis une surface jouable en plus', () => {
     const g = gym([], 3, 60);
     const s = g.state;
     s.gym.money = 30_000_000;
@@ -153,7 +153,7 @@ describe('Extension du bâtiment (7.5)', () => {
     ok(g.dispatch({ type: 'extendBuilding', id: def.id }));
     expect(s.gym.money).toBe(30_000_000 - def.costCents);
     expect(g.dispatch({ type: 'extendBuilding', id: def.id })).toMatchObject({ ok: false });
-    expect(def.days).toBeGreaterThanOrEqual(21);
+    expect(def.days).toBeGreaterThanOrEqual(10);
     play(g, def.days - 1);
     expect(s.building.widthM).toBe(20);
     play(g, 1.1);

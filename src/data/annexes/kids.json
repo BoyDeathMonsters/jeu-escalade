@@ -4,7 +4,7 @@
   "icon": "🧸",
   "color": "#f2c230",
   "description": "Un petit mur et des jeux pour les enfants : les familles et les débutants viennent plus.",
-  "costPerM2Cents": 50000,
+  "costPerM2Cents": 35000,
   "minAreaM2": 9,
   "max": 1,
   "upkeepDayCents": 1500,

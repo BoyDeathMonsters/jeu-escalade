@@ -4,7 +4,7 @@
   "icon": "🧘",
   "color": "#5bc0be",
   "description": "Des cours d'étirement et de yoga, payés à la séance, en fin de grimpe.",
-  "costPerM2Cents": 35000,
+  "costPerM2Cents": 25000,
   "minAreaM2": 12,
   "max": 1,
   "upkeepDayCents": 2000,

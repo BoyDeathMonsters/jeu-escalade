@@ -90,7 +90,7 @@
     "yearDays": 365
   },
   "charges": {
-    "staffHourlyCents": 2000,
+    "staffHourlyCents": 1700,
     "staffOnDuty": 1.5,
     "overheadMonthCents": 60000,
     "energyOpenPerM2HourCents": 0.6,

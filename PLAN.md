@@ -152,7 +152,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 ### Phase 2 — Construire la salle ✅ validée le 2026-12-02
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés · ✅ hangar de 250 m², 4,5 m, loyer 2 500 €/mois affiché ; test |
+| 2.1 | Bâtiment de départ (surface, hauteur, loyer) | Le jeu démarre avec un local et un budget de départ affichés · ✅ hangar de 250 m², 4,5 m, loyer 1 800 €/mois affiché ; test |
 | 2.2 | Placer des pans de mur sur la grille | On pose, tourne et supprime un pan ; collisions refusées · ✅ outil Pan (fantôme vert/rouge, R pour tourner), Démolir (30 % remboursés) ; tests de collisions (pans, tapis, zones, bâtiment, entrée) |
 | 2.3 | Profils de mur (dalle, vertical, dévers, toit) et segments multiples | Un pan « vertical puis dévers à 30° » s'affiche correctement en 3D · ✅ vérifié dans le navigateur ; 6 profils prédéfinis + éditeur de 1 à 3 segments |
 | 2.4 | Coût de construction selon la surface grimpable | Test : un pan de 4 × 4 m vertical coûte 16 m² × prix/m² · ✅ 16 m² × 500 € = 8 000 € (+ tapis 200 €/m²) |
@@ -219,8 +219,8 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON · ✅ test : chaque fichier de src/data/annexes/ donne une annexe constructible et meublée (bibliothèque d'objets) ; 7 annexes livrées |
 | 7.2 | Café / bar | Revenus des consommations ; les clients y restent plus longtemps ; humeur en hausse · ✅ test (séjour plus long, recettes, humeur des clients passés au café) |
 | 7.3 | Espace crossfit / musculation | Attire un nouveau profil de client ; abonnement « combo » possible · ✅ test (profil « sportif crossfit », abonnements combo ; tarif combo dans la compta) |
-| 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques · ✅ test (visites et recettes par annexe ; kids → plus de découvertes, board → abonnés forts plus fidèles) ; section Annexes dans 📊 |
-| 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable · ✅ test (180 000 €, 28 jours de travaux, +10 m à l’est et loyer +1 250 €/mois ; un 2ᵉ agrandissement ensuite) ; chantier visible derrière le mur |
+| 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques · ✅ test (visites et recettes par annexe ; kids → plus de découvertes, board → abonnés forts plus fidèles) ; section Annexes dans 📊 ; board LED en taille réelle (3,6 × 3,6 m, 20 à 50° réglés au boîtier, bloc lumineux tiré au hasard) |
+| 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable · ✅ test (60 000 €, 12 jours de travaux, +10 m à l’est et loyer +900 €/mois ; un 2ᵉ agrandissement ensuite : 70 000 €, 14 jours) ; chantier visible derrière le mur |
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
 
 ### Phase 8 — Événements et animation
@@ -292,3 +292,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-02 | Charges de base : accueil 1,5 personne pendant l'ouverture (phase 6 : vrais employés), frais généraux 600 €/mois ; équilibrage fin en phase 9 | Économie plausible sans attendre le personnel |
 | 2026-12-04 | Phase 5 validée ; phase 6 : un secteur = un pan, les chantiers (démontage + brief) ferment le pan, l’accueil non couvert par des salariés passe en intérim | Rester simple et lisible |
 | 2026-12-04 | Phase 6 validée ; phase 7 : une annexe = un fichier JSON posé comme une zone, mobilier choisi dans une bibliothèque d'objets ; agrandissement vers l'est ; murs de voie (7.6) toujours pour plus tard | Ajouter du contenu sans toucher au code |
+| 2026-12-04 | Rythme : test du joueur automatique (`tests/progression.test.ts`, rapport `docs/progression.md`). Aux prix réels, tout le bâtiment de départ se payait le 1er jour puis il fallait ≈ 3 mois sans rien acheter avant l'agrandissement (fini au jour 122). Baisse d'environ 30 % : murs 350 €/m², tapis 140 €/m², zones et annexes, loyer 1 800 €/mois, salaires −15 %, intérim 22 €/h ; agrandissements 60 000 € (12 j) puis 70 000 € (14 j). Résultat : 1er agrandissement lancé au jour 10, salle complète (4 pans, toutes les annexes) au jour 73 | 1 jour de jeu = 1 jour réel : attendre des mois était trop long (demande du joueur) |

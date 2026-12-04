@@ -4,7 +4,7 @@
   "icon": "☕",
   "color": "#b5643c",
   "description": "Un bar pour souffler et papoter : les clients restent plus longtemps et repartent de meilleure humeur.",
-  "costPerM2Cents": 70000,
+  "costPerM2Cents": 49000,
   "minAreaM2": 10,
   "max": 1,
   "upkeepDayCents": 3500,

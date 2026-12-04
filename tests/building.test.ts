@@ -31,7 +31,7 @@ function build(game: Game, over: Partial<WallSpec> = {}) {
 describe('Bâtiment de départ (2.1)', () => {
   it('le jeu démarre avec le hangar et le budget de départ', () => {
     const { state } = newGame();
-    expect(state.building).toMatchObject({ widthM: 20, depthM: 12.5, ceilingM: 4.5, rentPerMonthCents: 250_000 });
+    expect(state.building).toMatchObject({ widthM: 20, depthM: 12.5, ceilingM: 4.5, rentPerMonthCents: 180_000 });
     expect(state.building.widthM * state.building.depthM).toBe(250);
     expect(state.gym).toMatchObject({ money: START, walls: [], zones: [] });
   });
@@ -64,7 +64,7 @@ describe('Profils de pan (2.3)', () => {
 
 describe('Coût de construction (2.4)', () => {
   it('un pan vertical de 4 × 4 m coûte 16 m² × prix au m²', () => {
-    expect(wallCosts(spec())).toEqual({ wall: 16 * 50_000, mats: 4 * 2 * 20_000 });
+    expect(wallCosts(spec())).toEqual({ wall: 16 * 35_000, mats: 4 * 2 * 14_000 });
   });
 
   it('construire débite la trésorerie (pan + tapis)', () => {
@@ -72,8 +72,8 @@ describe('Coût de construction (2.4)', () => {
     const deltas: number[] = [];
     game.bus.on('money:changed', ({ delta }) => deltas.push(delta));
     build(game);
-    expect(game.state.gym.money).toBe(START - 800_000 - 160_000);
-    expect(deltas).toEqual([-960_000]);
+    expect(game.state.gym.money).toBe(START - 560_000 - 112_000);
+    expect(deltas).toEqual([-672_000]);
   });
 
   it('pas assez d’argent : refusé, rien ne change', () => {
@@ -81,7 +81,7 @@ describe('Coût de construction (2.4)', () => {
     game.state.gym.money = 100_000;
     const res = game.dispatch({ type: 'buildWall', spec: spec() });
     expect(res.ok).toBe(false);
-    expect(!res.ok && res.reason).toMatch(/^Pas assez d'argent : il manque 8\s600\s€$/);
+    expect(!res.ok && res.reason).toMatch(/^Pas assez d'argent : il manque 5\s720\s€$/);
     expect(game.state.gym.walls).toEqual([]);
   });
 
@@ -89,7 +89,7 @@ describe('Coût de construction (2.4)', () => {
     const game = newGame();
     const id = build(game);
     game.dispatch({ type: 'demolishWall', id });
-    expect(game.state.gym.money).toBe(START - 960_000 + 288_000);
+    expect(game.state.gym.money).toBe(START - 672_000 + 201_600);
     expect(game.state.gym.walls).toEqual([]);
   });
 });
@@ -137,12 +137,12 @@ describe('Tapis et sécurité (2.5)', () => {
     const game = newGame();
     const id = build(game, { mats: false });
     const wall = () => game.state.gym.walls[0]!;
-    expect(game.state.gym.money).toBe(START - 800_000);
+    expect(game.state.gym.money).toBe(START - 560_000);
     expect(wallIssues(game.state, wall())).toEqual(['Pas de tapis']);
     expect(isWallOpenToPublic(game.state, wall())).toBe(false);
 
     expect(game.dispatch({ type: 'installMats', id }).ok).toBe(true);
-    expect(game.state.gym.money).toBe(START - 960_000);
+    expect(game.state.gym.money).toBe(START - 672_000);
     expect(isWallOpenToPublic(game.state, wall())).toBe(true);
     expect(game.dispatch({ type: 'installMats', id })).toEqual({ ok: false, reason: 'Les tapis sont déjà posés' });
   });
@@ -153,7 +153,7 @@ describe('Zones et ouverture (2.6)', () => {
     const game = newGame();
     const res = game.dispatch({ type: 'buildZone', spec: { type: 'accueil', x: 14, z: 9, w: 3, d: 2 } });
     expect(res.ok).toBe(true);
-    expect(game.state.gym.money).toBe(START - 6 * 40_000);
+    expect(game.state.gym.money).toBe(START - 6 * 28_000);
     const again = game.dispatch({ type: 'buildZone', spec: { type: 'accueil', x: 2, z: 9, w: 3, d: 2 } });
     expect(again).toEqual({ ok: false, reason: 'Il y a déjà un accueil' });
     const small = game.dispatch({ type: 'buildZone', spec: { type: 'vestiaire', x: 2, z: 9, w: 2, d: 2 } });

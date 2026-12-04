@@ -1,14 +1,14 @@
 {
   "comment": "Personnel (phase 6). Salaires bruts mensuels en centimes ; le coût employeur ajoute les charges patronales.",
   "roles": {
-    "accueil": { "label": "Accueil", "icon": "🛎️", "salary": [185000, 235000] },
-    "ouvreur": { "label": "Ouvreur", "icon": "🧗", "salary": [200000, 310000], "speed": [6, 14] },
-    "entretien": { "label": "Entretien", "icon": "🧽", "salary": [180000, 210000] }
+    "accueil": { "label": "Accueil", "icon": "🛎️", "salary": [157000, 200000] },
+    "ouvreur": { "label": "Ouvreur", "icon": "🧗", "salary": [170000, 264000], "speed": [6, 14] },
+    "entretien": { "label": "Entretien", "icon": "🧽", "salary": [153000, 179000] }
   },
   "hoursWeek": 35,
   "employerChargeRate": 0.42,
   "overtimeRate": 1.25,
-  "interimHourlyCents": 2600,
+  "interimHourlyCents": 2200,
   "staffOnDutyNeeded": 1.5,
   "candidates": { "perWeek": [3, 5], "keep": 6 },
   "setterShift": { "start": 420, "end": 840, "rushEnd": 1140, "rushSaturday": true },
