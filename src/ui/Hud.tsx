@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { MAX_SPEED, SPEEDS } from '../sim/state';
+import { activeCompetition, AGENDA_DATA, publicClosed } from '../sim/agenda';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
@@ -124,6 +125,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   };
   const [choosing, setChoosing] = useState(false);
   const alerts = financialAlerts(game.state);
+  const comp = activeCompetition(game.state);
 
   return (
     <>
@@ -178,6 +180,11 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           <button onClick={() => setChoosing(true)}>Nouvelle partie</button>
         </div>
       </header>
+      {comp && publicClosed(game.state) && (
+        <div class="hud-event" data-testid="comp-banner">
+          🏆 {comp.name} en cours : salle réservée aux {comp.entrants.length} compétiteurs jusqu'à {formatClock(AGENDA_DATA.competition.endMinute)}
+        </div>
+      )}
       <div class="hud-help">
         Clic : sélectionner · Clic gauche glissé : déplacer · 🏗️ (en bas à droite) : construire · Molette enfoncée glissée : tourner · Molette : zoom · ZQSD/flèches : déplacer · A/E : pivoter
       </div>

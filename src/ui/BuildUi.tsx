@@ -27,7 +27,8 @@ import { InboxModal, StaffModal } from './StaffUi';
 import { ANNEXES, ANNEX_IDS } from '../sim/annexes';
 import { availableExtensions } from '../sim/extension';
 import { ExtensionModal } from './ExtensionUi';
-import { unreadCount } from '../sim/inbox';
+import { pendingQuestions, unreadCount } from '../sim/inbox';
+import { AgendaModal } from './AgendaUi';
 import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
 import { jobEstimateDays } from '../sim/staff';
 import { carnetVisitsPerDay, demandFactor, memberVisitsPerDay } from '../sim/economy';
@@ -82,6 +83,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.financeOpen && <FinanceModal game={game} tools={tools} />}
       {ui.staffOpen && <StaffModal game={game} tools={tools} />}
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
+      {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
   );
@@ -113,6 +115,7 @@ const BUILD_MENU: MenuEntry[] = [
 function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
   const ui = useStore(tools.ui);
   const unread = unreadCount(game.state.inbox);
+  const questions = pendingQuestions(game.state.inbox).length;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -149,6 +152,9 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
       )}
       <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
         🔔{unread > 0 && <i class="badge">{unread > 9 ? '9+' : unread}</i>}
+      </button>
+      <button class="dock-btn" title="Agenda : compétitions, cours, groupes, imprévus" onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>
+        📅{questions > 0 && <i class="badge">{questions}</i>}
       </button>
       <button class="dock-btn" title="Personnel : équipe, recrutement, chantiers, lavage" onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
       <button class="dock-btn" title="Compta : bilan, tarifs, abonnés, banque" onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>

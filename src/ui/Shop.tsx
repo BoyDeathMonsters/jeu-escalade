@@ -6,6 +6,7 @@ import { formatMoney } from './format';
 import { HoldIcon } from './HoldIcon';
 import { useStore } from './store';
 import type { ToolController } from './tools';
+import { holdsPrice, modifierValue } from '../sim/agenda';
 
 /** Boutique de prises : packs et vente à l'unité, dans la couleur choisie. */
 export function Shop({ game, tools }: { game: Game; tools: ToolController }) {
@@ -17,6 +18,8 @@ export function Shop({ game, tools }: { game: Game; tools: ToolController }) {
   const [qty, setQty] = useState(5);
   const [done, setDone] = useState<string | null>(null);
   const stock = game.state.gym.holdStock;
+  const price = (cents: number) => holdsPrice(game.state, cents);
+  const promo = modifierValue(game.state, 'holdsPrice');
 
   useEffect(() => {
     document.body.classList.add('modal-open');
@@ -37,7 +40,7 @@ export function Shop({ game, tools }: { game: Game; tools: ToolController }) {
       <div class="modal shop">
         <header>
           <h3>🛒 Boutique de prises</h3>
-          <span class="muted">Trésorerie : <b>{formatMoney(game.state.gym.money)}</b> · stock total : {stockTotal(stock)} prises</span>
+          <span class="muted">Trésorerie : <b>{formatMoney(game.state.gym.money)}</b> · stock total : {stockTotal(stock)} prises{promo < 1 && <b class="promo"> · 🏷️ promo fournisseur −{Math.round((1 - promo) * 100)} %</b>}</span>
           <button class="icon" title="Fermer (Échap)" onClick={() => tools.setShop(false)}>✕</button>
         </header>
 
@@ -69,9 +72,9 @@ export function Shop({ game, tools }: { game: Game; tools: ToolController }) {
                   <b>{p.name} ×{count}</b>
                   <span class="muted small">{p.items.map((it) => `${it.qty} ${holdModel(it.model).name.toLowerCase()}`).join(', ')}</span>
                   <div class="price">
-                    {formatMoney(p.priceCents)} <s class="muted">{formatMoney(value)}</s>
+                    {formatMoney(price(p.priceCents))} <s class="muted">{formatMoney(value)}</s>
                   </div>
-                  <button class="primary" disabled={p.priceCents > game.state.gym.money} onClick={() => buy({ type: 'buyPack', pack: p.id, color }, `${p.name} ${COLOR_INFO[color].label.toLowerCase()} acheté`)}>
+                  <button class="primary" disabled={price(p.priceCents) > game.state.gym.money} onClick={() => buy({ type: 'buyPack', pack: p.id, color }, `${p.name} ${COLOR_INFO[color].label.toLowerCase()} acheté`)}>
                     Acheter
                   </button>
                 </article>
@@ -101,9 +104,9 @@ export function Shop({ game, tools }: { game: Game; tools: ToolController }) {
                     <span class="muted small">{HOLD_TYPE_INFO[m.type].label} · {m.size} · {m.widthCm} cm</span>
                   </span>
                   <span class="muted small">stock {stockOf(stock, m.id, color)}</span>
-                  <span class="price">{formatMoney(m.priceCents)}</span>
-                  <button class="primary" disabled={m.priceCents * qty > game.state.gym.money} onClick={() => buy({ type: 'buyHolds', model: m.id, color, qty }, `${qty} × ${m.name} acheté${qty > 1 ? 's' : ''}`)}>
-                    +{qty} ({formatMoney(m.priceCents * qty)})
+                  <span class="price">{formatMoney(price(m.priceCents))}</span>
+                  <button class="primary" disabled={price(m.priceCents * qty) > game.state.gym.money} onClick={() => buy({ type: 'buyHolds', model: m.id, color, qty }, `${qty} × ${m.name} acheté${qty > 1 ? 's' : ''}`)}>
+                    +{qty} ({formatMoney(price(m.priceCents * qty))})
                   </button>
                 </div>
               ))}

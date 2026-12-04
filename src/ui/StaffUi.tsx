@@ -20,6 +20,7 @@ import { stockCount, UPKEEP } from '../sim/upkeep';
 import { formatMoney } from './format';
 import { useModal } from './StatsUi';
 import type { ToolController } from './tools';
+import { Question } from './AgendaUi';
 
 export type StaffTab = 'equipe' | 'recrutement' | 'chantiers' | 'lavage';
 const TABS: [StaffTab, string][] = [
@@ -329,9 +330,9 @@ export function InboxModal({ game, tools }: { game: Game; tools: ToolController 
         {box.items.length === 0 && <p class="muted">Aucun message.</p>}
         <ul class="inbox">
           {box.items.map((m) => (
-            <li key={m.id} class={`${m.level} ${m.id > seen ? 'unread' : ''}`}>
+            <li key={m.id} class={`${m.level} ${m.id > seen ? 'unread' : ''} ${m.choices && !m.answered ? 'ask' : ''}`}>
               <span class="muted small">{dayName(m.day)} {m.day + 1} · {formatClock(m.minute)}</span>
-              <span>{m.text}</span>
+              {m.choices ? <Question m={m} tools={tools} /> : <span>{m.text}</span>}
             </li>
           ))}
         </ul>

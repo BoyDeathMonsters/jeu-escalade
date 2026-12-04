@@ -224,7 +224,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
 | 7.7 | Étages : quand un niveau a reçu un certain nombre d'agrandissements (seuil réglable dans le JSON, 2 par défaut), on peut construire un étage au-dessus (gros chantier, coût et loyer en plus). L'étage a sa propre surface aménageable (annexes, pans de bloc si la hauteur le permet) et peut à son tour être agrandi ; on y monte par un escalier (puis un ascenseur) | Test : l'étage n'est proposé qu'après le seuil d'agrandissements ; une fois fini, on y construit et les clients y montent par l'escalier ; la vue permet de passer d'un niveau à l'autre |
 
-### Phase 8 — Événements et animation 🔨 en cours
+### Phase 8 — Événements et animation 🟡 livrée le 2026-12-04, à valider
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 8.1 | Compétition locale : on la programme au moins 7 jours à l'avance (frais d'inscription, prix), les inscriptions montent chaque jour (réputation, blocs neufs « dédiés » ouverts la semaine d'avant, montant des prix) ; le jour J la salle est réservée aux compétiteurs de 10 h à 17 h, ils grimpent en 3D, puis classement, remise des prix et bilan | Une compétition du début à la fin, avec un bilan financier (inscriptions, prix, organisation) et de réputation (avis des compétiteurs, effet « bouche à oreille » les jours suivants) |

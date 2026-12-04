@@ -345,3 +345,25 @@ b.neg { color: #b8382f; }
 .dock-menu { max-height: calc(100vh - 140px); overflow-y: auto; }
 .dock-menu .menu-section { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
 .building-card button.link { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }
+
+/* ---------- Agenda, questions (phase 8) ---------- */
+.agenda section h4 { margin: 14px 0 6px; font-size: 13px; }
+.agenda .card { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.agenda .card.highlight { border: 2px solid var(--accent); }
+.agenda .card p { margin: 0; }
+.agenda .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.agenda .form-grid label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 12px; }
+.agenda .form-grid input, .agenda .form-grid select { font: inherit; font-weight: 400; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.agenda .tabs button { position: relative; }
+.agenda .tabs .badge, .modal .tabs .badge {
+  position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 3px;
+  background: #d6453d; color: #fff; font-size: 10px; font-style: normal; line-height: 16px;
+}
+.ranking { margin: 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.question { display: flex; flex-direction: column; gap: 6px; }
+.question .choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.question .outcome { color: var(--accent); font-weight: 600; }
+.inbox li.ask { border-left-color: var(--accent); background: #fff6ea; }
+.promo { color: #c8473b; }
+.hud-event { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 12; background: var(--accent); color: #fff; font-weight: 700; padding: 6px 14px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: 13px; }
