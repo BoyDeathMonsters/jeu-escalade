@@ -1,4 +1,6 @@
-# Jeu de gestion de salle d'escalade (nom à venir)
+# Boulders Tycoon — jeu de gestion de salle d'escalade
+
+<img src="public/icon.svg" width="96" alt="Logo Boulders Tycoon">
 
 Tycoon réaliste de salle de bloc en 3D low-poly. Plan : [PLAN.md](PLAN.md) · Game design : [docs/GDD.md](docs/GDD.md) · MVP : [docs/MVP.md](docs/MVP.md)
 

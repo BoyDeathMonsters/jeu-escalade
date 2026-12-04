@@ -1,6 +1,6 @@
 // Service worker : le jeu marche hors ligne après une première visite.
 // Réseau d'abord (toujours la dernière version en ligne), cache en secours ; les radios ne passent pas par ici.
-const CACHE = 'crux-manager-v1';
+const CACHE = 'boulders-tycoon-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

@@ -1,7 +1,7 @@
 # Jeu de gestion de salle d'escalade — Plan d'actions
 
 > Document vivant : on le modifie ensemble au fil du projet.
-> Nom de code provisoire : **« Crux Manager »** (à changer).
+> Nom du jeu : **« Boulders Tycoon »**.
 > Dernière mise à jour : 2026-12-02
 
 ---
