@@ -451,3 +451,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 .settings .row.check { justify-content: flex-start; gap: 8px; }
 .settings .row { gap: 12px; }
 .settings .modal, .modal.settings { width: min(980px, 96vw); }
+.music-source { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.music-source .tabs.wrap { flex-wrap: wrap; }
+.music-source .radio-url { display: flex; flex-direction: column; gap: 2px; }
+.music-source input[type=url] { font: inherit; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; }

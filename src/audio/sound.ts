@@ -11,7 +11,10 @@ export class SoundEngine {
   private sfx!: GainNode;
   private ambience!: GainNode;
   private music!: GainNode;
-  private crowd: GainNode | null = null;
+  /** Lecteur pour tes fichiers et la radio (la musique générée passe par Web Audio). */
+  private player: HTMLAudioElement | null = null;
+  private playlist: string[] = [];
+  private track = 0;
   private last = new Map<string, number>();
   private musicTimer: number | null = null;
   private nextBar = 0;
@@ -39,7 +42,6 @@ export class SoundEngine {
     this.music = ctx.createGain();
     for (const g of [this.sfx, this.ambience, this.music]) g.connect(this.master);
     this.apply(this.settings);
-    this.startCrowd();
     this.startMusic();
   }
 
@@ -50,8 +52,53 @@ export class SoundEngine {
     this.master.gain.setTargetAtTime(s.master, t, 0.05);
     this.sfx.gain.setTargetAtTime(s.sfx, t, 0.05);
     this.ambience.gain.setTargetAtTime(s.ambience, t, 0.05);
-    this.music.gain.setTargetAtTime(s.music * 0.5, t, 0.2);
+    this.music.gain.setTargetAtTime(s.musicSource === 'generee' ? s.music * 0.5 : 0, t, 0.2);
+    this.updatePlayer();
   }
+
+  // ------------------------------------------------------------ Tes musiques, radio
+
+  /** Fichiers audio choisis par le joueur (pour cette session : le navigateur ne garde pas les fichiers). */
+  setFiles(files: File[]): void {
+    for (const u of this.playlist) URL.revokeObjectURL(u);
+    this.playlist = files.map((f) => URL.createObjectURL(f));
+    this.track = 0;
+    if (this.player && this.settings.musicSource === 'fichiers') this.player.src = '';
+    this.updatePlayer();
+  }
+
+  get fileCount(): number {
+    return this.playlist.length;
+  }
+
+  /** Lecteur <audio> : suit la source, le volume, et passe au morceau suivant. */
+  private updatePlayer(): void {
+    const s = this.settings;
+    const wanted = s.musicSource === 'radio' ? s.radioUrl : s.musicSource === 'fichiers' ? this.playlist[this.track % Math.max(1, this.playlist.length)] : undefined;
+    if (!this.ctx) return; // pas avant le premier geste du joueur
+    if (!wanted) {
+      this.player?.pause();
+      return;
+    }
+    if (!this.player) {
+      this.player = new Audio();
+      this.player.preload = 'none';
+      this.player.addEventListener('ended', () => {
+        if (this.settings.musicSource !== 'fichiers' || !this.playlist.length) return;
+        this.track = (this.track + 1) % this.playlist.length;
+        this.player!.src = this.playlist[this.track]!;
+        void this.player!.play();
+      });
+    }
+    this.player.volume = Math.max(0, Math.min(1, s.master * s.music));
+    if (this.player.src !== wanted) {
+      this.player.src = wanted;
+      this.player.play().catch(() => this.onError?.());
+    } else if (this.player.paused) this.player.play().catch(() => this.onError?.());
+  }
+
+  /** Appelé si la radio ou le fichier ne peut pas être lu (adresse invalide, hors ligne…). */
+  onError: (() => void) | null = null;
 
   /** Limite la cadence d'un même son (vitesses rapides, foule). */
   private ok(kind: string, minMs: number): boolean {
@@ -156,34 +203,9 @@ export class SoundEngine {
 
   // ------------------------------------------------------------ Ambiance
 
-  private startCrowd(): void {
-    const ctx = this.ctx!;
-    const len = ctx.sampleRate * 4;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < len; i++) {
-      b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02; // bruit « brun » : brouhaha lointain
-      d[i] = b * 3.5;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = 500;
-    f.Q.value = 0.6;
-    this.crowd = ctx.createGain();
-    this.crowd.gain.value = 0;
-    src.connect(f).connect(this.crowd).connect(this.ambience);
-    src.start();
-  }
-
-  /** Appelé à chaque image : brouhaha selon le monde présent, et de temps en temps une prise qui claque. */
+  /** Appelé à chaque image : de temps en temps une prise qui claque (plus il y a de monde, plus souvent). */
   updateCrowd(clients: number, open: boolean, dtMs: number): void {
-    if (!this.ctx || !this.crowd) return;
-    const target = open ? Math.min(0.5, 0.06 + clients / 120) : 0;
-    this.crowd.gain.setTargetAtTime(target, this.ctx.currentTime, 0.8);
+    if (!this.ctx) return;
     if (open && clients > 0 && Math.random() < (dtMs / 1000) * Math.min(1.5, clients / 25) && this.ok('clack', 300)) {
       const t = this.ctx.currentTime;
       this.noise(t, 0.04, 0.12, this.ambience, 'bandpass', 1800 + Math.random() * 1200);
@@ -207,7 +229,7 @@ export class SoundEngine {
       while (this.nextBar < ctx.currentTime + 2) {
         const ch = chords[this.bar % chords.length]!;
         const t = this.nextBar;
-        if (this.settings.music > 0) {
+        if (this.settings.music > 0 && this.settings.musicSource === 'generee') {
           // Nappe
           for (const f of ch) this.tone(f, t, beat * 4, 'triangle', 0.025, this.music);
           // Basse

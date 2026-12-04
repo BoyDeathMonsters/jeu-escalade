@@ -33,6 +33,7 @@ import { ProgressModal } from './ProgressUi';
 import { Tutorial } from './Tutorial';
 import { settings } from './settings';
 import { LANGS, t } from './i18n';
+import { sound } from '../audio';
 import { isUnlocked, lockReason } from '../sim/career';
 import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
 import { jobEstimateDays } from '../sim/staff';
@@ -383,6 +384,65 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   );
 }
 
+const RADIOS = [
+  { label: 'FIP', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3' },
+  { label: 'FIP Groove', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3' },
+  { label: 'FIP Rock', url: 'https://icecast.radiofrance.fr/fiprock-midfi.mp3' },
+  { label: 'FIP Electro', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3' },
+  { label: 'France Inter', url: 'https://icecast.radiofrance.fr/franceinter-midfi.mp3' },
+];
+
+/** Musique : celle du jeu, tes fichiers audio, une radio en ligne, ou rien. */
+function MusicSource() {
+  const st = useStore(settings);
+  const [error, setError] = useState(false);
+  const [, setFiles] = useState(0);
+  useEffect(() => {
+    sound.onError = () => setError(true);
+    return () => void (sound.onError = null);
+  }, []);
+  const src = st.musicSource;
+  return (
+    <div class="music-source">
+      <span class="tabs">
+        {(['generee', 'fichiers', 'radio', 'aucune'] as const).map((k) => (
+          <button key={k} class={src === k ? 'active' : ''} onClick={() => { setError(false); settings.set({ musicSource: k }); }}>{t(`set.music.${k}`)}</button>
+        ))}
+      </span>
+      {src === 'fichiers' && (
+        <label class="file">
+          <input
+            type="file"
+            accept="audio/*"
+            multiple
+            onChange={(e) => {
+              setError(false);
+              sound.unlock();
+              sound.setFiles([...(e.currentTarget.files ?? [])]);
+              setFiles(sound.fileCount);
+            }}
+          />
+          <span class="muted small">{sound.fileCount ? t('set.music.files', { n: sound.fileCount }) : t('set.music.pick')}</span>
+        </label>
+      )}
+      {src === 'radio' && (
+        <>
+          <span class="tabs wrap">
+            {RADIOS.map((r) => (
+              <button key={r.url} class={st.radioUrl === r.url ? 'active' : ''} onClick={() => { setError(false); settings.set({ radioUrl: r.url }); }}>📻 {r.label}</button>
+            ))}
+          </span>
+          <label class="radio-url">
+            <span class="muted small">{t('set.music.radioUrl')}</span>
+            <input type="url" value={st.radioUrl} onChange={(e) => { setError(false); settings.set({ radioUrl: e.currentTarget.value.trim() }); }} />
+          </label>
+        </>
+      )}
+      {error && <p class="error small">⚠ {t('set.music.error')}</p>}
+    </div>
+  );
+}
+
 /** Paramètres : la salle, le son, l'affichage, la langue, le tutoriel et les commandes. */
 function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
   useModal();
@@ -429,6 +489,7 @@ function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
             {slider('sfx', t('set.sfx'))}
             {slider('ambience', t('set.ambience'))}
             {slider('music', t('set.music'))}
+            <MusicSource />
             <h4>🖥️ {t('set.display')}</h4>
             <label class="row">
               {t('set.quality')}

@@ -20,10 +20,14 @@ export interface Settings {
   lang: Lang;
   /** Tutoriel affiché (nouvelle partie). */
   tutorial: boolean;
+  /** Musique : générée par le jeu, tes fichiers, une radio en ligne, ou rien. */
+  musicSource: 'generee' | 'fichiers' | 'radio' | 'aucune';
+  /** Adresse de la radio (flux https). */
+  radioUrl: string;
 }
 
 const KEY = 'crux-settings';
-export const DEFAULT_SETTINGS: Settings = { master: 0.8, sfx: 0.8, ambience: 0.5, music: 0.35, quality: 'haute', uiScale: 1, colorblind: false, lang: 'fr', tutorial: true };
+export const DEFAULT_SETTINGS: Settings = { master: 0.8, sfx: 0.8, ambience: 0.5, music: 0.35, quality: 'haute', uiScale: 1, colorblind: false, lang: 'fr', tutorial: true, musicSource: 'generee', radioUrl: 'https://icecast.radiofrance.fr/fip-midfi.mp3' };
 
 function load(): Settings {
   try {

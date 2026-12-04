@@ -195,4 +195,4 @@ function OtherTab() {
 render(<App />, document.getElementById('app') as HTMLElement);
 
 // Accès console pour le debug (window.__game.state, window.__driver…)
-Object.assign(window, { __game: game, __driver: driver, __tools: tools, __scene: scene });
+Object.assign(window, { __game: game, __driver: driver, __tools: tools, __scene: scene, __sound: sound, __settings: settings });
