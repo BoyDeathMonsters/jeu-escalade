@@ -213,7 +213,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 6.5 | Ouverture déléguée : l'ouvreur crée des blocs automatiquement selon un brief (niveaux, couleurs, style) | Un ouvreur compétent produit des blocs bien cotés ; un débutant fait plus d'erreurs de cotation · ✅ tests (erreurs de cotation : compétent < 20 %, débutant nettement plus ; chantier démontage → brief → réouverture) |
 | 6.6 | Moral, fatigue et départ des employés | Test : des heures sup prolongées augmentent le risque de démission · ✅ test (4 semaines de rush : bien plus de démissions) |
 
-### Phase 7 — Améliorations et extensions 🟡 livrée le 2026-12-04, à valider (7.6 plus tard)
+### Phase 7 — Améliorations et extensions 🟡 livrée le 2026-12-04, à valider (7.6 et 7.7 plus tard)
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 7.1 | Système générique d'annexe (coût, emprise, entretien, revenu, effet sur l'humeur) | Une nouvelle annexe s'ajoute avec un seul fichier JSON · ✅ test : chaque fichier de src/data/annexes/ donne une annexe constructible et meublée (bibliothèque d'objets) ; 7 annexes livrées |
@@ -222,6 +222,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 7.4 | Boutique (chaussons, magnésie), espace kids, board d'entraînement LED, yoga, sauna | Chacun a un effet mesurable dans les statistiques · ✅ test (visites et recettes par annexe ; kids → plus de découvertes, board → abonnés forts plus fidèles) ; section Annexes dans 📊 ; board LED en taille réelle (3,6 × 3,6 m, 20 à 50° réglés au boîtier, bloc lumineux tiré au hasard) |
 | 7.5 | Extension du bâtiment (achat de cellule voisine, grands travaux) | Coût élevé, chantier de plusieurs semaines, surface ajoutée jouable · ✅ test (60 000 €, 12 jours de travaux, +10 m à l’est et loyer +900 €/mois ; un 2ᵉ agrandissement ensuite : 70 000 €, 14 jours) ; chantier visible derrière le mur |
 | 7.6 | *(bien plus tard)* Murs de voie (cordes, hauteur 10 à 18 m, assurage, moniteurs, cotation française en interne) | Débloqués par une grosse extension ; exigences de sécurité spécifiques |
+| 7.7 | Étages : quand un niveau a reçu un certain nombre d'agrandissements (seuil réglable dans le JSON, 2 par défaut), on peut construire un étage au-dessus (gros chantier, coût et loyer en plus). L'étage a sa propre surface aménageable (annexes, pans de bloc si la hauteur le permet) et peut à son tour être agrandi ; on y monte par un escalier (puis un ascenseur) | Test : l'étage n'est proposé qu'après le seuil d'agrandissements ; une fois fini, on y construit et les clients y montent par l'escalier ; la vue permet de passer d'un niveau à l'autre |
 
 ### Phase 8 — Événements et animation
 | # | Tâche | Critère d'acceptation |
@@ -294,3 +295,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Phase 6 validée ; phase 7 : une annexe = un fichier JSON posé comme une zone, mobilier choisi dans une bibliothèque d'objets ; agrandissement vers l'est ; murs de voie (7.6) toujours pour plus tard | Ajouter du contenu sans toucher au code |
 | 2026-12-04 | Rythme : test du joueur automatique (`tests/progression.test.ts`, rapport `docs/progression.md`). Aux prix réels, tout le bâtiment de départ se payait le 1er jour puis il fallait ≈ 3 mois sans rien acheter avant l'agrandissement (fini au jour 122). Baisse d'environ 30 % : murs 350 €/m², tapis 140 €/m², zones et annexes, loyer 1 800 €/mois, salaires −15 %, intérim 22 €/h ; agrandissements 60 000 € (12 j) puis 70 000 € (14 j). Résultat : 1er agrandissement lancé au jour 10, salle complète (4 pans, toutes les annexes) au jour 73 | 1 jour de jeu = 1 jour réel : attendre des mois était trop long (demande du joueur) |
 | 2026-12-04 | Multiple de temps libre : en plus de ×1 / ×3 / ×10, un champ accepte n'importe quel entier de ×1 à ×1000 (seulement en présence du joueur ; absent, toujours ×1) | Demande du joueur ; le calcul reste léger (≈ 0,2 ms par image à ×1000 avec 50 clients) |
+| 2026-12-04 | Ajout de 7.7 (étages) : après un certain nombre d'agrandissements sur le même niveau, on construit un étage, lui-même agrandissable | Demande du joueur : continuer à grandir quand la parcelle est pleine |
