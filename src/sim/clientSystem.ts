@@ -739,6 +739,7 @@ export class ClientSystem implements System {
     const grade = trueGrade(bloc);
     c.fatigue += attemptFatigue(c.level, grade, c.stamina);
     if (c.comp) recordCompAttempt(s, c.comp, bloc.id, grade, a.success);
+    game.bus.emit('climb:end', { success: a.success, x: c.x, z: c.z });
     this.afterAttempt(game, c, bloc, a.reached, c, now);
     if (a.success) {
       st.sends++;

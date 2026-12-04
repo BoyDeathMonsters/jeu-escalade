@@ -3,6 +3,7 @@ import type { Game } from '../sim/game';
 import { MAX_SPEED, SPEEDS } from '../sim/state';
 import { activeCompetition, AGENDA_DATA, publicClosed } from '../sim/agenda';
 import { CAREER, type GameMode } from '../sim/career';
+import { t } from './i18n';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
@@ -43,7 +44,7 @@ function CustomSpeed({ game, onError }: { game: Game; onError: (text: string) =>
   return (
     <label
       class={`speed-custom${!paused && custom ? ' active' : ''}`}
-      title={`Multiple de temps au choix, de ×1 à ×${MAX_SPEED} : tape un nombre puis Entrée`}
+      title={t('hud.speedCustom', { max: MAX_SPEED })}
     >
       ×
       <input
@@ -129,7 +130,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
 
   const save = () => {
     onSave();
-    setToast({ text: 'Partie sauvegardée', ms: 2000 });
+    setToast({ text: t('hud.saved'), ms: 2000 });
   };
   const [choosing, setChoosing] = useState(false);
   const alerts = financialAlerts(game.state);
@@ -148,16 +149,16 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           <span data-testid="clients">👥 {game.state.clients.length}</span>
         </div>
         <div class="hud-block hud-time">
-          <span data-testid="day">{dayName(time.day)} · Semaine {weekOf(time.day) + 1}</span>
+          <span data-testid="day">{dayName(time.day)} · {t('hud.week')} {weekOf(time.day) + 1}</span>
           <strong data-testid="clock" class={clock.paused ? '' : 'running'}>
             {hh}<span class="colon">:</span>{mm}
           </strong>
           <em class={open ? 'open' : hours ? 'blocked' : 'closed'} data-testid="status" title={statusTitle}>
-            {open ? 'Ouvert' : hours ? 'Fermé ⚠' : 'Fermé'}
+            {open ? t('hud.open') : hours ? t('hud.blocked') : t('hud.closed')}
           </em>
           {!hours && (
             <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title="Saute la nuit jusqu'à 10:00">
-              Passer à l'ouverture ⏭
+              {t('hud.skip')}
             </button>
           )}
         </div>
@@ -183,9 +184,9 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
         </div>
         <div class="hud-block hud-actions">
           <button onClick={save} title="La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes">
-            Sauvegarder
+            {t('hud.save')}
           </button>
-          <button onClick={() => setChoosing(true)}>Nouvelle partie</button>
+          <button onClick={() => setChoosing(true)}>{t('hud.newGame')}</button>
         </div>
       </header>
       {comp && publicClosed(game.state) && (

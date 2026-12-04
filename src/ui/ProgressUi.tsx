@@ -3,6 +3,7 @@ import { CAREER, careerMetrics, goalsStatus, isUnlocked, TIERS, unlockTier, type
 import type { Game } from '../sim/game';
 import { countryCode, managerXpFor, PACK_TYPES, proBonusValue, proDef, PRO_DEFS, PROS, proSlots, RARITIES, type Opening, type ProDef } from '../sim/pros';
 import { formatMoney } from './format';
+import { sound } from '../audio';
 import { useModal } from './StatsUi';
 import { useStore } from './store';
 import type { ToolController } from './tools';
@@ -214,7 +215,14 @@ function PackOpening({ opening, onClose }: { opening: Opening; onClose: () => vo
   const [shown, setShown] = useState(0);
   const all = shown >= opening.cards.length;
   return (
-    <div class="pack-opening" onClick={() => (all ? onClose() : setShown(shown + 1))}>
+    <div
+      class="pack-opening"
+      onClick={() => {
+        if (all) return onClose();
+        sound.card(RARITIES.indexOf(proDef(opening.cards[shown]!.id)!.rarity));
+        setShown(shown + 1);
+      }}
+    >
       <h3>{PROS.packs[opening.pack].icon} {PROS.packs[opening.pack].label}</h3>
       <div class="cards">
         {opening.cards.map((c, i) => {

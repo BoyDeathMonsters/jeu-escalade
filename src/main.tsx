@@ -10,8 +10,10 @@ import { installSystems } from './sim/clientSystem';
 import { TimeDriver } from './sim/driver';
 import { Game } from './sim/game';
 import { DIFFICULTIES, financialAlerts, type Difficulty } from './sim/economy';
-import { formatDuration, realStart } from './sim/time';
+import { formatDuration, isOpen, realStart } from './sim/time';
 import { Hud, type NewGameChoice } from './ui/Hud';
+import { sound } from './audio';
+import { settings } from './ui/settings';
 import { AbsenceModal } from './ui/StatsUi';
 import type { AbsenceReport } from './sim/clientSystem';
 import './style.css';
@@ -85,10 +87,30 @@ const scene = new GymScene(document.getElementById('viewport') as HTMLElement, g
 const tools = new ToolController(game, scene);
 game.bus.on('fx:money', ({ cents, x, z }) => {
   if (x !== undefined && z !== undefined) scene.moneyFx(x, z, cents);
+  if (cents > 0) sound.cash();
+  else sound.spend();
 });
+
+// ---------- Sons (10.2) et réglages (10.4) ----------
+const unlockAudio = () => sound.unlock();
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
+for (const ev of ['wall:built', 'zone:built', 'decor:built'] as const) game.bus.on(ev, () => sound.build());
+game.bus.on('climb:end', ({ success }) => (success ? sound.send() : sound.fall()));
+game.bus.on('inbox:new', () => sound.bell());
+const applySettings = () => {
+  const st = settings.get();
+  document.documentElement.style.setProperty('zoom', String(st.uiScale));
+  scene.setQuality(st.quality);
+  scene.setColorblind(st.colorblind);
+  uiDirty = true;
+};
+
 const frameListeners = new Set<() => void>();
 let uiDirty = true;
 game.bus.onAny(() => (uiDirty = true));
+applySettings();
+settings.subscribe(applySettings);
 const subscribeFrame = (fn: () => void) => {
   frameListeners.add(fn);
   return () => frameListeners.delete(fn);
@@ -104,6 +126,7 @@ function frame(now: number) {
   lastFrame = now;
   pump();
   scene.render(dt, game.state);
+  sound.updateCrowd(game.state.clients.length, isOpen(game.state.time.minute), dt);
 
   fpsAcc += dt;
   fpsFrames++;

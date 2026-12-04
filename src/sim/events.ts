@@ -35,6 +35,8 @@ export interface GameEvents {
   'agenda:changed': Record<string, never>;
   'career:changed': Record<string, never>;
   'pros:changed': Record<string, never>;
+  /** Fin d'un essai (effet sonore) : enchaîné, ou chute sur le tapis. */
+  'climb:end': { success: boolean; x: number; z: number };
 }
 
 type Handler<P> = (payload: P) => void;

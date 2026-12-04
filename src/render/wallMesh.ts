@@ -30,6 +30,8 @@ export function buildWallMesh(
     labels?: Map<number, string>;
     /** Pan fermé (chantier) : rubalise devant les tapis. */
     closed?: boolean;
+    /** Aide daltonisme : lettre de la couleur du bloc sous la prise de départ. */
+    letters?: Map<number, string>;
   } = {},
 ): THREE.Group {
   const root = new THREE.Group();
@@ -62,7 +64,7 @@ export function buildWallMesh(
       panel.add(tNuts(W, s.length));
       const focus = opts.focusBlocId;
       for (const h of opts.holds ?? [])
-        if (h.seg === i && !h.broken) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId)));
+        if (h.seg === i && !h.broken) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId), opts.letters?.get(h.blocId)));
     }
   });
 
@@ -136,7 +138,33 @@ export function buildWallMesh(
 }
 
 /** Prise posée sur son insert, dans le repère du panneau (centre du segment), avec le scotch de départ / top. */
-function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: string): THREE.Group {
+const letterTextures = new Map<string, THREE.CanvasTexture>();
+/** Pastille blanche avec la lettre de la couleur (J, V, B, R, N, Vi, Bc). */
+function letterTexture(letter: string): THREE.CanvasTexture {
+  const cached = letterTextures.get(letter);
+  if (cached) return cached;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.roundRect(2, 2, 60, 60, 12);
+  g.fill();
+  g.strokeStyle = '#1f2430';
+  g.lineWidth = 4;
+  g.stroke();
+  g.fillStyle = '#1f2430';
+  g.font = `900 ${letter.length > 1 ? 30 : 40}px "Segoe UI", system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(letter, 32, 35);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  letterTextures.set(letter, t);
+  return t;
+}
+
+function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: string, letter?: string): THREE.Group {
   const { u, s } = insertLocal(W, h.ix, h.iy);
   const g = new THREE.Group();
   g.position.set(u, s - L / 2, PANEL_T / 2);
@@ -151,6 +179,11 @@ function placeHold(h: PlacedHold, W: number, L: number, dim = false, tagColor?: 
       const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.07), mat(tagColor ?? '#f7f5ee'));
       tape.position.set(dx, -r * HOLD_VISUAL_SCALE - 0.045, 0.002);
       g.add(tape);
+    }
+    if (letter && h.role === 'start') {
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshBasicMaterial({ map: letterTexture(letter), transparent: true }));
+      tag.position.set(0, -r * HOLD_VISUAL_SCALE - 0.19, 0.004);
+      g.add(tag);
     }
   }
   g.userData.holdId = h.id;

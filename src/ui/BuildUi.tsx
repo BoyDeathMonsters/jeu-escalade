@@ -30,6 +30,9 @@ import { ExtensionModal } from './ExtensionUi';
 import { pendingQuestions, unreadCount } from '../sim/inbox';
 import { AgendaModal } from './AgendaUi';
 import { ProgressModal } from './ProgressUi';
+import { Tutorial } from './Tutorial';
+import { settings } from './settings';
+import { LANGS, t } from './i18n';
 import { isUnlocked, lockReason } from '../sim/career';
 import { blocAgeDays, meanAgeDays, wallWear } from '../sim/upkeep';
 import { jobEstimateDays } from '../sim/staff';
@@ -86,6 +89,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
+      {!ui.editor && <Tutorial game={game} />}
       {ui.progressOpen && <ProgressModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
@@ -155,27 +159,27 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
           )}
         </ul>
       )}
-      <button class="dock-btn" title="Messages" onClick={() => tools.ui.set({ inboxOpen: true })}>
+      <button class="dock-btn" title={t('dock.messages')} onClick={() => tools.ui.set({ inboxOpen: true })}>
         🔔{unread > 0 && <i class="badge">{unread > 9 ? '9+' : unread}</i>}
       </button>
-      <button class="dock-btn" title="Progression : carrière, pros, packs" onClick={() => tools.ui.set({ progressOpen: packs > 0 ? 'packs' : 'carriere' })}>
+      <button class="dock-btn" title={t('dock.progress')} onClick={() => tools.ui.set({ progressOpen: packs > 0 ? 'packs' : 'carriere' })}>
         ⭐{packs > 0 && <i class="badge">{packs}</i>}
       </button>
-      <button class="dock-btn" title="Paramètres : ma salle, commandes" onClick={() => tools.ui.set({ settingsOpen: true })}>⚙️</button>
-      <button class="dock-btn" title="Agenda : compétitions, cours, groupes, imprévus" onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>
+      <button class="dock-btn" title={t('dock.settings')} onClick={() => tools.ui.set({ settingsOpen: true })}>⚙️</button>
+      <button class="dock-btn" title={t('dock.agenda')} onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>
         📅{questions > 0 && <i class="badge">{questions}</i>}
       </button>
-      <button class="dock-btn" title="Personnel : équipe, recrutement, chantiers, lavage" onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
-      <button class="dock-btn" title="Compta : bilan, tarifs, abonnés, banque" onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>
-      <button class="dock-btn" title="Fréquentation et avis" onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
-      <button class="dock-btn" title="Acheter des prises et des packs" onClick={() => tools.setShop(true)}>🛒</button>
+      <button class="dock-btn" title={t('dock.staff')} onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
+      <button class="dock-btn" title={t('dock.finance')} onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>
+      <button class="dock-btn" title={t('dock.stats')} onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
+      <button class="dock-btn" title={t('dock.shop')} onClick={() => tools.setShop(true)}>🛒</button>
       {current ? (
         <button class="dock-btn main active" title={`${current.label} : cliquer pour arrêter (Échap)`} onClick={() => tools.setTool('select')}>
           {current.icon}
           <i class="close">✕</i>
         </button>
       ) : (
-        <button class={`dock-btn main ${open ? 'open' : ''}`} title="Construire et aménager" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button class={`dock-btn main ${open ? 'open' : ''}`} title={t('dock.build')} aria-expanded={open} onClick={() => setOpen(!open)}>
           🏗️
         </button>
       )}
@@ -379,35 +383,84 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   );
 }
 
-/** Paramètres : la salle (nom, surface, loyer, agrandissement, ouverture) et les commandes. */
+/** Paramètres : la salle, le son, l'affichage, la langue, le tutoriel et les commandes. */
 function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
   useModal();
+  const st = useStore(settings);
   const close = () => tools.ui.set({ settingsOpen: false });
   const [name, setName] = useState(game.state.gym.name);
+  const slider = (key: 'master' | 'sfx' | 'ambience' | 'music', label: string) => (
+    <label class="row">
+      {label}
+      <span class="slider">
+        <input type="range" min={0} max={1} step={0.05} value={st[key]} onInput={(e) => settings.set({ [key]: Number(e.currentTarget.value) })} />
+        <i>{Math.round(st[key] * 100)} %</i>
+      </span>
+    </label>
+  );
   return (
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal finance-modal settings">
         <header>
-          <h3>⚙️ Paramètres</h3>
+          <h3>⚙️ {t('set.title')}</h3>
           <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
         </header>
-        <h4>Ma salle</h4>
-        <label class="row">
-          Nom de la salle
-          <span>
-            <input type="text" maxLength={30} value={name} onInput={(e) => setName(e.currentTarget.value)} />{' '}
-            <button disabled={name.trim() === game.state.gym.name} onClick={() => tools.run({ type: 'renameGym', name })}>Renommer</button>
-          </span>
-        </label>
-        <BuildingCard game={game} tools={tools} />
-        <h4>Commandes</h4>
-        <ul class="plain small">
-          <li><b>Clic</b> : sélectionner · <b>clic gauche glissé</b> : déplacer la vue</li>
-          <li><b>Molette</b> : zoom · <b>molette enfoncée glissée</b> (ou clic droit) : tourner</li>
-          <li><b>ZQSD / flèches</b> : déplacer · <b>A / E</b> : pivoter</li>
-          <li><b>🏗️</b> (en bas à droite) : construire · <b>M</b> pan · <b>B</b> brosses · <b>X</b> démolir · <b>Échap</b> : annuler</li>
-          <li><b>Espace</b> : pause · <b>1 / 2 / 3</b> : ×1 / ×3 / ×10 · champ « × … » : vitesse au choix</li>
-        </ul>
+        <div class="settings-grid">
+          <section>
+            <h4>{t('set.gym')}</h4>
+            <label class="row">
+              {t('set.name')}
+              <span>
+                <input type="text" maxLength={30} value={name} onInput={(e) => setName(e.currentTarget.value)} />{' '}
+                <button disabled={name.trim() === game.state.gym.name} onClick={() => tools.run({ type: 'renameGym', name })}>{t('set.rename')}</button>
+              </span>
+            </label>
+            <BuildingCard game={game} tools={tools} />
+            <h4>{t('set.controls')}</h4>
+            <ul class="plain small">
+              {(['set.controls.1', 'set.controls.2', 'set.controls.3', 'set.controls.4', 'set.controls.5'] as const).map((k) => (
+                <li key={k} dangerouslySetInnerHTML={{ __html: t(k) }} />
+              ))}
+            </ul>
+          </section>
+          <section>
+            <h4>🔊 {t('set.sound')}</h4>
+            {slider('master', t('set.master'))}
+            {slider('sfx', t('set.sfx'))}
+            {slider('ambience', t('set.ambience'))}
+            {slider('music', t('set.music'))}
+            <h4>🖥️ {t('set.display')}</h4>
+            <label class="row">
+              {t('set.quality')}
+              <span class="tabs">
+                {(['haute', 'basse'] as const).map((q) => (
+                  <button key={q} class={st.quality === q ? 'active' : ''} onClick={() => settings.set({ quality: q })}>{t(`set.quality.${q}`)}</button>
+                ))}
+              </span>
+            </label>
+            <label class="row">
+              {t('set.uiScale')}
+              <span class="tabs">
+                {[0.85, 1, 1.15, 1.3].map((k) => (
+                  <button key={k} class={st.uiScale === k ? 'active' : ''} onClick={() => settings.set({ uiScale: k })}>{Math.round(k * 100)} %</button>
+                ))}
+              </span>
+            </label>
+            <label class="row check">
+              <input type="checkbox" checked={st.colorblind} onChange={() => settings.set({ colorblind: !st.colorblind })} /> {t('set.colorblind')}
+            </label>
+            <h4>🌍 {t('set.lang')}</h4>
+            <span class="tabs">
+              {LANGS.map((l) => (
+                <button key={l.id} class={st.lang === l.id ? 'active' : ''} onClick={() => settings.set({ lang: l.id })}>{l.label}</button>
+              ))}
+            </span>
+            <h4>🎓 {t('set.tutorial')}</h4>
+            <label class="row check">
+              <input type="checkbox" checked={st.tutorial} onChange={() => settings.set({ tutorial: !st.tutorial })} /> {t('set.tutorial.show')}
+            </label>
+          </section>
+        </div>
       </div>
     </div>
   );

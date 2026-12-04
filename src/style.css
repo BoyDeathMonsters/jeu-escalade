@@ -429,3 +429,25 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 @keyframes legend-glow { from { box-shadow: 0 0 30px #ffcc33; } to { box-shadow: 0 0 60px #ffcc33, 0 0 100px #ffb300; } }
 .pro-card .country { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 2px 7px; border-radius: 6px; background: var(--rarity); color: #fff; }
 .pro-card .flag { min-height: 30px; display: flex; align-items: center; }
+
+/* ---------- Finition (phase 10) ---------- */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.settings .slider { display: inline-flex; align-items: center; gap: 8px; }
+.settings .slider input { width: 150px; accent-color: var(--accent); }
+.settings .slider i { font-style: normal; width: 44px; text-align: right; color: var(--muted); }
+.tutorial {
+  position: fixed; left: 12px; top: 128px; z-index: 11; width: 340px; max-width: calc(100% - 24px);
+  background: var(--card); border: 2px solid var(--accent); border-radius: 14px; padding: 10px 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 13px;
+}
+.tutorial header { display: flex; align-items: center; gap: 8px; }
+.tutorial header .icon { margin-left: auto; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; }
+.tutorial .steps { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tutorial .steps li { color: var(--muted); }
+.tutorial .steps li.ok { color: #2f8a46; }
+.tutorial .steps li.now { color: var(--ink); font-weight: 700; }
+.tutorial .how { margin: 6px 0 0; background: var(--bg); border-radius: 10px; padding: 8px; line-height: 1.4; }
+.tutorial.done button { margin-top: 6px; font: inherit; font-weight: 700; color: #fff; background: var(--green); border: 0; border-radius: 9px; padding: 6px 12px; cursor: pointer; }
+.settings .row.check { justify-content: flex-start; gap: 8px; }
+.settings .row { gap: 12px; }
+.settings .modal, .modal.settings { width: min(980px, 96vw); }

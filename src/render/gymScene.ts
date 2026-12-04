@@ -180,14 +180,27 @@ export class GymScene {
   // ------------------------------------------------------------ Contenu de la salle
 
   /** Reconstruit pans et zones depuis l'état (appelé après chaque modification). */
+  private colorblind = false;
+  private lastState: GameState | null = null;
+
+  /** Aide daltonisme (10.4) : lettre de la couleur sous la prise de départ de chaque bloc. */
+  setColorblind(on: boolean): void {
+    if (on === this.colorblind) return;
+    this.colorblind = on;
+    if (this.lastState) this.syncWorld(this.lastState);
+  }
+
   syncWorld(state: GameState): void {
+    this.lastState = state;
     disposeTree(this.world);
     this.world.clear();
     const nav = computeNav(state);
     const labels = new Map(state.gym.blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex]));
+    const LETTERS: Record<string, string> = { jaune: 'J', vert: 'V', bleu: 'B', rouge: 'R', noir: 'N', violet: 'Vi', blanc: 'Bc' };
+    const letters = this.colorblind ? new Map(state.gym.blocs.map((b) => [b.id, LETTERS[b.label ?? b.color] ?? '?'])) : undefined;
     for (const w of state.gym.walls)
       this.world.add(
-        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels, closed: w.closed }),
+        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels, closed: w.closed, letters }),
       );
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
     for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));
@@ -288,6 +301,20 @@ export class GymScene {
   /** Billets qui volent à un endroit de la salle (paiement d'un client, construction). */
   moneyFx(x: number, z: number, cents: number): void {
     this.money.spawn(x, z, cents);
+  }
+
+  /** Qualité graphique (10.4) : haute = ombres et pleine résolution ; basse = pour les petits PC. */
+  setQuality(q: 'haute' | 'basse'): void {
+    const high = q === 'haute';
+    if (this.renderer.shadowMap.enabled !== high) {
+      this.renderer.shadowMap.enabled = high;
+      this.scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true;
+      });
+    }
+    this.renderer.setPixelRatio(high ? Math.min(window.devicePixelRatio, 2) : 1);
+    this.resize();
   }
 
   private doormatTop: THREE.Mesh | null = null;
