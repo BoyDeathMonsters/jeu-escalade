@@ -7,7 +7,9 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1000 }, // Three.js pèse ~500 ko à lui seul
 
   test: {
-    include: ['tests/**/*.test.ts'],
+    // L'équilibrage sur 52 semaines (9.3) est long : seulement avec « npm run balance »
+    include: process.env.npm_lifecycle_event === 'balance' ? ['tests/balance.test.ts'] : ['tests/**/*.test.ts'],
+    exclude: process.env.npm_lifecycle_event === 'balance' ? [] : ['tests/balance.test.ts', 'node_modules/**'],
     environment: 'node',
   },
 });
