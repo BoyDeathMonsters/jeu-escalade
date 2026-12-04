@@ -28,6 +28,8 @@ export interface Wall extends WallSpec {
   builtDay: number;
   wallCostCents: number;
   matsCostCents: number;
+  /** Fermé au public (démontage, ouverture de nouveaux blocs). */
+  closed?: boolean;
 }
 
 /** Décor posé contre un mur du bâtiment (brosses…) : purement esthétique. */
@@ -379,6 +381,7 @@ export function isRectReachable(nav: NavMap, r: Rect): boolean {
 
 export function wallIssues(state: GameState, wall: Wall, nav: NavMap = computeNav(state)): string[] {
   const issues: string[] = [];
+  if (wall.closed) issues.push('Fermé (chantier)');
   if (!wall.mats) issues.push('Pas de tapis');
   if (profileMetrics(wall.segments).height > CONSTRUCTION.maxBoulderHeightM + EPS) issues.push('Trop haut pour du bloc');
   if (!isRectReachable(nav, wallMatsRect(wall))) issues.push("Inaccessible depuis l'entrée");

@@ -7,6 +7,8 @@ import type { Bloc, PlacedHold } from './setting';
 import { createRng, type RngState } from './rng';
 import { DIFFICULTIES, initialFinance, type Difficulty, type Finance } from './economy';
 import type { WeekStats } from './money';
+import { emptyInbox, type Inbox } from './inbox';
+import { emptyStaff, type Job, type Staff } from './staff';
 
 export type Speed = 1 | 3 | 10;
 export const SPEEDS: readonly Speed[] = balance.time.speeds as Speed[];
@@ -43,6 +45,10 @@ export interface GameState {
     decor: Decor[];
     /** Prises propres en stock, par « modèle:couleur ». */
     holdStock: HoldStock;
+    /** Prises démontées, à laver avant de resservir. */
+    dirtyStock: HoldStock;
+    /** Lavage en cours : prêt le matin du jour indiqué. */
+    washing: { readyDay: number; stock: HoldStock } | null;
     holds: PlacedHold[];
     blocs: Bloc[];
     gradeScale: GradeScale;
@@ -52,6 +58,12 @@ export interface GameState {
   };
   /** Tarifs, abonnés, carnets, emprunts, découvert (phase 5). */
   finance: Finance;
+  /** Employés et candidats (phase 6). */
+  staff: Staff;
+  /** Chantiers en cours (démontage, ouverture déléguée). */
+  jobs: Job[];
+  /** Messages au gérant. */
+  inbox: Inbox;
   /** Clients présents dans la salle. */
   clients: Client[];
   stats: { days: DayStats[]; weeks: WeekStats[] };
@@ -78,8 +90,11 @@ export function createInitialState(
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: DIFFICULTIES[difficulty].startMoneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    gym: { name: balance.start.gymName, money: DIFFICULTIES[difficulty].startMoneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
     finance: initialFinance(difficulty),
+    staff: emptyStaff(),
+    jobs: [],
+    inbox: emptyInbox(),
     clients: [],
     stats: { days: [], weeks: [] },
   };

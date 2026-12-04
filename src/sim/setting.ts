@@ -17,6 +17,10 @@ export interface PlacedHold extends InsertRef {
   role: HoldRole;
   /** Rotation autour de la vis, en degrés (0 = bord vers le haut). */
   rot: number;
+  /** Usure : 0 propre → 1 très gommée. */
+  wear?: number;
+  spun?: boolean;
+  broken?: boolean;
 }
 
 export interface Bloc {
@@ -36,6 +40,10 @@ export interface Bloc {
    * Changer l'étiquette ne demande pas de démonter le bloc, comme en salle.
    */
   label?: GradeColor | null;
+  /** Gommage moyen des prises de main (0 propre → 1 très gommé) : le bloc devient plus dur. */
+  wear?: number;
+  /** Prise tournée ou cassée : le bloc est fermé jusqu'à la réparation. */
+  incident?: { kind: 'spun' | 'broken'; holdId: number; day: number } | null;
 }
 
 /** Couleur de cotation annoncée aux grimpeurs (étiquette, sinon couleur des prises). */

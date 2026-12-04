@@ -1,0 +1,30 @@
+{
+  "comment": "Cycle des blocs (phase 6) : ancienneté, usure, incidents, lavage.",
+  "age": {
+    "freshWeeks": 3,
+    "demandLossPerWeek": 0.08,
+    "minDemand": 0.6,
+    "moodLossPerWeek": 0.04,
+    "maxMoodLoss": 0.25,
+    "complainAfterWeeks": 1.5
+  },
+  "wear": {
+    "perAttempt": 0.0012,
+    "gradePerFullWear": 1.2,
+    "brushesFactor": 0.7,
+    "cleanerFactor": 0.6
+  },
+  "incidents": {
+    "spunPerAttempt": 0.0002,
+    "brokenPerAttempt": 0.00004
+  },
+  "washing": {
+    "costPerHoldCents": 10,
+    "readyMinute": 480
+  },
+  "strip": {
+    "minutesPerHold": 1.5,
+    "ownerStart": 480,
+    "ownerEnd": 1200
+  }
+}

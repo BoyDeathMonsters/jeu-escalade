@@ -1,4 +1,5 @@
 import data from '../data/clients.json';
+import UPKEEP_DATA from '../data/upkeep.json';
 import { isWallOpenToPublic, profileMetrics, wallFrame, type NavMap, type Wall } from './building';
 import { COLOR_INFO, colorRange, MAX_GRADE, type GradeScale } from './grades';
 import { insertPoint } from './holds';
@@ -164,7 +165,7 @@ export function attractiveness(openBlocs: number, stars: number): number {
 export function openBlocs(state: GameState, nav?: NavMap): Bloc[] {
   const ok = new Map<number, boolean>();
   return state.gym.blocs.filter((b) => {
-    if (b.status !== 'open' || b.gradeIdx === null) return false;
+    if (b.status !== 'open' || b.gradeIdx === null || b.incident) return false;
     if (!ok.has(b.wallId)) {
       const w = state.gym.walls.find((x) => x.id === b.wallId);
       ok.set(b.wallId, !!w && isWallOpenToPublic(state, w, nav));
@@ -183,9 +184,11 @@ export const REFERENCE_BLOCS = data.arrivals.referenceBlocs;
 
 // ---------------------------------------------------------------- Choix du bloc (4.4)
 
+/** Difficulté ressentie : réelle (cachée) + gommage des prises. */
 export function trueGrade(b: Bloc): number {
-  return b.trueIdx ?? b.gradeIdx ?? 0;
+  return (b.trueIdx ?? b.gradeIdx ?? 0) + (b.wear ?? 0) * WEAR_GRADE;
 }
+const WEAR_GRADE = UPKEEP_DATA.wear.gradePerFullWear;
 
 export interface ChoiceContext {
   scale: GradeScale;

@@ -4,6 +4,7 @@ import { baseRate, dayRateTotal, type ProfileId } from './clients';
 import type { Game, System } from './game';
 import { cannotAfford, changeMoney, euros, LEDGER_INFO, ledgerTotal, weekStats } from './money';
 import { chance } from './rng';
+import { dailySalaryCost, interimDayCost } from './staff';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, OPEN_MINUTE } from './time';
 
@@ -178,7 +179,7 @@ export function openingCharges(state: GameState): { cat: 'salaires' | 'energie';
   const b = state.building;
   const openH = (CLOSE_MINUTE - OPEN_MINUTE) / 60;
   return [
-    { cat: 'salaires', cents: Math.round(openH * CHARGES.staffOnDuty * CHARGES.staffHourlyCents), label: `Accueil : ${openH} h × ${CHARGES.staffOnDuty} pers.` },
+    { cat: 'salaires', cents: interimDayCost(state), label: 'Intérim à l’accueil (heures non couvertes)' },
     { cat: 'energie', cents: Math.round(b.widthM * b.depthM * CHARGES.energyOpenPerM2HourCents * openH), label: 'Énergie (ouverture)' },
   ];
 }
@@ -187,7 +188,8 @@ export function openingCharges(state: GameState): { cat: 'salaires' | 'energie';
 export function monthlyRunningCosts(state: GameState): number {
   const day = midnightCharges(state).reduce((a, c) => a + c.cents, 0) + openingCharges(state).reduce((a, c) => a + c.cents, 0);
   const loans = state.finance.loans.reduce((a, l) => a + l.payment, 0);
-  return day * 30 + loans;
+  const salaries = state.staff.employees.reduce((a, e) => a + dailySalaryCost(e), 0);
+  return day * 30 + salaries * 30 + loans;
 }
 
 // ---------------------------------------------------------------- Alertes

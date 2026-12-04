@@ -5,6 +5,7 @@ import { addToStock, holdModel, PACKS, stockOf } from './holds';
 import { nextNormal } from './rng';
 import { cannotAfford, changeMoney } from './money';
 import { blocHolds, canPlaceHold, checkBloc, nextBlocName, type HoldRole } from './setting';
+import { returnHolds } from './upkeep';
 
 import CLIENT_DATA from '../data/clients.json';
 
@@ -141,6 +142,7 @@ export const SETTING_HANDLERS: Handlers = {
     const check = checkBloc(game.state, bloc);
     if (check.errors.length) return fail(check.errors[0] as string);
     bloc.status = 'open';
+    bloc.incident = null;
     bloc.gradeIdx = check.estimate?.index ?? null;
     bloc.trueIdx =
       bloc.gradeIdx === null ? null : Math.max(0, Math.min(MAX_GRADE, bloc.gradeIdx + nextNormal(game.state.rng, 0, CLIENT_DATA.behaviour.settingNoiseSd)));
@@ -161,7 +163,7 @@ export const SETTING_HANDLERS: Handlers = {
     const gym = game.state.gym;
     const bloc = gym.blocs.find((b) => b.id === id);
     if (!bloc) return fail('Bloc introuvable');
-    for (const h of blocHolds(game.state, id)) addToStock(gym.holdStock, h.model, h.color, 1);
+    returnHolds(game.state, bloc);
     gym.holds = gym.holds.filter((h) => h.blocId !== id);
     gym.blocs = gym.blocs.filter((b) => b.id !== id);
     game.bus.emit('stock:changed', {});

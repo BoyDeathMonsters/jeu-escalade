@@ -14,6 +14,8 @@ import {
 import type { Game } from './game';
 import { cannotAfford, changeMoney } from './money';
 import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
+import { STAFF_HANDLERS, type StaffCommand } from './staff';
+import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { SPEEDS, type Speed } from './state';
 import { isOpen, OPEN_MINUTE } from './time';
@@ -36,7 +38,9 @@ export type Command =
   | { type: 'placeDecor'; spec: DecorSpec }
   | { type: 'removeDecor'; id: number }
   | SettingCommand
-  | EconomyCommand;
+  | EconomyCommand
+  | UpkeepCommand
+  | StaffCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -57,6 +61,8 @@ const setPaused = (game: Game, paused: boolean): CommandResult => {
 export const COMMAND_HANDLERS: Handlers = {
   ...SETTING_HANDLERS,
   ...ECONOMY_HANDLERS,
+  ...UPKEEP_HANDLERS,
+  ...STAFF_HANDLERS,
   setSpeed(game, { speed }) {
     if (!SPEEDS.includes(speed)) return fail(`Vitesse inconnue : ${String(speed)}`);
     if (game.state.clock.speed !== speed) {
