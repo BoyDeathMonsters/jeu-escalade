@@ -232,7 +232,7 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 8.3 | Anniversaires, groupes scolaires, entreprises : des demandes arrivent dans les messages, on accepte ou on refuse ; le groupe vient à l'heure prévue (heures creuses), paie un forfait et grimpe | Réservations aux heures creuses avec effet sur le remplissage (fréquentation par heure) |
 | 8.4 | Événements aléatoires (une annonce dans les messages, deux ou trois choix) : panne de chauffage, contrôle sécurité, influenceur, canicule, fuite d'eau, journaliste, promo d'un fournisseur de prises, grève des transports, client blessé, club qui cherche un créneau… Ajout d'un événement = une entrée dans un fichier JSON | Au moins 10 événements, chacun avec un choix et une conséquence (argent, réputation, fréquentation ou humeur pendant quelques jours) ; sans réponse, le choix par défaut s'applique |
 
-### Phase 9 — Progression et équilibrage 🟡 livrée le 2026-12-04, à valider
+### Phase 9 — Progression et équilibrage ✅ validée le 2026-12-04
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
 | 9.1 | Mode carrière (objectifs par paliers, puis jeu sans fin) + mode libre (budget et réglages au choix) | 5 paliers jouables avec objectifs clairs ; après le dernier palier, on continue à agrandir sans limite · ✅ test (src/data/career.json) ; mode libre avec budget au choix ; fenêtre ⭐ Progression |
@@ -243,14 +243,14 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 9.6 | Ouverture de packs : un pack contient 1 à 3 pros tirés au sort selon des chances affichées par rareté, avec une animation d'ouverture (cartes qui se retournent, effet selon la rareté). Un doublon fait monter le pro de niveau (bonus plus fort) | Test : sur 10 000 ouvertures, les fréquences suivent les chances affichées (±2 %) ; l'animation se joue et se passe d'un clic · ✅ test 10 000 tirages ; animation de cartes qui se retournent |
 | 9.7 | Obtenir des packs : niveau du gérant qui monte avec l'argent gagné (chiffre d'affaires cumulé) et donne des packs gratuits à chaque niveau, et/ou achat de packs avec l'argent du jeu (jamais d'argent réel) | Test : passer un niveau donne le pack prévu ; acheter un pack débite la trésorerie ; le choix entre les deux modes (ou les deux) se fera en jouant · ✅ les deux : niveau du gérant (pack à chaque niveau, premium tous les 5) et achat (1 500 € / 5 000 €) |
 
-### Phase 10 — Finition
+### Phase 10 — Finition 🔨 en cours
 | # | Tâche | Critère d'acceptation |
 |---|---|---|
-| 10.1 | Tutoriel guidé | Un nouveau joueur ouvre son premier bloc sans aide extérieure (test avec 2 personnes) |
-| 10.2 | Sons et musique | Sons pour l'achat, la chute, l'enchaînement et l'ambiance de salle |
+| 10.1 | Tutoriel guidé : une carte d'étapes (accueil, pan avec tapis, prises, premier bloc, ouverture…) qui avance toute seule quand l'étape est faite, désactivable | Un nouveau joueur ouvre son premier bloc sans aide extérieure (test avec 2 personnes) |
+| 10.2 | Sons et musique, générés dans le navigateur (aucun fichier) : volumes réglables | Sons pour l'achat, la chute, l'enchaînement et l'ambiance de salle |
 | 10.3 | Optimisation (200 clients simultanés) | ≥ 50 fps avec 200 agents (mesure en jeu) |
-| 10.4 | Paramètres, langues (FR/EN), accessibilité | Toutes les chaînes passent par l'i18n ; daltonisme pris en compte pour les couleurs de blocs |
-| 10.5 | Application de bureau (Tauri) | Un `.exe` installable qui fonctionne hors ligne |
+| 10.4 | Paramètres (son, qualité graphique, taille de l'interface), langues (FR/EN), accessibilité | Toutes les chaînes passent par l'i18n ; daltonisme pris en compte pour les couleurs de blocs |
+| 10.5 | Diffusion : lien web (https) installable comme une appli (PWA), et/ou application de bureau (Tauri) — au choix du joueur | Un ami ouvre le lien ou installe l'appli et joue, hors ligne aussi ; sa partie reste chez lui |
 
 ---
 
@@ -304,3 +304,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Phase 7 validée ; phase 8 : les événements passent par les messages (avec boutons de choix) et un agenda (compétitions, cours, réservations). Les grimpeurs pros de 9.5 porteront de vrais noms | Choix du joueur ; avant toute diffusion publique du jeu, vérifier le droit d'utiliser ces noms |
 | 2026-12-04 | Phase 8 validée ; phase 9 : carrière (5 paliers) ou libre ; pros à rareté avec vrais noms (communs = espoirs locaux inventés) ; packs gagnés au niveau du gérant et achetables avec l'argent du jeu ; la carte de la salle et l'aide des commandes passent dans ⚙️ Paramètres | Choix du joueur |
 | 2026-12-04 | Personnel visible en tenue noire au nom de la salle (accueil, ouvreurs au pan de leur chantier, entretien, entraîneur pendant ses cours) ; nom de la salle sur le tapis d'entrée ; pros présents toute la journée avec une lueur de leur rareté, bonus permanent ; enfants (petits, d'abord à l'espace kids) ; 5 personnes max sur la board ; postures dans la salle de sport (vélo, squats, abdos) ; plus personne assis par terre | Retours du joueur en testant |
+| 2026-12-04 | Phase 9 validée ; phase 10. Les parties en cours sont toujours conservées (migrations de sauvegarde) | Demande du joueur |
