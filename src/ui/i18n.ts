@@ -1,4 +1,5 @@
 import { settings, type Lang } from './settings';
+import { translateFr } from './i18n-dyn';
 
 /**
  * Traductions (10.4). t('clé') renvoie le texte dans la langue choisie dans ⚙️ Paramètres ;
@@ -162,3 +163,16 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: 'fr', label: 'Français' },
   { id: 'en', label: 'English' },
 ];
+
+/** Texte de l'interface : en anglais, la traduction indexée par le texte français ; les espaces autour sont gardés. */
+export function tr(text: string): string {
+  if (settings.get().lang === 'fr') return text;
+  const core = text.trim();
+  const en = translateFr(core);
+  return en ? text.replace(core, en) : text;
+}
+
+/** Texte avec des valeurs : la phrase française et son équivalent anglais. */
+export function L(fr: string, en: string): string {
+  return settings.get().lang === 'fr' ? fr : en;
+}

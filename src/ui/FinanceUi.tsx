@@ -1,3 +1,4 @@
+import { L, tr } from './i18n';
 import { useState } from 'preact/hooks';
 import {
   annualChance,
@@ -55,17 +56,17 @@ export function FinanceModal({ game, tools }: { game: Game; tools: ToolControlle
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal finance-modal">
         <header>
-          <h3>💶 Compta</h3>
-          <span class={s.gym.money < 0 ? 'money neg' : 'money'}>Trésorerie : <b>{formatMoney(s.gym.money)}</b></span>
+          <h3>{tr("💶 Compta")}</h3>
+          <span class={s.gym.money < 0 ? 'money neg' : 'money'}>{tr("Trésorerie : ")}<b>{formatMoney(s.gym.money)}</b></span>
           <nav class="tabs">
             {TABS.map(([id, label]) => (
-              <button key={id} class={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
+              <button key={id} class={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{tr(label)}</button>
             ))}
           </nav>
-          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
         {alerts.map((a) => (
-          <div key={a.text} class={`alert ${a.level}`}>⚠ {a.text}</div>
+          <div key={a.text} class={`alert ${a.level}`}>⚠ {tr(a.text)}</div>
         ))}
         {tab === 'bilan' && <Bilan game={game} />}
         {tab === 'graphiques' && <Charts game={game} />}
@@ -91,18 +92,18 @@ function LedgerTable({ ledger, moneyStart, moneyEnd }: { ledger: Ledger; moneySt
             </tr>,
             ...cats.map((c) => (
               <tr key={c}>
-                <td class="cat">{LEDGER_INFO[c].label}</td>
+                <td class="cat">{tr(LEDGER_INFO[c].label)}</td>
                 <td class={ledger[c]! < 0 ? 'neg' : 'pos'}>{signed(ledger[c]!)}</td>
               </tr>
             )),
           ];
         })}
         <tr class="total">
-          <th>Variation de trésorerie</th>
+          <th>{tr("Variation de trésorerie")}</th>
           <td class={ledgerTotal(ledger) < 0 ? 'neg' : 'pos'}>{signed(ledgerTotal(ledger))}</td>
         </tr>
         <tr>
-          <td class="cat muted">Trésorerie : début → fin</td>
+          <td class="cat muted">{tr("Trésorerie : début → fin")}</td>
           <td class="muted">{formatMoney(moneyStart)} → {formatMoney(moneyEnd)}</td>
         </tr>
       </tbody>
@@ -119,23 +120,23 @@ function Bilan({ game }: { game: Game }) {
   const today = s.stats.days[s.stats.days.length - 1];
   const operating = (l: Ledger) => ledgerTotal(l, 'recettes') + ledgerTotal(l, 'charges');
   const net = averageDailyNet(s);
-  if (!w) return <p class="muted">Pas encore de mouvement d'argent cette semaine : le bilan se remplit avec les entrées et les charges (loyer à minuit, accueil à l'ouverture).</p>;
+  if (!w) return <p class="muted">{tr("Pas encore de mouvement d'argent cette semaine : le bilan se remplit avec les entrées et les charges (loyer à minuit, accueil à l'ouverture).")}</p>;
   const end = weeks[i + 1]?.moneyStart ?? s.gym.money;
   return (
     <div class="finance-grid">
       <section>
         <div class="row">
           <button disabled={i <= 0} onClick={() => setI(i - 1)}>◀</button>
-          <b>Semaine {w.week + 1}{i === weeks.length - 1 ? ' (en cours)' : ''}</b>
+          <b>{tr("Semaine ")}{w.week + 1}{i === weeks.length - 1 ? L(' (en cours)', ' (current)') : ''}</b>
           <button disabled={i >= weeks.length - 1} onClick={() => setI(i + 1)}>▶</button>
         </div>
         <LedgerTable ledger={w.ledger} moneyStart={w.moneyStart} moneyEnd={end} />
       </section>
       <section class="kpis col">
-        <div><b class={operating(w.ledger) < 0 ? 'neg' : ''}>{signed(operating(w.ledger))}</b><span>résultat d'exploitation de la semaine</span><em>recettes − charges, hors investissements et banque</em></div>
-        <div><b>{w.visitors}</b><span>entrées cette semaine</span><em>{w.joins} nouveaux abonnés · {w.cancels} résiliations</em></div>
-        <div><b>{formatMoney(monthlyRunningCosts(s))}</b><span>charges courantes / mois</span><em>loyer, accueil, énergie, assurance, entretien, frais généraux, mensualités</em></div>
-        <div><b class={net !== null && net < 0 ? 'neg' : ''}>{net === null ? '—' : signed(Math.round(net))}</b><span>net moyen par jour</span><em>7 derniers jours{today?.ledger ? ` · aujourd'hui ${signed(operating(today.ledger))}` : ''}</em></div>
+        <div><b class={operating(w.ledger) < 0 ? 'neg' : ''}>{signed(operating(w.ledger))}</b><span>{tr("résultat d'exploitation de la semaine")}</span><em>{tr("recettes − charges, hors investissements et banque")}</em></div>
+        <div><b>{w.visitors}</b><span>{tr("entrées cette semaine")}</span><em>{w.joins} {tr(" nouveaux abonnés · ")}{w.cancels} {tr(" résiliations")}</em></div>
+        <div><b>{formatMoney(monthlyRunningCosts(s))}</b><span>{tr("charges courantes / mois")}</span><em>{tr("loyer, accueil, énergie, assurance, entretien, frais généraux, mensualités")}</em></div>
+        <div><b class={net !== null && net < 0 ? 'neg' : ''}>{net === null ? '—' : signed(Math.round(net))}</b><span>{tr("net moyen par jour")}</span><em>{tr("7 derniers jours")}{today?.ledger ? ` · ${L("aujourd'hui", 'today')} ${signed(operating(today.ledger))}` : ''}</em></div>
       </section>
     </div>
   );
@@ -147,7 +148,7 @@ function Charts({ game }: { game: Game }) {
   const [mode, setMode] = useState<'jours' | 'semaines'>('jours');
   const rows =
     mode === 'jours'
-      ? s.stats.days.filter((d) => d.ledger).map((d) => ({ key: d.day, label: `${dayName(d.day).slice(0, 2)} ${d.day + 1}`, l: d.ledger! }))
+      ? s.stats.days.filter((d) => d.ledger).map((d) => ({ key: d.day, label: `${tr(dayName(d.day)).slice(0, 2)} ${d.day + 1}`, l: d.ledger! }))
       : s.stats.weeks.slice(-12).map((w) => ({ key: w.week, label: `S${w.week + 1}`, l: w.ledger }));
   const up = (l: Ledger) => ledgerTotal(l, 'recettes');
   const down = (l: Ledger) => -(ledgerTotal(l, 'charges') + (l.interets ?? 0) + (l.agios ?? 0));
@@ -161,16 +162,16 @@ function Charts({ game }: { game: Game }) {
   return (
     <section>
       <div class="row">
-        <b>Recettes et charges d'exploitation</b>
+        <b>{tr("Recettes et charges d'exploitation")}</b>
         <span class="tabs">
-          <button class={mode === 'jours' ? 'active' : ''} onClick={() => setMode('jours')}>28 jours</button>
-          <button class={mode === 'semaines' ? 'active' : ''} onClick={() => setMode('semaines')}>12 semaines</button>
+          <button class={mode === 'jours' ? 'active' : ''} onClick={() => setMode('jours')}>{tr("28 jours")}</button>
+          <button class={mode === 'semaines' ? 'active' : ''} onClick={() => setMode('semaines')}>{tr("12 semaines")}</button>
         </span>
       </div>
       {rows.length === 0 ? (
-        <p class="muted">Pas encore de données.</p>
+        <p class="muted">{tr("Pas encore de données.")}</p>
       ) : (
-        <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Recettes et charges">
+        <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr("Recettes et charges")}>
           <line x1={24} x2={W} y1={mid} y2={mid} stroke="#a9a294" />
           {rows.map((r, i) => {
             const net = up(r.l) - down(r.l);
@@ -189,7 +190,7 @@ function Charts({ game }: { game: Game }) {
           <text x={2} y={12} font-size="10" fill="#6b6658">{formatMoney(max)}</text>
         </svg>
       )}
-      <p class="muted small">Vert : recettes · rouge : charges (avec intérêts et agios) · point : résultat net. Les investissements (pans, prises) sont dans le bilan.</p>
+      <p class="muted small">{tr("Vert : recettes · rouge : charges (avec intérêts et agios) · point : résultat net. Les investissements (pans, prises) sont dans le bilan.")}</p>
     </section>
   );
 }
@@ -199,12 +200,17 @@ function Prices({ game, tools }: { game: Game; tools: ToolController }) {
   const set = (key: PriceKey, cents: number) => tools.run({ type: 'setPrice', key, cents: Math.max(PRICE_MIN[key], Math.min(PRICE_MAX[key], Math.round(cents))) });
   const step = (k: PriceKey) => (k === 'annual' ? 1000 : k === 'monthly' || k === 'carnet10' ? 500 : 50);
   const hint: Record<PriceKey, string> = {
-    entry: `Visiteurs à l'unité : ${pct(demandFactor(p))} de la normale`,
-    carnet10: p.carnet10 >= 10 * p.entry ? 'Plus cher que 10 entrées : personne ne l’achète' : `${pct(1 - p.carnet10 / (10 * p.entry))} d'économie · achat par un habitué : ${pct(carnetChance('habitue', p))} des visites`,
-    monthly: `${(p.monthly / p.entry).toFixed(1)} entrées par mois`,
-    annual: `${(p.annual / p.monthly).toFixed(1)} mois de mensuel · ${pct(annualChance(p))} des nouveaux abonnés le prennent`,
-    combo: comboAvailable(game.state) ? `${(p.combo / p.monthly).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} × le mensuel · pour les sportifs du crossfit` : 'Il faut un espace crossfit / muscu pour le proposer',
-    shoes: `Louées par ${pct(shoeChance('decouverte', p))} des découvertes, ${pct(shoeChance('debutant', p))} des débutants`,
+    entry: L(`Visiteurs à l'unité : ${pct(demandFactor(p))} de la normale`, `Single-entry visitors: ${pct(demandFactor(p))} of normal`),
+    carnet10:
+      p.carnet10 >= 10 * p.entry
+        ? L('Plus cher que 10 entrées : personne ne l’achète', 'Dearer than 10 entries: nobody buys it')
+        : L(`${pct(1 - p.carnet10 / (10 * p.entry))} d'économie · achat par un habitué : ${pct(carnetChance('habitue', p))} des visites`, `${pct(1 - p.carnet10 / (10 * p.entry))} saving · bought by regulars on ${pct(carnetChance('habitue', p))} of visits`),
+    monthly: L(`${(p.monthly / p.entry).toFixed(1)} entrées par mois`, `${(p.monthly / p.entry).toFixed(1)} entries per month`),
+    annual: L(`${(p.annual / p.monthly).toFixed(1)} mois de mensuel · ${pct(annualChance(p))} des nouveaux abonnés le prennent`, `${(p.annual / p.monthly).toFixed(1)} months of monthly · ${pct(annualChance(p))} of new members take it`),
+    combo: comboAvailable(game.state)
+      ? L(`${(p.combo / p.monthly).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} × le mensuel · pour les sportifs du crossfit`, `${(p.combo / p.monthly).toFixed(2)} × monthly · for the CrossFit crowd`)
+      : L('Il faut un espace crossfit / muscu pour le proposer', 'Needs a CrossFit / gym area'),
+    shoes: L(`Louées par ${pct(shoeChance('decouverte', p))} des découvertes, ${pct(shoeChance('debutant', p))} des débutants`, `Rented by ${pct(shoeChance('decouverte', p))} of first-timers, ${pct(shoeChance('debutant', p))} of beginners`),
   };
   return (
     <section>
@@ -212,22 +218,20 @@ function Prices({ game, tools }: { game: Game; tools: ToolController }) {
         <tbody>
           {PRICE_KEYS.map((k) => (
             <tr key={k}>
-              <th>{PRICE_LABELS[k]}</th>
+              <th>{tr(PRICE_LABELS[k])}</th>
               <td class="stepper">
                 <button onClick={() => set(k, p[k] - step(k))}>−</button>
                 <b>{formatPrice(p[k])}</b>
                 <button onClick={() => set(k, p[k] + step(k))}>+</button>
               </td>
-              <td class="muted small">réf. {formatPrice(PRICE_REF[k])}</td>
+              <td class="muted small">{tr("réf. ")}{formatPrice(PRICE_REF[k])}</td>
               <td class="small">{hint[k]}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p class="muted small">
-        Plus l'entrée est chère, moins de visiteurs à l'unité ; un mensuel cher fait moins d'abonnés et plus de résiliations. Les abonnés paient à l'avance et
-        reviennent souvent, surtout s'ils sont contents.
-      </p>
+        {tr("Plus l'entrée est chère, moins de visiteurs à l'unité ; un mensuel cher fait moins d'abonnés et plus de résiliations. Les abonnés paient à l'avance et reviennent souvent, surtout s'ils sont contents.")}</p>
     </section>
   );
 }
@@ -244,14 +248,14 @@ function Members({ game }: { game: Game }) {
   return (
     <section>
       <div class="kpis">
-        <div><b>{ms.length}</b><span>abonnés</span><em>{monthly} mensuels · {annual} annuels</em></div>
-        <div><b>{formatMoney(mrr)}</b><span>par mois (équivalent)</span><em>{f.carnetEntries} entrées de carnets en circulation</em></div>
-        <div><b class={sat < 0.6 ? 'neg' : ''}>{ms.length ? pct(sat) : '—'}</b><span>satisfaction moyenne</span><em>sous 65 %, les résiliations montent</em></div>
-        <div><b>{soon}</b><span>échéances sous 7 jours</span><em>renouvellement ou résiliation</em></div>
+        <div><b>{ms.length}</b><span>{tr("abonnés")}</span><em>{monthly} {tr(" mensuels · ")}{annual} {tr(" annuels")}</em></div>
+        <div><b>{formatMoney(mrr)}</b><span>{tr("par mois (équivalent)")}</span><em>{f.carnetEntries} {tr(" entrées de carnets en circulation")}</em></div>
+        <div><b class={sat < 0.6 ? 'neg' : ''}>{ms.length ? pct(sat) : '—'}</b><span>{tr("satisfaction moyenne")}</span><em>{tr("sous 65 %, les résiliations montent")}</em></div>
+        <div><b>{soon}</b><span>{tr("échéances sous 7 jours")}</span><em>{tr("renouvellement ou résiliation")}</em></div>
       </div>
       <table class="ledger">
         <thead>
-          <tr><th>Semaine</th><td>Entrées</td><td>Nouveaux</td><td>Résiliations</td><td>Abonnements encaissés</td></tr>
+          <tr><th>{tr("Semaine")}</th><td>{tr("Entrées")}</td><td>{tr("Nouveaux")}</td><td>{tr("Résiliations")}</td><td>{tr("Abonnements encaissés")}</td></tr>
         </thead>
         <tbody>
           {s.stats.weeks.slice(-8).reverse().map((w) => (
@@ -280,28 +284,28 @@ function Bank({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <div class="finance-grid">
       <section>
-        <b>Emprunts en cours</b>
+        <b>{tr("Emprunts en cours")}</b>
         {f.loans.length === 0 ? (
-          <p class="muted">Aucun emprunt.</p>
+          <p class="muted">{tr("Aucun emprunt.")}</p>
         ) : (
           <table class="ledger">
             <thead>
-              <tr><th>Montant</th><td>Reste dû</td><td>Mensualité</td><td>Prochaine</td><td /></tr>
+              <tr><th>{tr("Montant")}</th><td>{tr("Reste dû")}</td><td>{tr("Mensualité")}</td><td>{tr("Prochaine")}</td><td /></tr>
             </thead>
             <tbody>
               {f.loans.map((l) => (
                 <tr key={l.id}>
-                  <th>{formatMoney(l.principal)} · {l.months} mois</th>
+                  <th>{formatMoney(l.principal)} · {l.months} {tr(" mois")}</th>
                   <td>{formatMoney(l.remaining)}</td>
                   <td>{formatMoney(l.payment)}</td>
-                  <td>dans {Math.max(0, l.nextDay - s.time.day)} j</td>
-                  <td><button onClick={() => tools.run({ type: 'repayLoan', id: l.id })}>Rembourser</button></td>
+                  <td>{tr("dans ")}{Math.max(0, l.nextDay - s.time.day)} j</td>
+                  <td><button onClick={() => tools.run({ type: 'repayLoan', id: l.id })}>{tr("Rembourser")}</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <b>Nouvel emprunt</b>
+        <b>{tr("Nouvel emprunt")}</b>
         <div class="row">
           <input type="range" min={BANK.loanMinCents} max={Math.max(BANK.loanMinCents, room)} step={500_000} value={amount} disabled={room < BANK.loanMinCents} onInput={(e) => setAmount(Number((e.target as HTMLInputElement).value))} />
           <b>{formatMoney(amount)}</b>
@@ -309,23 +313,22 @@ function Bank({ game, tools }: { game: Game; tools: ToolController }) {
         <div class="row">
           <span class="tabs">
             {BANK.loanMonths.map((m) => (
-              <button key={m} class={months === m ? 'active' : ''} onClick={() => setMonths(m)}>{m} mois</button>
+              <button key={m} class={months === m ? 'active' : ''} onClick={() => setMonths(m)}>{m} {tr(" mois")}</button>
             ))}
           </span>
         </div>
         <p class="muted small">
-          Taux {(BANK.loanRateYear * 100).toLocaleString('fr-FR')} % · mensualité {formatMoney(pay)} · coût total du crédit {formatMoney(pay * months - amount)} · encore{' '}
-          {formatMoney(room)} empruntables
-        </p>
+          {tr("Taux ")}{(BANK.loanRateYear * 100).toLocaleString('fr-FR')} {tr(" % · mensualité ")}{formatMoney(pay)} {tr(" · coût total du crédit ")}{formatMoney(pay * months - amount)} {tr(" · encore")}{' '}
+          {formatMoney(room)} {tr(" empruntables")}</p>
         <button class="primary" disabled={room < BANK.loanMinCents} onClick={() => tools.run({ type: 'takeLoan', amountCents: Math.min(amount, room), months })}>
-          Emprunter {formatMoney(Math.min(amount, room))}
+          {tr("Emprunter ")}{formatMoney(Math.min(amount, room))}
         </button>
       </section>
       <section class="kpis col">
-        <div><b>{d.label}</b><span>difficulté</span><em>{d.bankruptcy ? `faillite après ${BANK.bankruptcyDays} jours au-delà du découvert` : 'pas de faillite, mais agios et achats bloqués'}</em></div>
-        <div><b>{formatMoney(-overdraftLimit(f))}</b><span>découvert autorisé</span><em>agios {Math.round(BANK.overdraftRateYear * 100)} %/an sous zéro</em></div>
-        <div><b class={f.overdraftDays ? 'neg' : ''}>{f.overdraftDays} j</b><span>au-delà du découvert</span><em>le compteur repart à zéro dès que tu remontes</em></div>
-        <div><b>{formatMoney(debtTotal(f))}</b><span>dette bancaire</span><em>plafond {formatMoney(BANK.loanMaxTotalCents)}</em></div>
+        <div><b>{tr(d.label)}</b><span>{tr("difficulté")}</span><em>{d.bankruptcy ? L(`faillite après ${BANK.bankruptcyDays} jours au-delà du découvert`, `bankruptcy after ${BANK.bankruptcyDays} days over the overdraft limit`) : L('pas de faillite, mais agios et achats bloqués', 'no bankruptcy, but interest and blocked purchases')}</em></div>
+        <div><b>{formatMoney(-overdraftLimit(f))}</b><span>{tr("découvert autorisé")}</span><em>{tr("agios ")}{Math.round(BANK.overdraftRateYear * 100)} {tr(" %/an sous zéro")}</em></div>
+        <div><b class={f.overdraftDays ? 'neg' : ''}>{f.overdraftDays} j</b><span>{tr("au-delà du découvert")}</span><em>{tr("le compteur repart à zéro dès que tu remontes")}</em></div>
+        <div><b>{formatMoney(debtTotal(f))}</b><span>{tr("dette bancaire")}</span><em>{tr("plafond ")}{formatMoney(BANK.loanMaxTotalCents)}</em></div>
       </section>
     </div>
   );

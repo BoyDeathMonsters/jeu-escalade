@@ -1,3 +1,4 @@
+import { L as frEn, tr } from './i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ANGLE_LABELS, profilePoints, type Wall } from '../sim/building';
 import type { Game } from '../sim/game';
@@ -254,7 +255,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     ? HOLD_MODELS.map((m) => ({ m, n: stockOf(state.gym.holdStock, m.id, active.color) })).filter((x) => x.n > 0)
     : [];
   const status = hoveredHold
-    ? `${holdModel(hoveredHold.model).name} · ${ROLE_LABELS[hoveredHold.role]} · ${fmtM(pos(hoveredHold).y)} du sol`
+    ? `${holdModel(hoveredHold.model).name} · ${tr(ROLE_LABELS[hoveredHold.role])} · ${fmtM(pos(hoveredHold).y)} ${frEn('du sol', 'off the ground')}`
     : hover.insert && active && editor.model
       ? canPlaceHold(state, wall, hover.insert, editor.model) ?? 'Clic : poser la prise'
       : '';
@@ -274,8 +275,8 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
       <div class="modal editor">
         <aside class="editor-side">
           <header>
-            <h3>🧗 {wall.name} · ouverture</h3>
-            <button class="icon" title="Fermer (Échap)" onClick={() => tools.closeEditor()}>✕</button>
+            <h3>🧗 {wall.name} {tr(" · ouverture")}</h3>
+            <button class="icon" title={tr("Fermer (Échap)")} onClick={() => tools.closeEditor()}>✕</button>
           </header>
 
           <div class="block-list">
@@ -284,7 +285,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
               return (
                 <button key={b.id} class={`bloc-chip ${b.id === active?.id ? 'active' : ''}`} onClick={() => tools.updateEditor({ blocId: b.id })}>
                   <i style={{ background: COLOR_INFO[b.color].hex }} />
-                  {b.label && <i class="tag" title={`Coté ${COLOR_INFO[b.label].label.toLowerCase()}`} style={{ background: COLOR_INFO[b.label].hex }} />}
+                  {b.label && <i class="tag" title={`Coté ${tr(COLOR_INFO[b.label].label).toLowerCase()}`} style={{ background: COLOR_INFO[b.label].hex }} />}
                   {b.name}
                   <span>{b.status === 'draft' ? 'brouillon' : b.gradeIdx !== null ? gradeLabel(b.gradeIdx) : 'ouvert'}</span>
                   {c && c.errors.length > 0 && <em>⚠</em>}
@@ -292,16 +293,16 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
               );
             })}
             {newColor === null ? (
-              <button class="link" onClick={() => setNewColor('jaune')}>+ Nouveau bloc</button>
+              <button class="link" onClick={() => setNewColor('jaune')}>{tr("+ Nouveau bloc")}</button>
             ) : (
               <div class="new-bloc">
-                <div class="muted small">Couleur (niveau visé) :</div>
+                <div class="muted small">{tr("Couleur (niveau visé) :")}</div>
                 <div class="colors">
                   {GRADE_COLORS.map((c) => (
-                    <button key={c} class={`swatch ${newColor === c ? 'active' : ''}`} title={`${COLOR_INFO[c].label} : ${describeRange(state.gym.gradeScale, c)}`} style={{ background: COLOR_INFO[c].hex }} onClick={() => setNewColor(c)} />
+                    <button key={c} class={`swatch ${newColor === c ? 'active' : ''}`} title={`${tr(COLOR_INFO[c].label)} : ${describeRange(state.gym.gradeScale, c)}`} style={{ background: COLOR_INFO[c].hex }} onClick={() => setNewColor(c)} />
                   ))}
                 </div>
-                <div class="muted small">{COLOR_INFO[newColor].label} : {describeRange(state.gym.gradeScale, newColor)}</div>
+                <div class="muted small">{tr(COLOR_INFO[newColor].label)} : {describeRange(state.gym.gradeScale, newColor)}</div>
                 <button
                   class="wide primary"
                   onClick={() => {
@@ -310,8 +311,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                     setNewColor(null);
                   }}
                 >
-                  Créer le bloc
-                </button>
+                  {tr("Créer le bloc")}</button>
               </div>
             )}
           </div>
@@ -320,25 +320,25 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
             <section class="bloc-detail">
               <div class="row">
                 <b>{active.name}</b>
-                <span class="muted">{active.status === 'draft' ? 'en cours d’ouverture' : 'ouvert au public'}</span>
+                <span class="muted">{active.status === 'draft' ? frEn('en cours d’ouverture', 'being set') : frEn('ouvert au public', 'open to the public')}</span>
               </div>
               {check.estimate ? (
                 <div class="estimate">
-                  Estimation : <b>{check.estimate.label}</b>{' '}
-                  <i class="dot" style={{ background: COLOR_INFO[check.estimatedColor ?? 'blanc'].hex }} /> {COLOR_INFO[check.estimatedColor ?? 'blanc'].label.toLowerCase()}
-                  <span class="muted small"> · {COLOR_INFO[gradeColorOf(active)].label} = {describeRange(state.gym.gradeScale, gradeColorOf(active))}</span>
+                  {tr("Estimation : ")}<b>{check.estimate.label}</b>{' '}
+                  <i class="dot" style={{ background: COLOR_INFO[check.estimatedColor ?? 'blanc'].hex }} /> {tr(COLOR_INFO[check.estimatedColor ?? 'blanc'].label).toLowerCase()}
+                  <span class="muted small"> · {tr(COLOR_INFO[gradeColorOf(active)].label)} = {describeRange(state.gym.gradeScale, gradeColorOf(active))}</span>
                 </div>
               ) : (
-                <div class="muted">Pose des prises pour obtenir une estimation.</div>
+                <div class="muted">{tr("Pose des prises pour obtenir une estimation.")}</div>
               )}
               <div class="label-row">
-                <span class="muted small">Cotation affichée (étiquette) :</span>
+                <span class="muted small">{tr("Cotation affichée (étiquette) :")}</span>
                 <div class="colors">
                   {GRADE_COLORS.map((c) => (
                     <button
                       key={c}
                       class={`swatch small ${gradeColorOf(active) === c ? 'active' : ''}`}
-                      title={`Coter ${COLOR_INFO[c].label.toLowerCase()} (${describeRange(state.gym.gradeScale, c)})`}
+                      title={`Coter ${tr(COLOR_INFO[c].label).toLowerCase()} (${describeRange(state.gym.gradeScale, c)})`}
                       style={{ background: COLOR_INFO[c].hex }}
                       onClick={() => run({ type: 'setBlocLabel', id: active.id, color: c })}
                     />
@@ -346,33 +346,30 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                 </div>
                 {check.estimatedColor && check.estimatedColor !== gradeColorOf(active) && (
                   <button class="wide" onClick={() => run({ type: 'setBlocLabel', id: active.id, color: check.estimatedColor! })}>
-                    🏷️ Coter {COLOR_INFO[check.estimatedColor].label.toLowerCase()}, comme l'estimation
-                  </button>
+                    {tr("🏷️ Coter ")}{tr(COLOR_INFO[check.estimatedColor].label).toLowerCase()}{tr(", comme l'estimation")}</button>
                 )}
-                {active.label && <div class="muted small">Prises {COLOR_INFO[active.color].label.toLowerCase()}s, étiquette {COLOR_INFO[active.label].label.toLowerCase()} au départ.</div>}
+                {active.label && <div class="muted small">{tr("Prises ")}{tr(COLOR_INFO[active.color].label).toLowerCase()}{tr("s, étiquette ")}{tr(COLOR_INFO[active.label].label).toLowerCase()} {tr(" au départ.")}</div>}
               </div>
-              {check.errors.map((e) => <div class="error" key={e}>⛔ {e}</div>)}
-              {check.warnings.map((w) => <div class="warn" key={w}>⚠ {w}</div>)}
+              {check.errors.map((e) => <div class="error" key={e}>⛔ {tr(e)}</div>)}
+              {check.warnings.map((w) => <div class="warn" key={w}>⚠ {tr(w)}</div>)}
               {active.status === 'draft' ? (
                 <button class="wide primary" disabled={check.errors.length > 0} onClick={() => run({ type: 'finishBloc', id: active.id })}>
-                  ✅ Terminer et ouvrir le bloc
-                </button>
+                  {tr("✅ Terminer et ouvrir le bloc")}</button>
               ) : (
-                <button class="wide" onClick={() => run({ type: 'reopenBloc', id: active.id })}>✏️ Rouvrir pour modifier</button>
+                <button class="wide" onClick={() => run({ type: 'reopenBloc', id: active.id })}>{tr("✏️ Rouvrir pour modifier")}</button>
               )}
               <button class="wide danger" onClick={() => confirm(`Démonter ${active.name} ? Ses prises retournent au stock.`) && run({ type: 'removeBloc', id: active.id })}>
-                Démonter le bloc
-              </button>
+                {tr("Démonter le bloc")}</button>
             </section>
           )}
 
           {active?.status === 'draft' && (
             <section class="palette">
               <div class="row">
-                <b>Prises {COLOR_INFO[active.color].label.toLowerCase()}s en stock</b>
-                <button class="link" onClick={() => tools.setShop(true)}>🛒 Boutique</button>
+                <b>{tr("Prises ")}{tr(COLOR_INFO[active.color].label).toLowerCase()}{tr("s en stock")}</b>
+                <button class="link" onClick={() => tools.setShop(true)}>{tr("🛒 Boutique")}</button>
               </div>
-              {palette.length === 0 && <div class="muted">Aucune prise de cette couleur en stock.</div>}
+              {palette.length === 0 && <div class="muted">{tr("Aucune prise de cette couleur en stock.")}</div>}
               <div class="palette-grid">
                 {palette.map(({ m, n }) => (
                   <button key={m.id} class={editor.model === m.id ? 'active' : ''} title={`${m.name} (${HOLD_TYPE_INFO[m.type].label}, ${m.size})`} onClick={() => tools.updateEditor({ model: m.id })}>
@@ -382,12 +379,12 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                   </button>
                 ))}
               </div>
-              <div class="muted small">Rotation des prochaines prises : {editor.rot}° (R ou molette)</div>
+              <div class="muted small">{tr("Rotation des prochaines prises : ")}{editor.rot}{tr("° (R ou molette)")}</div>
             </section>
           )}
 
           <section class="scale">
-            <button class="link" onClick={() => setShowScale(!showScale)}>{showScale ? '▾' : '▸'} Échelle de couleurs</button>
+            <button class="link" onClick={() => setShowScale(!showScale)}>{showScale ? '▾' : '▸'} {tr(" Échelle de couleurs")}</button>
             {showScale && <ScaleEditor game={game} tools={tools} />}
           </section>
           {ui.message && <div class="error-box">⚠ {ui.message}</div>}
@@ -395,9 +392,9 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
 
         <div class="editor-canvas">
           <div class="view-toggle">
-            <button class={mode === '3d' ? 'active' : ''} onClick={() => setMode('3d')}>Vue 3D</button>
-            <button class={mode === 'flat' ? 'active' : ''} onClick={() => setMode('flat')}>Vue à plat</button>
-            {mode === '3d' && <button onClick={() => view3d.current?.resetCamera()} title="Revenir face au pan">⟲ Recentrer</button>}
+            <button class={mode === '3d' ? 'active' : ''} onClick={() => setMode('3d')}>{tr("Vue 3D")}</button>
+            <button class={mode === 'flat' ? 'active' : ''} onClick={() => setMode('flat')}>{tr("Vue à plat")}</button>
+            {mode === '3d' && <button onClick={() => view3d.current?.resetCamera()} title={tr("Revenir face au pan")}>{tr("⟲ Recentrer")}</button>}
           </div>
           {mode === '3d' ? (
             <div class="editor-3d" ref={viewHost} />
@@ -439,11 +436,14 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
           </svg>
           )}
           <div class="editor-status">
-            <span>{status}</span>
+            <span>{tr(status)}</span>
             <span class="muted">
               {mode === '3d'
-                ? 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Molette enfoncée glissée : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise'
-                : 'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner'}
+                ? frEn(
+                    'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Molette enfoncée glissée : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise',
+                    'Click: place · Click a hold: hand → foot → start → top · Right click: remove · Middle drag: rotate view · Wheel: zoom · R or Shift + wheel: rotate hold',
+                  )
+                : frEn('Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · R / molette : tourner', 'Click: place · Click a hold: hand → foot → start → top · Right click: remove · R / wheel: rotate')}
             </span>
           </div>
         </div>
@@ -459,7 +459,7 @@ function ScaleEditor({ game, tools }: { game: Game; tools: ToolController }) {
     <div class="scale-editor">
       {GRADE_COLORS.map((c) => (
         <div class="row" key={c}>
-          <span><i class="dot" style={{ background: COLOR_INFO[c].hex }} /> {COLOR_INFO[c].label}</span>
+          <span><i class="dot" style={{ background: COLOR_INFO[c].hex }} /> {tr(COLOR_INFO[c].label)}</span>
           <span class="muted">{describeRange(scale, c)}</span>
           {c !== 'blanc' && (
             <span class="stepper">

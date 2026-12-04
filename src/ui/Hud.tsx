@@ -1,3 +1,4 @@
+import { L, tr } from './i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { MAX_SPEED, SPEEDS } from '../sim/state';
@@ -39,7 +40,7 @@ function CustomSpeed({ game, onError }: { game: Game; onError: (text: string) =>
     setDraft(null);
     if (draft.trim() === '') return;
     const res = game.dispatch({ type: 'setSpeed', speed: Number(draft.replace(',', '.')) });
-    if (!res.ok) onError(res.reason);
+    if (!res.ok) onError(tr(res.reason));
   };
   return (
     <label
@@ -125,7 +126,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   const hours = isOpen(time.minute);
   const status = gymStatus(game.state);
   const open = hours && status.canOpen;
-  const statusTitle = !hours ? 'La salle ouvre de 10:00 à 23:00' : status.canOpen ? 'Les clients peuvent venir' : status.reasons.join(' · ');
+  const statusTitle = !hours ? 'La salle ouvre de 10:00 à 23:00' : status.canOpen ? 'Les clients peuvent venir' : status.reasons.map(tr).join(' · ');
   const [hh, mm] = formatClock(time.minute).split(':');
 
   const save = () => {
@@ -139,7 +140,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   return (
     <>
       <header class="hud">
-        <div class="hud-block hud-name" title="Nom de la salle">{gym.name}</div>
+        <div class="hud-block hud-name" title={tr("Nom de la salle")}>{gym.name}</div>
         <div class="hud-block hud-money" data-testid="money">
           {formatMoney(gym.money)}
           <MoneyFly game={game} />
@@ -149,24 +150,24 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           <span data-testid="clients">👥 {game.state.clients.length}</span>
         </div>
         <div class="hud-block hud-time">
-          <span data-testid="day">{dayName(time.day)} · {t('hud.week')} {weekOf(time.day) + 1}</span>
+          <span data-testid="day">{tr(dayName(time.day))} · {t('hud.week')} {weekOf(time.day) + 1}</span>
           <strong data-testid="clock" class={clock.paused ? '' : 'running'}>
             {hh}<span class="colon">:</span>{mm}
           </strong>
-          <em class={open ? 'open' : hours ? 'blocked' : 'closed'} data-testid="status" title={statusTitle}>
+          <em class={open ? 'open' : hours ? 'blocked' : 'closed'} data-testid="status" title={tr(statusTitle)}>
             {open ? t('hud.open') : hours ? t('hud.blocked') : t('hud.closed')}
           </em>
           {!hours && (
-            <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title="Saute la nuit jusqu'à 10:00">
+            <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title={tr("Saute la nuit jusqu'à 10:00")}>
               {t('hud.skip')}
             </button>
           )}
         </div>
-        <div class="hud-block hud-speed" role="group" aria-label="Vitesse">
+        <div class="hud-block hud-speed" role="group" aria-label={tr("Vitesse")}>
           <button
             class={clock.paused ? 'active' : ''}
             onClick={() => game.dispatch({ type: 'setPaused', paused: true })}
-            title="Pause (Espace). Quand tu quittes le jeu, ta salle continue quand même en temps réel."
+            title={tr("Pause (Espace). Quand tu quittes le jeu, ta salle continue quand même en temps réel.")}
           >
             ❚❚
           </button>
@@ -175,7 +176,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
               key={s}
               class={!clock.paused && clock.speed === s ? 'active' : ''}
               onClick={() => game.dispatch({ type: 'setSpeed', speed: s })}
-              title={`×${s} : ${SPEED_HINT[s]} (touche ${i + 1})`}
+              title={L(`×${s} : ${SPEED_HINT[s]} (touche ${i + 1})`, `×${s}: ${tr(SPEED_HINT[s] ?? '')} (key ${i + 1})`)}
             >
               ×{s}
             </button>
@@ -183,7 +184,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           <CustomSpeed game={game} onError={(text) => setToast({ text, ms: 3000 })} />
         </div>
         <div class="hud-block hud-actions">
-          <button onClick={save} title="La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes">
+          <button onClick={save} title={tr("La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes")}>
             {t('hud.save')}
           </button>
           <button onClick={() => setChoosing(true)}>{t('hud.newGame')}</button>
@@ -191,13 +192,13 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
       </header>
       {comp && publicClosed(game.state) && (
         <div class="hud-event" data-testid="comp-banner">
-          🏆 {comp.name} en cours : salle réservée aux {comp.entrants.length} compétiteurs jusqu'à {formatClock(AGENDA_DATA.competition.endMinute)}
+          🏆 {comp.name} {tr(" en cours : salle réservée aux ")}{comp.entrants.length} {tr(" compétiteurs jusqu'à ")}{formatClock(AGENDA_DATA.competition.endMinute)}
         </div>
       )}
-      <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} fps</div>
+      <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} {tr(" fps")}</div>
       {toast && <div class="toast">{toast.text}</div>}
       {alerts[0] && !game.state.finance.bankrupt && (
-        <div class={`hud-alert ${alerts[0].level}`} title={alerts.map((a) => a.text).join(' · ')}>⚠ {alerts[0].text}</div>
+        <div class={`hud-alert ${alerts[0].level}`} title={alerts.map((a) => tr(a.text)).join(' · ')}>⚠ {tr(alerts[0].text)}</div>
       )}
       {(choosing || game.state.finance.bankrupt) && (
         <NewGameModal game={game} bankrupt={game.state.finance.bankrupt} onCancel={() => setChoosing(false)} onStart={onNewGame} />
@@ -217,24 +218,22 @@ function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankr
     <div class="modal-backdrop">
       <div class="modal report">
         <header>
-          <h3>{bankrupt ? '💥 Faillite' : '🆕 Nouvelle partie'}</h3>
+          <h3>{bankrupt ? L('💥 Faillite', '💥 Bankrupt') : L('🆕 Nouvelle partie', '🆕 New game')}</h3>
         </header>
         {bankrupt ? (
           <p>
-            Ta salle est restée {game.state.finance.overdraftDays} jours au-delà du découvert autorisé : la banque a fermé <b>{game.state.gym.name}</b>. Tu peux
-            recommencer, dans la difficulté de ton choix.
-          </p>
+            {tr("Ta salle est restée ")}{game.state.finance.overdraftDays} {tr(" jours au-delà du découvert autorisé : la banque a fermé ")}<b>{game.state.gym.name}</b>{tr(". Tu peux recommencer, dans la difficulté de ton choix.")}</p>
         ) : (
-          <p class="muted">La partie en cours sera effacée.</p>
+          <p class="muted">{tr("La partie en cours sera effacée.")}</p>
         )}
         <div class="difficulties modes">
           <button class={mode === 'carriere' ? 'active' : ''} onClick={() => setMode('carriere')}>
-            <b>🎯 Carrière</b>
-            <span>{CAREER.tiers.length} paliers d'objectifs, des déblocages et des packs de pros à gagner, puis jeu sans fin</span>
+            <b>{tr("🎯 Carrière")}</b>
+            <span>{CAREER.tiers.length} {tr(" paliers d'objectifs, des déblocages et des packs de pros à gagner, puis jeu sans fin")}</span>
           </button>
           <button class={mode === 'libre' ? 'active' : ''} onClick={() => setMode('libre')}>
-            <b>🆓 Libre</b>
-            <span>Tout est débloqué, budget de départ au choix, {free.startPacks.standard} packs offerts</span>
+            <b>{tr("🆓 Libre")}</b>
+            <span>{tr("Tout est débloqué, budget de départ au choix, ")}{free.startPacks.standard} {tr(" packs offerts")}</span>
           </button>
         </div>
         <div class="difficulties">
@@ -242,29 +241,28 @@ function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankr
             const x = DIFFICULTIES[id];
             return (
               <button key={id} class={d === id ? 'active' : ''} onClick={() => setD(id)}>
-                <b>{x.label}</b>
-                <span>{mode === 'libre' ? 'budget au choix' : `${formatMoney(x.startMoneyCents)} au départ`}</span>
-                <span>loyer {x.rentFactor === 1 ? 'normal' : `${x.rentFactor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - x.rentFactor) * 100)} %`} · clients {x.moodOffset > 0 ? 'indulgents' : x.moodOffset < 0 ? 'exigeants' : 'normaux'}</span>
-                <span>découvert autorisé {formatMoney(x.overdraftLimitCents)}</span>
-                <span>{x.bankruptcy ? 'faillite possible' : 'pas de faillite'}</span>
+                <b>{tr(x.label)}</b>
+                <span>{mode === 'libre' ? L('budget au choix', 'any budget') : L(`${formatMoney(x.startMoneyCents)} au départ`, `${formatMoney(x.startMoneyCents)} to start`)}</span>
+                <span>{tr("loyer ")}{x.rentFactor === 1 ? 'normal' : `${x.rentFactor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - x.rentFactor) * 100)} %`} {tr(" · clients ")}{x.moodOffset > 0 ? 'indulgents' : x.moodOffset < 0 ? 'exigeants' : 'normaux'}</span>
+                <span>{tr("découvert autorisé ")}{formatMoney(x.overdraftLimitCents)}</span>
+                <span>{x.bankruptcy ? L('faillite possible', 'bankruptcy possible') : L('pas de faillite', 'no bankruptcy')}</span>
               </button>
             );
           })}
         </div>
         {mode === 'libre' && (
           <label class="row">
-            Budget de départ (€)
-            <input type="number" min={free.minBudgetCents / 100} max={free.maxBudgetCents / 100} step={10000} value={budget} onInput={(e) => setBudget(e.currentTarget.value)} />
+            {tr("Budget de départ (€)")}<input type="number" min={free.minBudgetCents / 100} max={free.maxBudgetCents / 100} step={10000} value={budget} onInput={(e) => setBudget(e.currentTarget.value)} />
           </label>
         )}
         <div class="row">
-          {!bankrupt && <button onClick={onCancel}>Annuler</button>}
+          {!bankrupt && <button onClick={onCancel}>{tr("Annuler")}</button>}
           <button
             class="primary"
             disabled={mode === 'libre' && (budgetCents < free.minBudgetCents || budgetCents > free.maxBudgetCents)}
             onClick={() => onStart({ difficulty: d, mode, ...(mode === 'libre' ? { budgetCents } : {}) })}
           >
-            Commencer : {mode === 'carriere' ? 'carrière' : 'libre'}, {DIFFICULTIES[d].label.toLowerCase()}
+            {tr("Commencer : ")}{tr(mode === 'carriere' ? 'carrière' : 'libre')}, {tr(DIFFICULTIES[d].label).toLowerCase()}
           </button>
         </div>
       </div>

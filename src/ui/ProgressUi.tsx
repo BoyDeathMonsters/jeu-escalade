@@ -1,3 +1,4 @@
+import { L, tr } from './i18n';
 import { useState } from 'preact/hooks';
 import { CAREER, careerMetrics, goalsStatus, isUnlocked, TIERS, unlockTier, type PackType } from '../sim/career';
 import type { Game } from '../sim/game';
@@ -28,16 +29,16 @@ export function ProgressModal({ game, tools }: { game: Game; tools: ToolControll
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal finance-modal agenda progress">
         <header>
-          <h3>🏆 Progression</h3>
+          <h3>{tr("🏆 Progression")}</h3>
           <nav class="tabs">
             {TABS.map(([id, label]) => (
               <button key={id} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ progressOpen: id, message: null })}>
-                {label}
+                {tr(label)}
                 {id === 'packs' && packs > 0 && <i class="badge">{packs}</i>}
               </button>
             ))}
           </nav>
-          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
         {ui.message && <p class="error-box">⚠ {ui.message}</p>}
         {tab === 'carriere' && <CareerTab game={game} />}
@@ -66,15 +67,15 @@ function CareerTab({ game }: { game: Game }) {
   if (c.mode === 'libre')
     return (
       <section>
-        <p class="card">🆓 <b>Mode libre</b> : tout est débloqué dès le départ, sans objectifs. Les pros et les packs fonctionnent comme en carrière.</p>
+        <p class="card">🆓 <b>{tr("Mode libre")}</b> {tr(" : tout est débloqué dès le départ, sans objectifs. Les pros et les packs fonctionnent comme en carrière.")}</p>
       </section>
     );
   return (
     <section>
       <p class="muted">
-        {c.tier < TIERS.length ? `Palier ${c.tier + 1} sur ${TIERS.length} en cours.` : 'Tous les paliers sont atteints : la salle continue à grandir sans fin.'} Chaque palier
-        atteint débloque de nouvelles possibilités et rapporte des packs de pros.
-      </p>
+        {c.tier < TIERS.length
+          ? L(`Palier ${c.tier + 1} sur ${TIERS.length} en cours.`, `Tier ${c.tier + 1} of ${TIERS.length} in progress.`)
+          : L('Tous les paliers sont atteints : la salle continue à grandir sans fin.', 'All tiers reached: the gym keeps growing forever.')} {tr(" Chaque palier atteint débloque de nouvelles possibilités et rapporte des packs de pros.")}</p>
       <ol class="tiers">
         {TIERS.map((t, i) => {
           const done = i < c.tier;
@@ -82,12 +83,12 @@ function CareerTab({ game }: { game: Game }) {
           return (
             <li key={t.name} class={`card ${done ? 'done' : current ? 'highlight' : 'muted'}`}>
               <b>
-                {t.icon} Palier {i + 1} : {t.name} {done && <span class="pos">✔ atteint le jour {(c.tierDays[i] ?? 0) + 1}</span>}
+                {t.icon} {tr(" Palier ")}{i + 1} : {t.name} {done && <span class="pos">{tr("✔ atteint le jour ")}{(c.tierDays[i] ?? 0) + 1}</span>}
               </b>
               <ul class="plain">
                 {goalsStatus(s, t).map((g) => (
                   <li key={g.label} class={g.done ? 'pos' : ''}>
-                    {g.done ? '✅' : '⬜'} {g.label}{' '}
+                    {g.done ? '✅' : '⬜'} {tr(g.label)}{' '}
                     {!g.done && current && (
                       <span class="muted small">
                         ({g.label.includes('€') ? formatMoney(g.value) : g.label.includes('★') ? g.value.toFixed(2) : Math.floor(g.value)} / {g.label.includes('€') ? formatMoney(g.target) : g.target})
@@ -110,7 +111,7 @@ function CareerTab({ game }: { game: Game }) {
           );
         })}
       </ol>
-      <h4>Arbre des déblocages</h4>
+      <h4>{tr("Arbre des déblocages")}</h4>
       <div class="unlocks">
         {Object.entries(CAREER.features).map(([f, label]) => (
           <span key={f} class={`chip ${isUnlocked(s, f) ? 'on' : ''}`} title={`Palier ${unlockTier(f) + 1}`}>
@@ -118,7 +119,7 @@ function CareerTab({ game }: { game: Game }) {
           </span>
         ))}
       </div>
-      <p class="muted small">Visiteurs accueillis depuis le début : {m.visitors} · compétitions organisées : {m.competitions}</p>
+      <p class="muted small">{tr("Visiteurs accueillis depuis le début : ")}{m.visitors} {tr(" · compétitions organisées : ")}{m.competitions}</p>
     </section>
   );
 }
@@ -128,20 +129,20 @@ function CareerTab({ game }: { game: Game }) {
 function bonusText(def: ProDef, level: number): string {
   const b = PROS.bonuses[def.bonus];
   const v = proBonusValue(def, level);
-  return `${b.icon} ${b.label} ${def.bonus === 'mood' ? `+${Math.round(v * 100)} pts` : `+${pct(v)}`}`;
+  return `${b.icon} ${tr(b.label)} ${def.bonus === 'mood' ? `+${Math.round(v * 100)} pts` : `+${pct(v)}`}`;
 }
 
 export function ProCard({ def, level, active, onToggle, flip }: { def: ProDef; level: number; active?: boolean; onToggle?: () => void; flip?: boolean }) {
   const r = PROS.rarities[def.rarity];
   return (
     <article class={`pro-card ${def.rarity} ${active ? 'active' : ''} ${flip ? 'flip-in' : ''}`} style={{ '--rarity': r.color } as Record<string, string>}>
-      <span class="rarity">{r.label}</span>
+      <span class="rarity">{tr(r.label)}</span>
       <span class="flag">{countryCode(def.flag) ? <i class="country">{countryCode(def.flag)}</i> : '📍'}</span>
       <b>{def.name}</b>
       <span class="grade">{def.grade}</span>
       <span class="small">{bonusText(def, level)}</span>
       <span class="level">{'★'.repeat(level)}<i>{'★'.repeat(PROS.maxLevel - level)}</i></span>
-      {onToggle && <button class={active ? 'primary' : ''} onClick={onToggle}>{active ? 'Dans la salle' : 'Faire venir'}</button>}
+      {onToggle && <button class={active ? 'primary' : ''} onClick={onToggle}>{active ? L('Dans la salle', 'In the gym') : L('Faire venir', 'Bring in')}</button>}
     </article>
   );
 }
@@ -154,10 +155,9 @@ function ProsTab({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <section>
       <p class="muted">
-        Les pros « dans la salle » donnent leur bonus et viennent grimper chaque fin d'après-midi (leur nom s'affiche au-dessus d'eux). Places : <b>{p.active.length} / {slots}</b>
-        {s.career.mode === 'carriere' && ' (une place de plus à chaque palier)'}. Collection : {p.owned.length} / {PRO_DEFS.length} pros.
-      </p>
-      {owned.length === 0 && <p class="card">Aucun pro pour l'instant : ouvre un pack (onglet 🎴 Packs).</p>}
+        {tr("Les pros « dans la salle » donnent leur bonus et viennent grimper chaque fin d'après-midi (leur nom s'affiche au-dessus d'eux). Places : ")}<b>{p.active.length} / {slots}</b>
+        {s.career.mode === 'carriere' && ' (une place de plus à chaque palier)'}{tr(". Collection : ")}{p.owned.length} / {PRO_DEFS.length} {tr(" pros.")}</p>
+      {owned.length === 0 && <p class="card">{tr("Aucun pro pour l'instant : ouvre un pack (onglet 🎴 Packs).")}</p>}
       <div class="pro-grid">
         {owned.map((o) => {
           const def = proDef(o.id)!;
@@ -179,11 +179,10 @@ function PacksTab({ game, tools, onOpen }: { game: Game; tools: ToolController; 
   return (
     <section>
       <div class="card">
-        <b>⭐ Niveau de gérant {p.managerLevel}</b>
+        <b>{tr("⭐ Niveau de gérant ")}{p.managerLevel}</b>
         <span class="xp"><i style={{ width: `${Math.round(Math.min(1, (p.xpCents - prev) / Math.max(1, next - prev)) * 100)}%` }} /></span>
         <span class="muted small">
-          {formatMoney(p.xpCents)} de recettes cumulées · niveau suivant à {formatMoney(next)} : un pack standard (premium tous les {PROS.manager.premiumEvery} niveaux)
-        </span>
+          {formatMoney(p.xpCents)} {tr(" de recettes cumulées · niveau suivant à ")}{formatMoney(next)} {tr(" : un pack standard (premium tous les ")}{PROS.manager.premiumEvery} {tr(" niveaux)")}</span>
       </div>
       <div class="pack-grid">
         {PACK_TYPES.map((t) => {
@@ -191,21 +190,21 @@ function PacksTab({ game, tools, onOpen }: { game: Game; tools: ToolController; 
           return (
             <article key={t} class={`pack ${t}`}>
               <span class="pack-icon">{d.icon}</span>
-              <b>{d.label}</b>
-              <span class="small">{d.cards} cartes</span>
+              <b>{tr(d.label)}</b>
+              <span class="small">{d.cards} {tr(" cartes")}</span>
               <ul class="plain small odds">
                 {RARITIES.map((r) => (
-                  <li key={r} style={{ color: PROS.rarities[r].color }}>{PROS.rarities[r].label} : {pct(d.odds[r])}</li>
+                  <li key={r} style={{ color: PROS.rarities[r].color }}>{tr(PROS.rarities[r].label)} : {pct(d.odds[r])}</li>
                 ))}
               </ul>
-              <b>{p.packs[t]} à ouvrir</b>
-              <button class="primary" disabled={p.packs[t] <= 0} onClick={() => onOpen(t)}>Ouvrir</button>
-              <button disabled={d.priceCents > s.gym.money} onClick={() => tools.run({ type: 'buyProPack', pack: t })}>Acheter ({formatMoney(d.priceCents)})</button>
+              <b>{p.packs[t]} {tr(" à ouvrir")}</b>
+              <button class="primary" disabled={p.packs[t] <= 0} onClick={() => onOpen(t)}>{tr("Ouvrir")}</button>
+              <button disabled={d.priceCents > s.gym.money} onClick={() => tools.run({ type: 'buyProPack', pack: t })}>{tr("Acheter (")}{formatMoney(d.priceCents)})</button>
             </article>
           );
         })}
       </div>
-      <p class="muted small">Un doublon fait monter le pro d'un niveau (bonus +{pct(PROS.levelStep)} par niveau, jusqu'à {PROS.maxLevel} ★). Les packs s'achètent avec l'argent du jeu.</p>
+      <p class="muted small">{tr("Un doublon fait monter le pro d'un niveau (bonus +")}{pct(PROS.levelStep)} {tr(" par niveau, jusqu'à ")}{PROS.maxLevel} {tr(" ★). Les packs s'achètent avec l'argent du jeu.")}</p>
     </section>
   );
 }
@@ -238,8 +237,8 @@ function PackOpening({ opening, onClose }: { opening: Opening; onClose: () => vo
         })}
       </div>
       <div class="row">
-        {!all && <button onClick={(e) => { e.stopPropagation(); setShown(opening.cards.length); }}>Tout révéler</button>}
-        <span class="muted">{all ? 'Clique pour fermer' : 'Clique pour retourner la carte suivante'}</span>
+        {!all && <button onClick={(e) => { e.stopPropagation(); setShown(opening.cards.length); }}>{tr("Tout révéler")}</button>}
+        <span class="muted">{all ? L('Clique pour fermer', 'Click to close') : L('Clique pour retourner la carte suivante', 'Click to flip the next card')}</span>
       </div>
     </div>
   );

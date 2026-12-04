@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tr } from '../ui/i18n';
 
 const cache = new Map<string, THREE.Material>();
 
@@ -47,7 +48,8 @@ export function disposeTree(root: THREE.Object3D): void {
 }
 
 /** Étiquette texte toujours face à la caméra. */
-export function textSprite(text: string, { bg = '#1f2430', fg = '#ffffff', scale = 0.9 } = {}): THREE.Sprite {
+export function textSprite(fr: string, { bg = '#1f2430', fg = '#ffffff', scale = 0.9 } = {}): THREE.Sprite {
+  const text = tr(fr);
   const pad = 18;
   const font = '600 44px "Segoe UI", system-ui, sans-serif';
   const probe = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;

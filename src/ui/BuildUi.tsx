@@ -1,3 +1,4 @@
+import { L, tr } from './i18n';
 import {
   ALLOWED_ANGLES,
   ANGLE_LABELS,
@@ -58,29 +59,27 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
         {ui.tool === 'zone' && <ZonePanel tools={tools} />}
         {ui.tool === 'decor' && (
           <section class="panel">
-            <h3>🧹 Brosses à long manche</h3>
+            <h3>{tr("🧹 Brosses à long manche")}</h3>
             <p class="muted">
-              Un râtelier de 3 brosses, accroché au mur de la salle le plus proche du pointeur. Pratique pour brosser les prises
-              hautes : purement décoratif pour l'instant.
-            </p>
+              {tr("Un râtelier de 3 brosses, accroché au mur de la salle le plus proche du pointeur. Pratique pour brosser les prises hautes : purement décoratif pour l'instant.")}</p>
           </section>
         )}
         {ui.tool === 'demolish' && (
           <section class="panel">
-            <h3>🔨 Démolir</h3>
-            <p class="muted">Clique sur un pan, une zone ou un décor. {Math.round(CONSTRUCTION.demolitionRefund * 100)} % du prix est remboursé.</p>
+            <h3>{tr("🔨 Démolir")}</h3>
+            <p class="muted">{tr("Clique sur un pan, une zone ou un décor. ")}{Math.round(CONSTRUCTION.demolitionRefund * 100)} {tr(" % du prix est remboursé.")}</p>
           </section>
         )}
         {ui.tool === 'select' && ui.selection && <SelectionPanel game={game} tools={tools} />}
         {ui.hover && ui.tool !== 'select' && (
           <section class="panel hover">
-            <div>{ui.hover.label}</div>
+            <div>{tr(ui.hover.label)}</div>
             {ui.hover.errors.map((e) => (
-              <div class="error" key={e}>⚠ {e}</div>
+              <div class="error" key={e}>⚠ {tr(e)}</div>
             ))}
           </section>
         )}
-        {ui.message && <section class="panel error-box">⚠ {ui.message}</section>}
+        {ui.message && <section class="panel error-box">⚠ {tr(ui.message)}</section>}
       </aside>
       {ui.editor && <WallEditor game={game} tools={tools} />}
       {ui.shopOpen && <Shop game={game} tools={tools} />}
@@ -109,11 +108,11 @@ interface MenuEntry {
 
 const BUILD_MENU: MenuEntry[] = [
   { tool: 'wall', icon: '🧗', label: 'Pan de bloc', key: 'M' },
-  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: zoneIcon(z), label: zoneDef(z).label })),
+  ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: zoneIcon(z), label: tr(zoneDef(z).label) })),
   { tool: 'decor', icon: '🧹', label: 'Brosses', key: 'B' },
   { tool: 'demolish', icon: '🔨', label: 'Démolir', key: 'X' },
   { section: 'Annexes', tool: 'select', icon: '', label: 'Annexes' },
-  ...ANNEX_IDS.map((id): MenuEntry => ({ tool: 'zone', zone: id, icon: ANNEXES[id]!.icon, label: ANNEXES[id]!.label })),
+  ...ANNEX_IDS.map((id): MenuEntry => ({ tool: 'zone', zone: id, icon: ANNEXES[id]!.icon, label: tr(ANNEXES[id]!.label) })),
 ];
 
 /**
@@ -142,17 +141,17 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
     setOpen(false);
   };
   return (
-    <nav class="dock" aria-label="Outils" ref={ref}>
+    <nav class="dock" aria-label={tr("Outils")} ref={ref}>
       {open && (
         <ul class="dock-menu" role="menu">
           {BUILD_MENU.map((m) =>
             m.section ? (
-              <li key={m.label} class="menu-section">{m.section}</li>
+              <li key={tr(m.label)} class="menu-section">{tr(m.section)}</li>
             ) : (
-            <li key={m.label}>
+            <li key={tr(m.label)}>
               <button role="menuitem" class={current === m ? 'active' : ''} disabled={!!locked(m)} title={locked(m) ?? undefined} onClick={() => choose(m)}>
                 <span class="ico">{locked(m) ? '🔒' : m.icon}</span>
-                {m.label}
+                {tr(m.label)}
                 {m.key && <kbd>{m.key}</kbd>}
               </button>
             </li>
@@ -199,18 +198,17 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
 
   return (
     <section class="panel">
-      <h3>🧗 Nouveau pan</h3>
+      <h3>{tr("🧗 Nouveau pan")}</h3>
       <div class="presets">
         {WALL_PRESETS.map((p) => (
           <button key={p.id} class={wall.presetId === p.id ? 'active' : ''} onClick={() => tools.applyPreset(p.id)}>
-            {p.label}
+            {tr(p.label)}
           </button>
         ))}
       </div>
 
       <label class="row">
-        Largeur
-        <span class="stepper">
+        {tr("Largeur")}<span class="stepper">
           <button onClick={() => tools.updateWall({ width: Math.max(CONSTRUCTION.minWallWidthM, wall.width - 0.5) })}>−</button>
           <b>{fmtM(wall.width)}</b>
           <button onClick={() => tools.updateWall({ width: Math.min(CONSTRUCTION.maxWallWidthM, wall.width + 0.5) })}>+</button>
@@ -218,7 +216,7 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
       </label>
 
       <div class="segments">
-        <div class="muted small">Profil, de bas en haut</div>
+        <div class="muted small">{tr("Profil, de bas en haut")}</div>
         {wall.segments.map((s, i) => (
           <div class="segment" key={i}>
             <select value={s.angle} onChange={(e) => setSeg(i, { angle: Number((e.target as HTMLSelectElement).value) })}>
@@ -232,7 +230,7 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
               <button onClick={() => setSeg(i, { length: Math.min(CONSTRUCTION.maxSegmentM, Math.round((s.length + 0.1) * 10) / 10) })}>+</button>
             </span>
             {wall.segments.length > 1 && (
-              <button class="icon" title="Retirer ce segment" onClick={() => tools.updateWall({ presetId: 'custom', segments: wall.segments.filter((_, j) => j !== i) })}>
+              <button class="icon" title={tr("Retirer ce segment")} onClick={() => tools.updateWall({ presetId: 'custom', segments: wall.segments.filter((_, j) => j !== i) })}>
                 ✕
               </button>
             )}
@@ -240,32 +238,31 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
         ))}
         {wall.segments.length < CONSTRUCTION.maxSegments && (
           <button class="link" onClick={() => tools.updateWall({ presetId: 'custom', segments: [...wall.segments, { length: 1, angle: 30 }] })}>
-            + Ajouter un segment
-          </button>
+            {tr("+ Ajouter un segment")}</button>
         )}
       </div>
 
       <label class="row check">
         <input type="checkbox" checked={wall.mats} onChange={(e) => tools.updateWall({ mats: (e.target as HTMLInputElement).checked })} />
-        Poser les tapis ({formatMoney(cost.mats)})
+        {tr("Poser les tapis (")}{formatMoney(cost.mats)})
       </label>
-      <button class="wide" onClick={() => tools.rotate()}>↻ Tourner (R)</button>
+      <button class="wide" onClick={() => tools.rotate()}>{tr("↻ Tourner (R)")}</button>
 
       <dl class="stats">
-        <dt>Hauteur</dt>
+        <dt>{tr("Hauteur")}</dt>
         <dd class={tooHigh ? 'bad' : ''}>{fmtM(metrics.height)} {tooHigh && `(max ${fmtM(CONSTRUCTION.maxBoulderHeightM)})`}</dd>
-        <dt>Dévers</dt>
+        <dt>{tr("Dévers")}</dt>
         <dd>{fmtM(metrics.vMax)}</dd>
-        <dt>Surface grimpable</dt>
+        <dt>{tr("Surface grimpable")}</dt>
         <dd>{(Math.round(wallSurfaceM2(wall) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
-        <dt>Pan</dt>
+        <dt>{tr("Pan")}</dt>
         <dd>{formatMoney(cost.wall)}</dd>
-        <dt>Tapis</dt>
+        <dt>{tr("Tapis")}</dt>
         <dd>{wall.mats ? formatMoney(cost.mats) : '—'}</dd>
-        <dt>Total</dt>
+        <dt>{tr("Total")}</dt>
         <dd class={total > game.state.gym.money ? 'bad' : 'total'}>{formatMoney(total)}</dd>
       </dl>
-      <p class="muted small">Clic gauche : poser · R : tourner · Échap : annuler</p>
+      <p class="muted small">{tr("Clic gauche : poser · R : tourner · Échap : annuler")}</p>
     </section>
   );
 }
@@ -281,15 +278,15 @@ function ZonePanel({ tools }: { tools: ToolController }) {
   return (
     <section class="panel">
       <h3>{zoneIcon(zoneType)} {def.label}</h3>
-      <p class="muted">{hint[zoneType] ?? ANNEXES[zoneType]?.description}</p>
-      {ANNEXES[zoneType] && <p class="muted small">Entretien : {formatMoney(ANNEXES[zoneType]!.upkeepDayCents)} / jour</p>}
+      <p class="muted">{tr(hint[zoneType] ?? ANNEXES[zoneType]?.description ?? '')}</p>
+      {ANNEXES[zoneType] && <p class="muted small">{tr("Entretien : ")}{formatMoney(ANNEXES[zoneType]!.upkeepDayCents)} {tr(" / jour")}</p>}
       <dl class="stats">
-        <dt>Prix</dt>
+        <dt>{tr("Prix")}</dt>
         <dd>{formatMoney(def.costPerM2Cents)} / m²</dd>
-        <dt>Surface min.</dt>
+        <dt>{tr("Surface min.")}</dt>
         <dd>{def.minAreaM2} m²</dd>
       </dl>
-      <p class="muted small">Clique-glisse sur le sol pour tracer la zone.</p>
+      <p class="muted small">{tr("Clique-glisse sur le sol pour tracer la zone.")}</p>
     </section>
   );
 }
@@ -310,34 +307,33 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
         <h3>🧗 {w.name}</h3>
         <p class="muted small">{describeProfile(w.segments)}</p>
         <dl class="stats">
-          <dt>Largeur</dt>
+          <dt>{tr("Largeur")}</dt>
           <dd>{fmtM(w.width)}</dd>
-          <dt>Hauteur</dt>
+          <dt>{tr("Hauteur")}</dt>
           <dd>{fmtM(m.height)}</dd>
-          <dt>Dévers</dt>
+          <dt>{tr("Dévers")}</dt>
           <dd>{fmtM(m.vMax)}</dd>
-          <dt>Surface</dt>
+          <dt>{tr("Surface")}</dt>
           <dd>{(Math.round(wallSurfaceM2(w) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
-          <dt>Construit</dt>
-          <dd>{dayName(w.builtDay)} (jour {w.builtDay + 1})</dd>
+          <dt>{tr("Construit")}</dt>
+          <dd>{tr(dayName(w.builtDay))} {tr(" (jour ")}{w.builtDay + 1})</dd>
         </dl>
         {issues.length === 0 ? (
-          <div class="ok">✅ Conforme, ouvert au public</div>
+          <div class="ok">{tr("✅ Conforme, ouvert au public")}</div>
         ) : (
           <div class="error">
-            ⚠ Non conforme, fermé au public :
-            <ul>{issues.map((i) => <li key={i}>{i}</li>)}</ul>
+            {tr("⚠ Non conforme, fermé au public :")}<ul>{issues.map((i) => <li key={i}>{i}</li>)}</ul>
           </div>
         )}
         {!w.mats && (
           <button class="wide primary" onClick={() => tools.run({ type: 'installMats', id: w.id })}>
-            Poser les tapis ({formatMoney(wallCosts(w).mats)})
+            {tr("Poser les tapis (")}{formatMoney(wallCosts(w).mats)})
           </button>
         )}
         <WallUpkeep game={game} tools={tools} wallId={w.id} />
         <WallBlocs game={game} tools={tools} wallId={w.id} />
-        <button class="wide primary" onClick={() => tools.openEditor(w.id)}>🧗 Ouvrir des blocs</button>
-        <button class="wide danger" onClick={() => tools.demolish(selection)}>Démolir (+{formatMoney(refund)})</button>
+        <button class="wide primary" onClick={() => tools.openEditor(w.id)}>{tr("🧗 Ouvrir des blocs")}</button>
+        <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Démolir (+")}{formatMoney(refund)})</button>
       </section>
     );
   }
@@ -348,8 +344,8 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
     return (
       <section class="panel">
         <h3>🧹 {DECOR_DEFS[d.type].label}</h3>
-        <p class="muted small">Râtelier de 3 brosses à long manche.</p>
-        <button class="wide danger" onClick={() => tools.demolish(selection)}>Retirer (+{formatMoney(refundOf(d.costCents))})</button>
+        <p class="muted small">{tr("Râtelier de 3 brosses à long manche.")}</p>
+        <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Retirer (+")}{formatMoney(refundOf(d.costCents))})</button>
       </section>
     );
   }
@@ -358,28 +354,28 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
   if (!z) return null;
   return (
     <section class="panel">
-      <h3>{zoneIcon(z.type)} {zoneDef(z.type).label}</h3>
-      {ANNEXES[z.type] && <p class="muted small">{ANNEXES[z.type]!.description}</p>}
+      <h3>{zoneIcon(z.type)} {tr(zoneDef(z.type).label)}</h3>
+      {ANNEXES[z.type] && <p class="muted small">{tr(ANNEXES[z.type]!.description)}</p>}
       <dl class="stats">
-        <dt>Taille</dt>
+        <dt>{tr("Taille")}</dt>
         <dd>{z.w} × {z.d} m</dd>
-        <dt>Surface</dt>
+        <dt>{tr("Surface")}</dt>
         <dd>{z.w * z.d} m²</dd>
         {ANNEXES[z.type] && (() => {
           const st = state.stats.days.slice(-7).reduce((a, d) => ({ v: a.v + (d.annex?.[z.type]?.visits ?? 0), r: a.r + (d.annex?.[z.type]?.revenue ?? 0) }), { v: 0, r: 0 });
           return (
             <>
-              <dt>Visites (7 j)</dt>
+              <dt>{tr("Visites (7 j)")}</dt>
               <dd>{st.v}</dd>
-              <dt>Recettes (7 j)</dt>
+              <dt>{tr("Recettes (7 j)")}</dt>
               <dd>{formatMoney(st.r)}</dd>
-              <dt>Entretien</dt>
-              <dd>{formatMoney(ANNEXES[z.type]!.upkeepDayCents)} / jour</dd>
+              <dt>{tr("Entretien")}</dt>
+              <dd>{formatMoney(ANNEXES[z.type]!.upkeepDayCents)} {tr(" / jour")}</dd>
             </>
           );
         })()}
       </dl>
-      <button class="wide danger" onClick={() => tools.demolish(selection)}>Démonter (+{formatMoney(refundOf(z.costCents))})</button>
+      <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Démonter (+")}{formatMoney(refundOf(z.costCents))})</button>
     </section>
   );
 }
@@ -451,7 +447,7 @@ function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
   const [name, setName] = useState(game.state.gym.name);
   const slider = (key: 'master' | 'sfx' | 'ambience' | 'music', label: string) => (
     <label class="row">
-      {label}
+      {tr(label)}
       <span class="slider">
         <input type="range" min={0} max={1} step={0.05} value={st[key]} onInput={(e) => settings.set({ [key]: Number(e.currentTarget.value) })} />
         <i>{Math.round(st[key] * 100)} %</i>
@@ -463,7 +459,7 @@ function SettingsModal({ game, tools }: { game: Game; tools: ToolController }) {
       <div class="modal finance-modal settings">
         <header>
           <h3>⚙️ {t('set.title')}</h3>
-          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
         <div class="settings-grid">
           <section>
@@ -532,14 +528,14 @@ function BuildingCard({ game, tools }: { game: Game; tools: ToolController }) {
   const status = gymStatus(game.state);
   return (
     <section class="building-card">
-      {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} sous plafond · loyer {formatMoney(b.rentPerMonthCents)}/mois{' '}
+      {b.widthM * b.depthM} m² · {fmtM(b.ceilingM)} {tr(" sous plafond · loyer ")}{formatMoney(b.rentPerMonthCents)}{tr("/mois")}{' '}
       {b.extension ? (
-        <span class="muted">· 🚧 travaux : encore {Math.max(0, b.extension.readyDay - game.state.time.day)} j</span>
+        <span class="muted">{tr("· 🚧 travaux : encore ")}{Math.max(0, b.extension.readyDay - game.state.time.day)} j</span>
       ) : (
-        availableExtensions(b.extensionsDone).length > 0 && <button class="link" onClick={() => tools.ui.set({ settingsOpen: false, extensionOpen: true })}>🏗️ Agrandir…</button>
+        availableExtensions(b.extensionsDone).length > 0 && <button class="link" onClick={() => tools.ui.set({ settingsOpen: false, extensionOpen: true })}>{tr("🏗️ Agrandir…")}</button>
       )}
       <div class={status.canOpen ? 'ok' : 'error'}>
-        {status.canOpen ? '✅ Prête à ouvrir' : `⚠ Ouverture impossible : ${status.reasons.join(' · ')}`}
+        {status.canOpen ? tr('✅ Prête à ouvrir') : `${tr('⚠ Ouverture impossible :')} ${status.reasons.map(tr).join(' · ')}`}
       </div>
       {status.canOpen && <ExpectedAttendance game={game} />}
     </section>
@@ -557,24 +553,24 @@ function WallUpkeep({ game, tools, wallId }: { game: Game; tools: ToolController
   return (
     <div class="upkeep">
       <dl class="stats">
-        <dt>Âge des blocs</dt>
+        <dt>{tr("Âge des blocs")}</dt>
         <dd class={age !== null && age > 35 ? 'bad' : ''}>{age === null ? '—' : `${(age / 7).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} sem.`}</dd>
-        <dt>Prises gommées</dt>
+        <dt>{tr("Prises gommées")}</dt>
         <dd class={wear > 0.4 ? 'bad' : ''}>{Math.round(wear * 100)} %</dd>
       </dl>
       {job ? (
         <div class="muted small">
-          🚧 Chantier : {job.stripLeftMin > 0 ? 'démontage' : `ouverture (${job.done} faits, ${job.blocs.length} à faire)`}
+          {tr("🚧 Chantier : ")}{job.stripLeftMin > 0 ? L('démontage', 'stripping') : L(`ouverture (${job.done} faits, ${job.blocs.length} à faire)`, `setting (${job.done} done, ${job.blocs.length} to go)`)}
           {est !== null && ` · ~${Math.max(1, Math.ceil(est))} j`}{' '}
-          <button class="link" onClick={() => tools.ui.set({ staffOpen: 'chantiers' })}>voir</button>
+          <button class="link" onClick={() => tools.ui.set({ staffOpen: 'chantiers' })}>{tr("voir")}</button>
         </div>
       ) : (
         <div class="row">
-          <button onClick={() => tools.ui.set({ staffOpen: 'chantiers', jobWallId: wallId })}>🚧 Chantier…</button>
+          <button onClick={() => tools.ui.set({ staffOpen: 'chantiers', jobWallId: wallId })}>{tr("🚧 Chantier…")}</button>
           {w.closed ? (
-            <button onClick={() => tools.run({ type: 'reopenWall', id: wallId })}>🔓 Rouvrir</button>
+            <button onClick={() => tools.run({ type: 'reopenWall', id: wallId })}>{tr("🔓 Rouvrir")}</button>
           ) : (
-            <button onClick={() => tools.run({ type: 'closeWall', id: wallId })}>🔒 Fermer</button>
+            <button onClick={() => tools.run({ type: 'closeWall', id: wallId })}>{tr("🔒 Fermer")}</button>
           )}
         </div>
       )}
@@ -584,7 +580,7 @@ function WallUpkeep({ game, tools, wallId }: { game: Game; tools: ToolController
 
 function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController; wallId: number }) {
   const blocs = game.state.gym.blocs.filter((b) => b.wallId === wallId);
-  if (!blocs.length) return <p class="muted small">Aucun bloc sur ce pan. Stock : {stockTotal(game.state.gym.holdStock)} prises.</p>;
+  if (!blocs.length) return <p class="muted small">{tr("Aucun bloc sur ce pan. Stock : ")}{stockTotal(game.state.gym.holdStock)} {tr(" prises.")}</p>;
   return (
     <ul class="wall-blocs">
       {blocs.map((b) => {
@@ -595,15 +591,15 @@ function WallBlocs({ game, tools, wallId }: { game: Game; tools: ToolController;
             <i class="dot" style={{ background: COLOR_INFO[gradeColorOf(b)].hex }} /> {b.name}
             <span class="muted">{label}{b.status === 'open' && ` · ${Math.floor(blocAgeDays(game.state.time.day, b) / 7)} sem.`}</span>
             {b.incident && (
-              <button class="relabel" title={b.incident.kind === 'broken' ? 'Remplacer la prise cassée (même prise prise dans le stock)' : 'Resserrer la prise tournée'} onClick={() => tools.run({ type: 'fixBloc', id: b.id })}>
+              <button class="relabel" title={tr(b.incident.kind === 'broken' ? 'Remplacer la prise cassée (même prise prise dans le stock)' : 'Resserrer la prise tournée')} onClick={() => tools.run({ type: 'fixBloc', id: b.id })}>
                 ⚠ {b.incident.kind === 'broken' ? 'remplacer' : 'resserrer'}
               </button>
             )}
             {b.status === 'open' && (() => {
               const est = estimatedColorOf(game.state.gym.gradeScale, b);
               return est && est !== gradeColorOf(b) ? (
-                <button class="relabel" title="Changer l'étiquette de cotation, sans démonter le bloc" onClick={() => tools.run({ type: 'setBlocLabel', id: b.id, color: est })}>
-                  🏷️ coter <i class="dot" style={{ background: COLOR_INFO[est].hex }} />
+                <button class="relabel" title={tr("Changer l'étiquette de cotation, sans démonter le bloc")} onClick={() => tools.run({ type: 'setBlocLabel', id: b.id, color: est })}>
+                  {tr("🏷️ coter ")}<i class="dot" style={{ background: COLOR_INFO[est].hex }} />
                 </button>
               ) : null;
             })()}
@@ -622,9 +618,9 @@ function ExpectedAttendance({ game }: { game: Game }) {
   const perDay = expectedVisitorsPerDay(s.time.day, n, s.gym.reputation.stars) * demandFactor(f.pricing) + memberVisitsPerDay(f.members) + carnetVisitsPerDay(f);
   return (
     <div class="expect">
-      👥 Fréquentation attendue : ~{Math.round(perDay)} clients aujourd'hui · {n} bloc{n > 1 ? 's' : ''} ouvert{n > 1 ? 's' : ''} ({REFERENCE_BLOCS} conseillés) · réputation{' '}
+      {tr("👥 Fréquentation attendue : ~")}{Math.round(perDay)} {tr(" clients aujourd'hui · ")}{n} {tr(" bloc")}{n > 1 ? 's' : ''} {tr(" ouvert")}{n > 1 ? 's' : ''} ({REFERENCE_BLOCS} {tr(" conseillés) · réputation")}{' '}
       {s.gym.reputation.stars.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ★
-      {n < 10 && <b> · Ouvre plus de blocs pour attirer du monde</b>}
+      {n < 10 && <b> {tr(" · Ouvre plus de blocs pour attirer du monde")}</b>}
     </div>
   );
 }

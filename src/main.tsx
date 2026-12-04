@@ -103,6 +103,7 @@ const applySettings = () => {
   document.documentElement.style.setProperty('zoom', String(st.uiScale));
   scene.setQuality(st.quality);
   scene.setColorblind(st.colorblind);
+  scene.setLang(st.lang);
   uiDirty = true;
 };
 

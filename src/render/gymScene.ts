@@ -190,13 +190,25 @@ export class GymScene {
     if (this.lastState) this.syncWorld(this.lastState);
   }
 
+  private lang = 'fr';
+
+  /** Langue (10.4) : les étiquettes de la scène sont redessinées. */
+  setLang(lang: string): void {
+    if (lang === this.lang) return;
+    this.lang = lang;
+    if (this.lastState) this.syncWorld(this.lastState);
+  }
+
   syncWorld(state: GameState): void {
     this.lastState = state;
     disposeTree(this.world);
     this.world.clear();
     const nav = computeNav(state);
     const labels = new Map(state.gym.blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex]));
-    const LETTERS: Record<string, string> = { jaune: 'J', vert: 'V', bleu: 'B', rouge: 'R', noir: 'N', violet: 'Vi', blanc: 'Bc' };
+    const LETTERS: Record<string, string> =
+      this.lang === 'en'
+        ? { jaune: 'Y', vert: 'G', bleu: 'B', rouge: 'R', noir: 'K', violet: 'P', blanc: 'W' }
+        : { jaune: 'J', vert: 'V', bleu: 'B', rouge: 'R', noir: 'N', violet: 'Vi', blanc: 'Bc' };
     const letters = this.colorblind ? new Map(state.gym.blocs.map((b) => [b.id, LETTERS[b.label ?? b.color] ?? '?'])) : undefined;
     for (const w of state.gym.walls)
       this.world.add(

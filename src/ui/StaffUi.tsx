@@ -1,3 +1,4 @@
+import { L, tr } from './i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { COLOR_INFO, GRADE_COLORS, type GradeColor } from '../sim/grades';
@@ -32,7 +33,7 @@ const TABS: [StaffTab, string][] = [
   ['lavage', 'Lavage'],
 ];
 const pct = (x: number) => `${Math.round(x * 100)} %`;
-const roleLabel = (p: Person) => `${STAFF.roles[p.role].icon} ${STAFF.roles[p.role].label}`;
+const roleLabel = (p: Person) => `${STAFF.roles[p.role].icon} ${tr(STAFF.roles[p.role].label)}`;
 
 function Bar({ value, bad = false }: { value: number; bad?: boolean }) {
   return (
@@ -52,13 +53,13 @@ export function StaffModal({ game, tools }: { game: Game; tools: ToolController 
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal finance-modal">
         <header>
-          <h3>👷 Personnel</h3>
+          <h3>{tr("👷 Personnel")}</h3>
           <nav class="tabs">
             {TABS.map(([id, label]) => (
-              <button key={id} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ staffOpen: id })}>{label}</button>
+              <button key={id} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ staffOpen: id })}>{tr(label)}</button>
             ))}
           </nav>
-          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
         {tab === 'equipe' && <Team game={game} tools={tools} />}
         {tab === 'recrutement' && <Hiring game={game} tools={tools} />}
@@ -76,17 +77,17 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <section>
       <div class="kpis">
-        <div><b>{team.length}</b><span>employés</span><em>{formatMoney(team.reduce((a, e) => a + employerMonthCost(e), 0))} / mois (coût employeur)</em></div>
-        <div><b>{pct(accueilCoverage(s))}</b><span>de l'accueil couvert</span><em>le reste en intérim : {formatMoney(interimDayCost(s))} / jour d'ouverture</em></div>
-        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>ouvreurs</span><em>ils démontent et ouvrent les blocs (onglet Chantiers)</em></div>
-        <div><b>{team.filter((e) => e.role === 'entretien').length}</b><span>à l'entretien</span><em>lavage chaque matin, moins d'usure des prises</em></div>
+        <div><b>{team.length}</b><span>{tr("employés")}</span><em>{formatMoney(team.reduce((a, e) => a + employerMonthCost(e), 0))} {tr(" / mois (coût employeur)")}</em></div>
+        <div><b>{pct(accueilCoverage(s))}</b><span>{tr("de l'accueil couvert")}</span><em>{tr("le reste en intérim : ")}{formatMoney(interimDayCost(s))} {tr(" / jour d'ouverture")}</em></div>
+        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>{tr("ouvreurs")}</span><em>{tr("ils démontent et ouvrent les blocs (onglet Chantiers)")}</em></div>
+        <div><b>{team.filter((e) => e.role === 'entretien').length}</b><span>{tr("à l'entretien")}</span><em>{tr("lavage chaque matin, moins d'usure des prises")}</em></div>
       </div>
       {team.length === 0 ? (
-        <p class="muted">Personne pour l'instant : l'accueil tourne en intérim. Va voir les CV dans l'onglet Recrutement.</p>
+        <p class="muted">{tr("Personne pour l'instant : l'accueil tourne en intérim. Va voir les CV dans l'onglet Recrutement.")}</p>
       ) : (
         <table class="ledger staff">
           <thead>
-            <tr><th>Nom</th><td>Poste</td><td>Compétence</td><td>Salaire brut</td><td>Moral</td><td>Fatigue</td><td>Heures (sem.)</td><td>Démission</td><td /></tr>
+            <tr><th>{tr("Nom")}</th><td>{tr("Poste")}</td><td>{tr("Compétence")}</td><td>{tr("Salaire brut")}</td><td>{tr("Moral")}</td><td>{tr("Fatigue")}</td><td>{tr("Heures (sem.)")}</td><td>{tr("Démission")}</td><td /></tr>
           </thead>
           <tbody>
             {team.map((e) => {
@@ -96,7 +97,7 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
                 <tr key={e.id}>
                   <th>
                     {e.name}
-                    {e.role === 'ouvreur' && <span class="muted small"> · {e.speed} blocs/j · {STAFF.styles[e.style]}{wall ? ` · sur ${wall.name}` : ''}</span>}
+                    {e.role === 'ouvreur' && <span class="muted small"> · {e.speed} {tr(" blocs/j · ")}{tr(STAFF.styles[e.style])}{wall ? ` · ${L('sur', 'on')} ${wall.name}` : ''}</span>}
                   </th>
                   <td>{roleLabel(e)}</td>
                   <td><Bar value={e.skill} /></td>
@@ -104,9 +105,9 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
                   <td><Bar value={e.morale} bad={e.morale < 0.5} /></td>
                   <td><Bar value={e.fatigue} bad={e.fatigue > 0.5} /></td>
                   <td>{e.role === 'ouvreur' ? `${Math.round(e.weekMinutes / 60)} h` : `${STAFF.hoursWeek} h`}</td>
-                  <td class={resignChance(e) > 0.1 ? 'neg' : 'muted'}>{pct(resignChance(e))}/sem.</td>
+                  <td class={resignChance(e) > 0.1 ? 'neg' : 'muted'}>{pct(resignChance(e))}{tr("/sem.")}</td>
                   <td>
-                    <button onClick={() => confirm(`Licencier ${e.name} ? Indemnité : ${formatMoney(employerMonthCost(e) / 2)}`) && tools.run({ type: 'fire', employeeId: e.id })}>Licencier</button>
+                    <button onClick={() => confirm(`Licencier ${e.name} ? Indemnité : ${formatMoney(employerMonthCost(e) / 2)}`) && tools.run({ type: 'fire', employeeId: e.id })}>{tr("Licencier")}</button>
                   </td>
                 </tr>
               );
@@ -115,9 +116,7 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
         </table>
       )}
       <p class="muted small">
-        Au-delà de {STAFF.hoursWeek} h par semaine, les heures sup sont payées à {Math.round(STAFF.overtimeRate * 100)} % et fatiguent : le moral baisse et le risque de
-        démission monte. Un salaire sous le marché pèse aussi sur le moral.
-      </p>
+        {tr("Au-delà de ")}{STAFF.hoursWeek} {tr(" h par semaine, les heures sup sont payées à ")}{Math.round(STAFF.overtimeRate * 100)} {tr(" % et fatiguent : le moral baisse et le risque de démission monte. Un salaire sous le marché pèse aussi sur le moral.")}</p>
     </section>
   );
 }
@@ -127,8 +126,8 @@ function Hiring({ game, tools }: { game: Game; tools: ToolController }) {
   const cs = s.staff.candidates;
   return (
     <section>
-      <p class="muted">Nouveaux CV chaque lundi. Les meilleurs profils demandent souvent plus, mais il y a des surprises.</p>
-      {cs.length === 0 && <p class="muted">Pas de candidature pour l'instant.</p>}
+      <p class="muted">{tr("Nouveaux CV chaque lundi. Les meilleurs profils demandent souvent plus, mais il y a des surprises.")}</p>
+      {cs.length === 0 && <p class="muted">{tr("Pas de candidature pour l'instant.")}</p>}
       <div class="cv-grid">
         {cs.map((c) => (
           <div key={c.id} class="cv">
@@ -136,17 +135,17 @@ function Hiring({ game, tools }: { game: Game; tools: ToolController }) {
             <span>{roleLabel(c)}</span>
             <div class="row"><span class="muted">{c.role === 'ouvreur' ? 'Cotation' : c.role === 'accueil' ? 'Amabilité' : 'Soin'}</span><Bar value={c.skill} /></div>
             {c.role === 'ouvreur' && (
-              <div class="row"><span class="muted">Vitesse</span><b>{c.speed} blocs / jour</b></div>
+              <div class="row"><span class="muted">{tr("Vitesse")}</span><b>{c.speed} {tr(" blocs / jour")}</b></div>
             )}
             {c.role === 'ouvreur' && (
-              <div class="row"><span class="muted">Style</span><b>{STAFF.styles[c.style]}</b></div>
+              <div class="row"><span class="muted">{tr("Style")}</span><b>{STAFF.styles[c.style]}</b></div>
             )}
             <div class="row">
-              <span class="muted">Salaire</span>
-              <b>{formatMoney(c.salaryMonthCents)} brut</b>
+              <span class="muted">{tr("Salaire")}</span>
+              <b>{formatMoney(c.salaryMonthCents)} {tr(" brut")}</b>
             </div>
-            <span class="muted small">soit {formatMoney(employerMonthCost(c))} / mois pour la salle</span>
-            <button class="primary" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>Embaucher</button>
+            <span class="muted small">{tr("soit ")}{formatMoney(employerMonthCost(c))} {tr(" / mois pour la salle")}</span>
+            <button class="primary" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>{tr("Embaucher")}</button>
           </div>
         ))}
       </div>
@@ -182,8 +181,8 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <div class="finance-grid">
       <section>
-        <b>Chantiers en cours</b>
-        {s.jobs.length === 0 && <p class="muted">Aucun chantier.</p>}
+        <b>{tr("Chantiers en cours")}</b>
+        {s.jobs.length === 0 && <p class="muted">{tr("Aucun chantier.")}</p>}
         {s.jobs.map((j) => {
           const w = s.gym.walls.find((x) => x.id === j.wallId);
           const team = s.staff.employees.filter((e) => j.setterIds.includes(e.id));
@@ -193,55 +192,59 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
             <div key={j.id} class="job">
               <div class="row">
                 <b>🚧 {w?.name ?? 'Pan'}</b>
-                <span class="muted small">depuis {dayName(j.createdDay).toLowerCase()}</span>
+                <span class="muted small">{tr("depuis ")}{tr(dayName(j.createdDay)).toLowerCase()}</span>
               </div>
               <div class="muted small">
-                {j.stripLeftMin > 0 ? `Démontage : encore ${Math.ceil(j.stripLeftMin / Math.max(1, team.length || 1))} min de travail` : 'Démontage terminé'} ·{' '}
-                {j.done} bloc{j.done > 1 ? 's' : ''} ouvert{j.done > 1 ? 's' : ''}, {j.blocs.length} à faire
-                {j.blocs.length > 0 && (
+                {j.stripLeftMin > 0
+                  ? L(`Démontage : encore ${Math.ceil(j.stripLeftMin / Math.max(1, team.length || 1))} min de travail`, `Stripping: ${Math.ceil(j.stripLeftMin / Math.max(1, team.length || 1))} min of work left`)
+                  : L('Démontage terminé', 'Stripping done')} ·{' '}
+                {j.done} {tr(" bloc")}{j.done > 1 ? 's' : ''} {tr(" ouvert")}{j.done > 1 ? 's' : ''}, {j.blocs.length} {tr(" à faire")}{j.blocs.length > 0 && (
                   <span> ({j.blocs.map((c, i) => <i key={i} class="dot" style={{ background: COLOR_INFO[c].hex }} />)})</span>
                 )}
               </div>
               {team.length > 0 && (
                 <div class={`small ${st.working ? 'pos' : 'muted'}`}>
-                  {st.working ? `🔨 Au travail jusqu'à ${formatClock(st.minute)}` : `💤 Hors horaires : reprise ${st.day === s.time.day ? "aujourd'hui" : dayName(st.day).toLowerCase()} à ${formatClock(st.minute)}`}
-                  <span class="muted"> (les ouvreurs travaillent du lundi au vendredi de {formatClock(STAFF.setterShift.start)} à {formatClock(STAFF.setterShift.end)}, avant l'ouverture ; rush : jusqu'à {formatClock(STAFF.setterShift.rushEnd)} et le samedi)</span>
+                  {st.working
+                    ? L(`🔨 Au travail jusqu'à ${formatClock(st.minute)}`, `🔨 Working until ${formatClock(st.minute)}`)
+                    : L(`💤 Hors horaires : reprise ${st.day === s.time.day ? "aujourd'hui" : dayName(st.day).toLowerCase()} à ${formatClock(st.minute)}`, `💤 Off shift: back ${st.day === s.time.day ? 'today' : `on ${tr(dayName(st.day))}`} at ${formatClock(st.minute)}`)}
+                  <span class="muted"> {tr(" (les ouvreurs travaillent du lundi au vendredi de ")}{formatClock(STAFF.setterShift.start)} {L('à', 'to')} {formatClock(STAFF.setterShift.end)}{tr(", avant l'ouverture ; rush : jusqu'à ")}{formatClock(STAFF.setterShift.rushEnd)} {tr(" et le samedi)")}</span>
                 </div>
               )}
               <div class="muted small">
-                {team.length ? `Équipe : ${team.map((e) => e.name).join(', ')}` : j.blocs.length ? '⚠ Aucun ouvreur : le chantier est à l’arrêt' : 'Le gérant démonte lui-même (8 h → 20 h)'}
-                {d !== null && ` · reste ~${d < 1 ? 'moins d’1' : Math.ceil(d)} jour${d > 1 ? 's' : ''} ouvré${d > 1 ? 's' : ''}`}
+                {team.length
+                  ? `${L('Équipe :', 'Team:')} ${team.map((e) => e.name).join(', ')}`
+                  : j.blocs.length
+                    ? L('⚠ Aucun ouvreur : le chantier est à l’arrêt', '⚠ No setter: the job is on hold')
+                    : L('Le gérant démonte lui-même (8 h → 20 h)', 'The manager strips it alone (8:00 → 20:00)')}
+                {d !== null && L(` · reste ~${d < 1 ? 'moins d’1' : Math.ceil(d)} jour${d > 1 ? 's' : ''} ouvré${d > 1 ? 's' : ''}`, ` · ~${d < 1 ? 'less than 1' : Math.ceil(d)} working day${d > 1 ? 's' : ''} left`)}
               </div>
               <div class="row">
                 <label class="row check">
-                  <input type="checkbox" checked={j.rush} onChange={() => tools.run({ type: 'updateJob', id: j.id, rush: !j.rush })} /> Rush (heures sup, samedi)
-                </label>
-                <button class="danger" onClick={() => tools.run({ type: 'cancelJob', id: j.id })}>Annuler</button>
+                  <input type="checkbox" checked={j.rush} onChange={() => tools.run({ type: 'updateJob', id: j.id, rush: !j.rush })} /> {tr(" Rush (heures sup, samedi)")}</label>
+                <button class="danger" onClick={() => tools.run({ type: 'cancelJob', id: j.id })}>{tr("Annuler")}</button>
               </div>
             </div>
           );
         })}
       </section>
       <section>
-        <b>Nouveau chantier</b>
+        <b>{tr("Nouveau chantier")}</b>
         {walls.length === 0 ? (
-          <p class="muted">Tous les pans ont déjà un chantier.</p>
+          <p class="muted">{tr("Tous les pans ont déjà un chantier.")}</p>
         ) : (
           <>
             <label class="row">
-              Pan
-              <select value={wallId ?? ''} onChange={(e) => setWallId(Number((e.target as HTMLSelectElement).value))}>
+              {tr("Pan")}<select value={wallId ?? ''} onChange={(e) => setWallId(Number((e.target as HTMLSelectElement).value))}>
                 {walls.map((w) => (
                   <option key={w.id} value={w.id}>{w.name}{w.closed ? ' (fermé)' : ''}</option>
                 ))}
               </select>
             </label>
             <label class="row check">
-              <input type="checkbox" checked={strip} onChange={() => setStrip(!strip)} /> Démonter d'abord ({holds} prises, ~{Math.round((holds * STAFF.setting.stripMinutesPerHold) / 60 * 10) / 10} h à une personne)
-            </label>
+              <input type="checkbox" checked={strip} onChange={() => setStrip(!strip)} /> {tr(" Démonter d'abord (")}{holds} {tr(" prises, ~")}{Math.round((holds * STAFF.setting.stripMinutesPerHold) / 60 * 10) / 10} {tr(" h à une personne)")}</label>
             <div class="brief">
               {GRADE_COLORS.map((c) => (
-                <span key={c} class="stepper" title={COLOR_INFO[c].label}>
+                <span key={c} class="stepper" title={tr(COLOR_INFO[c].label)}>
                   <i class="dot" style={{ background: COLOR_INFO[c].hex }} />
                   <button onClick={() => setBrief({ ...brief, [c]: Math.max(0, brief[c] - 1) })}>−</button>
                   <b>{brief[c]}</b>
@@ -250,13 +253,12 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
               ))}
             </div>
             <label class="row">
-              Style
-              <select value={style} onChange={(e) => setStyle((e.target as HTMLSelectElement).value as SetStyle)}>
+              {tr("Style")}<select value={style} onChange={(e) => setStyle((e.target as HTMLSelectElement).value as SetStyle)}>
                 {SET_STYLES.map((st) => <option key={st} value={st}>{STAFF.styles[st]}</option>)}
               </select>
             </label>
             <div class="crew">
-              {setters.length === 0 && <span class="muted small">Aucun ouvreur : embauche-en un pour ouvrir des blocs (le démontage seul reste possible).</span>}
+              {setters.length === 0 && <span class="muted small">{tr("Aucun ouvreur : embauche-en un pour ouvrir des blocs (le démontage seul reste possible).")}</span>}
               {setters.map((e) => (
                 <label key={e.id} class={`row check ${busy.has(e.id) ? 'muted' : ''}`}>
                   <input
@@ -265,21 +267,20 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
                     checked={crew.includes(e.id)}
                     onChange={() => setCrew(crew.includes(e.id) ? crew.filter((x) => x !== e.id) : [...crew, e.id])}
                   />
-                  {e.name} · {e.speed} blocs/j · cotation {pct(e.skill)}{busy.has(e.id) ? ' (occupé)' : ''}
+                  {e.name} · {e.speed} {tr(" blocs/j · cotation ")}{pct(e.skill)}{busy.has(e.id) ? ' (occupé)' : ''}
                 </label>
               ))}
             </div>
             <label class="row check">
-              <input type="checkbox" checked={rush} onChange={() => setRush(!rush)} /> Rush : jusqu'à 19 h et le samedi (heures sup)
-            </label>
+              <input type="checkbox" checked={rush} onChange={() => setRush(!rush)} /> {tr(" Rush : jusqu'à 19 h et le samedi (heures sup)")}</label>
             <p class="muted small">
-              {colors.length} blocs · {est === null ? 'il faut un ouvreur pour ouvrir des blocs' : `~${Math.max(1, Math.ceil(est))} jour${est > 1 ? 's' : ''} ouvré${est > 1 ? 's' : ''}`} · le pan est
-              fermé au public pendant le chantier et rouvre tout seul à la fin.
-            </p>
+              {colors.length} {tr(" blocs · ")}{est === null
+                ? L('il faut un ouvreur pour ouvrir des blocs', 'you need a setter to set problems')
+                : L(`~${Math.max(1, Math.ceil(est))} jour${est > 1 ? 's' : ''} ouvré${est > 1 ? 's' : ''}`, `~${Math.max(1, Math.ceil(est))} working day${est > 1 ? 's' : ''}`)} {tr(" · le pan est fermé au public pendant le chantier et rouvre tout seul à la fin.")}</p>
             {wall && colors.length > wallBlocCapacity(wall.width) && (
-              <p class="error small">⚠ Ce pan de {wall.width} m tient environ {wallBlocCapacity(wall.width)} blocs : au-delà, le reste du brief sera abandonné.</p>
+              <p class="error small">{tr("⚠ Ce pan de ")}{wall.width} {tr(" m tient environ ")}{wallBlocCapacity(wall.width)} {tr(" blocs : au-delà, le reste du brief sera abandonné.")}</p>
             )}
-            <button class="primary" disabled={wallId === null} onClick={launch}>Lancer le chantier</button>
+            <button class="primary" disabled={wallId === null} onClick={launch}>{tr("Lancer le chantier")}</button>
           </>
         )}
       </section>
@@ -297,10 +298,12 @@ function Washing({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <section>
       <div class="kpis">
-        <div><b>{dirty}</b><span>prises à laver</span><em>elles ne servent plus tant qu'elles sont sales</em></div>
-        <div><b>{w ? stockCount(w.stock) : 0}</b><span>au lavage</span><em>{w ? `propres ${w.readyDay <= s.time.day ? 'ce' : 'demain'} matin à ${formatClock(UPKEEP.washing.readyMinute)}` : 'aucun lavage en cours'}</em></div>
-        <div><b>{formatMoney(dirty * UPKEEP.washing.costPerHoldCents)}</b><span>coût du lavage</span><em>eau, savon, temps</em></div>
-        <div><b>{s.staff.employees.some((e) => e.role === 'entretien') ? 'oui' : 'non'}</b><span>agent d'entretien</span><em>lave tout seul chaque matin ; les ouvreurs libres lavent aussi</em></div>
+        <div><b>{dirty}</b><span>{tr("prises à laver")}</span><em>{tr("elles ne servent plus tant qu'elles sont sales")}</em></div>
+        <div><b>{w ? stockCount(w.stock) : 0}</b><span>{tr("au lavage")}</span><em>{w
+            ? L(`propres ${w.readyDay <= s.time.day ? 'ce' : 'demain'} matin à ${formatClock(UPKEEP.washing.readyMinute)}`, `clean ${w.readyDay <= s.time.day ? 'this' : 'tomorrow'} morning at ${formatClock(UPKEEP.washing.readyMinute)}`)
+            : L('aucun lavage en cours', 'nothing being washed')}</em></div>
+        <div><b>{formatMoney(dirty * UPKEEP.washing.costPerHoldCents)}</b><span>{tr("coût du lavage")}</span><em>{tr("eau, savon, temps")}</em></div>
+        <div><b>{s.staff.employees.some((e) => e.role === 'entretien') ? 'oui' : 'non'}</b><span>{tr("agent d'entretien")}</span><em>{tr("lave tout seul chaque matin ; les ouvreurs libres lavent aussi")}</em></div>
       </div>
       {top.length > 0 && (
         <ul class="dirty">
@@ -315,7 +318,7 @@ function Washing({ game, tools }: { game: Game; tools: ToolController }) {
         </ul>
       )}
       <button class="primary" disabled={!dirty} onClick={() => tools.run({ type: 'washHolds' })}>
-        Laver {dirty} prises ({formatMoney(dirty * UPKEEP.washing.costPerHoldCents)})
+        {tr("Laver ")}{dirty} {tr(" prises (")}{formatMoney(dirty * UPKEEP.washing.costPerHoldCents)})
       </button>
     </section>
   );
@@ -335,16 +338,16 @@ export function InboxModal({ game, tools }: { game: Game; tools: ToolController 
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal report">
         <header>
-          <h3>🔔 Messages</h3>
-          <span class="muted">{box.items.filter((m) => m.id > seen).length} nouveaux</span>
-          <button class="icon" title="Fermer (Échap)" onClick={close}>✕</button>
+          <h3>{tr("🔔 Messages")}</h3>
+          <span class="muted">{box.items.filter((m) => m.id > seen).length} {tr(" nouveaux")}</span>
+          <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
-        {box.items.length === 0 && <p class="muted">Aucun message.</p>}
+        {box.items.length === 0 && <p class="muted">{tr("Aucun message.")}</p>}
         <ul class="inbox">
           {box.items.map((m) => (
             <li key={m.id} class={`${m.level} ${m.id > seen ? 'unread' : ''} ${m.choices && !m.answered ? 'ask' : ''}`}>
-              <span class="muted small">{dayName(m.day)} {m.day + 1} · {formatClock(m.minute)}</span>
-              {m.choices ? <Question m={m} tools={tools} /> : <span>{m.text}</span>}
+              <span class="muted small">{tr(dayName(m.day))} {m.day + 1} · {formatClock(m.minute)}</span>
+              {m.choices ? <Question m={m} tools={tools} /> : <span>{tr(m.text)}</span>}
             </li>
           ))}
         </ul>
