@@ -1,0 +1,17 @@
+{
+  "name": "Crux Manager — ta salle d'escalade",
+  "short_name": "Crux Manager",
+  "description": "Construis et gère ta salle d'escalade de bloc : pans, prises, blocs, clients, employés, compétitions.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f5f1e8",
+  "theme_color": "#ff7a3d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

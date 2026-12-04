@@ -3,6 +3,8 @@ import preact from '@preact/preset-vite';
 
 export default defineConfig({
   plugins: [preact()],
+  // Chemins relatifs : le jeu marche à la racine comme dans un sous-dossier (GitHub Pages : /jeu-escalade/)
+  base: './',
   server: { port: 5173, strictPort: true },
   build: { chunkSizeWarningLimit: 1000 }, // Three.js pèse ~500 ko à lui seul
 

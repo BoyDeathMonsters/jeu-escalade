@@ -194,5 +194,8 @@ function OtherTab() {
 
 render(<App />, document.getElementById('app') as HTMLElement);
 
+// Appli installable et hors ligne (PWA) : seulement dans la version publiée
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+
 // Accès console pour le debug (window.__game.state, window.__driver…)
 Object.assign(window, { __game: game, __driver: driver, __tools: tools, __scene: scene, __sound: sound, __settings: settings });
