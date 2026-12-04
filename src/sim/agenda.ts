@@ -5,6 +5,8 @@ import { gymStatus, zoneRect } from './building';
 import { addReview, openBlocs, rollLevel, type ProfileId, type VisitPass } from './clients';
 import type { Game, System } from './game';
 import { ask, notify } from './inbox';
+import { isUnlocked, lockReason } from './career';
+import { proBonus } from './pros';
 import { cannotAfford, changeMoney, euros, moneyFx } from './money';
 import { chance, nextFloat, nextInt, nextPoisson, type RngState } from './rng';
 import type { GameState } from './state';
@@ -134,6 +136,8 @@ export interface ScheduledVisit {
   /** Élèves : ne grimpent que sur ce pan. */
   wallId?: number;
   comp?: { id: number; entrant: number };
+  /** Grimpeur pro en visite (nom affiché). */
+  pro?: string;
 }
 
 export interface Pending {
@@ -315,7 +319,7 @@ export function courseTarget(state: GameState, c: Pick<Course, 'level' | 'priceC
   const rep = Math.pow(Math.max(0.5, state.gym.reputation.stars) / 3, 1.2);
   const price = Math.pow(L.refPriceCents / Math.max(100, c.priceCents), 1.5);
   const kids = c.level === 'enfants' && state.gym.zones.some((z) => z.type === 'kids') ? 1.3 : 1;
-  return clamp(L.demand * rep * price * kids, 0, c.capacity);
+  return clamp(L.demand * rep * price * kids * (1 + proBonus(state, 'courses')), 0, c.capacity);
 }
 
 /** Pans réservés à un cours en ce moment (fermés au public). */
@@ -380,7 +384,7 @@ export function compTarget(state: GameState, c: Pick<Competition, 'feeCents' | '
   const fee = Math.pow(COMP.refFeeCents / Math.max(300, c.feeCents), 1.2);
   const prize = Math.sqrt(1 + c.prizeCents / 50000);
   const fresh = 0.6 + 0.4 * Math.min(1, freshBlocs(state) / COMP.freshBlocsWanted);
-  const n = COMP.baseEntrants * rep * fee * prize * fresh + state.finance.members.length * 0.05;
+  const n = (COMP.baseEntrants * rep * fee * prize * fresh + state.finance.members.length * 0.05) * (1 + proBonus(state, 'comp'));
   return clamp(n, 0, compCapacity(state));
 }
 
@@ -505,6 +509,7 @@ function finishCompetition(game: Game, c: Competition): void {
   const buzz = 1 + COMP.buzz.value * sat * Math.min(1, c.entrants.length / 30);
   if (buzz > 1.005) s.agenda.modifiers.push({ kind: 'arrivals', value: buzz, untilDay: s.time.day + COMP.buzz.days, label: `Bouche à oreille : ${c.name}` });
   c.status = 'terminee';
+  if (s.career) s.career.totals.competitions++;
   c.report = {
     entrants: c.entrants.length,
     top: ranked.slice(0, 10).map((e) => ({ name: e.name, points: e.points, tops: e.tops })),
@@ -542,6 +547,7 @@ export const AGENDA_HANDLERS = {
   },
   createCourse(game: Game, { spec }: { spec: CourseSpec }): Result {
     const s = game.state;
+    if (!isUnlocked(s, 'courses')) return fail(lockReason('courses'));
     const errors = validateCourse(s, spec);
     if (errors.length) return fail(errors[0]!);
     const capacity = clamp(Math.round(spec.capacity ?? COURSES.capacityMax), 1, COURSES.capacityMax);
@@ -560,6 +566,7 @@ export const AGENDA_HANDLERS = {
   },
   planCompetition(game: Game, { spec }: { spec: CompetitionSpec }): Result {
     const s = game.state;
+    if (!isUnlocked(s, 'competitions')) return fail(lockReason('competitions'));
     const errors = validateCompetition(s, spec);
     if (errors.length) return fail(errors[0]!);
     const broke = cannotAfford(game, COMP.orgCostCents);
@@ -661,7 +668,7 @@ export class AgendaSystem implements System {
       }
 
     const rep = Math.pow(Math.max(0.5, s.gym.reputation.stars) / 3, 1.5);
-    for (const type of GROUP_TYPES) if (chance(s.rng, Math.min(0.9, (GROUPS.types[type].perWeek / DAYS_PER_WEEK) * rep))) requestBooking(game, type);
+    if (isUnlocked(s, 'groups')) for (const type of GROUP_TYPES) if (chance(s.rng, Math.min(0.9, (GROUPS.types[type].perWeek / DAYS_PER_WEEK) * rep))) requestBooking(game, type);
 
     if (day >= a.nextAleaDay) {
       const def = pickAlea(s, s.rng);

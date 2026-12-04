@@ -1,0 +1,58 @@
+{
+  "comment": "Grimpeurs pros (9.5), packs (9.6), niveau du gérant (9.7). Niveau = meilleur bloc approximatif (cotation Font). Les communs sont des espoirs locaux (noms inventés) ; rares et au-delà portent de vrais noms, modifiables ici.",
+  "rarities": {
+    "commun": { "label": "Commun", "color": "#8d939b", "bonus": 0.03 },
+    "rare": { "label": "Rare", "color": "#2f7fd6", "bonus": 0.06 },
+    "epique": { "label": "Épique", "color": "#8e4fd1", "bonus": 0.1 },
+    "legendaire": { "label": "Légendaire", "color": "#e8a317", "bonus": 0.16 }
+  },
+  "bonuses": {
+    "arrivals": { "label": "Fréquentation", "icon": "👥", "scale": 1 },
+    "mood": { "label": "Humeur des clients", "icon": "😊", "scale": 0.5 },
+    "churn": { "label": "Fidélité des abonnés", "icon": "🔁", "scale": 2 },
+    "join": { "label": "Abonnements", "icon": "📝", "scale": 1.5 },
+    "courses": { "label": "Élèves aux cours", "icon": "🎓", "scale": 2 },
+    "comp": { "label": "Inscrits aux compétitions", "icon": "🏆", "scale": 2 },
+    "annexes": { "label": "Recettes des annexes", "icon": "☕", "scale": 1.5 }
+  },
+  "maxLevel": 5,
+  "levelStep": 0.25,
+  "packs": {
+    "standard": { "label": "Pack standard", "icon": "🎴", "cards": 3, "priceCents": 150000, "odds": { "commun": 0.7, "rare": 0.22, "epique": 0.07, "legendaire": 0.01 } },
+    "premium": { "label": "Pack premium", "icon": "💎", "cards": 3, "priceCents": 500000, "odds": { "commun": 0.35, "rare": 0.4, "epique": 0.2, "legendaire": 0.05 } }
+  },
+  "manager": { "baseCents": 500000, "exponent": 1.5, "premiumEvery": 5 },
+  "visit": { "start": 1020, "minutes": 150 },
+  "pros": [
+    { "id": "hukkataival", "name": "Nalle Hukkataival", "flag": "🇫🇮", "grade": "9A", "rarity": "legendaire", "bonus": "arrivals" },
+    { "id": "bosi", "name": "Will Bosi", "flag": "🇬🇧", "grade": "9A", "rarity": "legendaire", "bonus": "comp" },
+    { "id": "s-raboutou", "name": "Shawn Raboutou", "flag": "🇺🇸", "grade": "9A", "rarity": "legendaire", "bonus": "join" },
+    { "id": "woods", "name": "Daniel Woods", "flag": "🇺🇸", "grade": "9A", "rarity": "legendaire", "bonus": "churn" },
+    { "id": "albert", "name": "Charles Albert", "flag": "🇫🇷", "grade": "9A", "rarity": "legendaire", "bonus": "mood" },
+    { "id": "ondra", "name": "Adam Ondra", "flag": "🇨🇿", "grade": "8C+", "rarity": "epique", "bonus": "arrivals" },
+    { "id": "webb", "name": "Jimmy Webb", "flag": "🇺🇸", "grade": "8C+", "rarity": "epique", "bonus": "churn" },
+    { "id": "megos", "name": "Alex Megos", "flag": "🇩🇪", "grade": "8C", "rarity": "epique", "bonus": "courses" },
+    { "id": "narasaki", "name": "Tomoa Narasaki", "flag": "🇯🇵", "grade": "8C", "rarity": "epique", "bonus": "comp" },
+    { "id": "bertone", "name": "Oriane Bertone", "flag": "🇫🇷", "grade": "8C", "rarity": "epique", "bonus": "join" },
+    { "id": "shiraishi", "name": "Ashima Shiraishi", "flag": "🇺🇸", "grade": "8C", "rarity": "epique", "bonus": "mood" },
+    { "id": "garnbret", "name": "Janja Garnbret", "flag": "🇸🇮", "grade": "8B+", "rarity": "epique", "bonus": "arrivals" },
+    { "id": "coxsey", "name": "Shauna Coxsey", "flag": "🇬🇧", "grade": "8B+", "rarity": "epique", "bonus": "courses" },
+    { "id": "b-raboutou", "name": "Brooke Raboutou", "flag": "🇺🇸", "grade": "8B+", "rarity": "epique", "bonus": "annexes" },
+    { "id": "schalck", "name": "Mejdi Schalck", "flag": "🇫🇷", "grade": "8B", "rarity": "rare", "bonus": "comp" },
+    { "id": "m-mawem", "name": "Mickaël Mawem", "flag": "🇫🇷", "grade": "8B", "rarity": "rare", "bonus": "courses" },
+    { "id": "b-mawem", "name": "Bassa Mawem", "flag": "🇫🇷", "grade": "8B", "rarity": "rare", "bonus": "churn" },
+    { "id": "grossman", "name": "Natalia Grossman", "flag": "🇺🇸", "grade": "8B", "rarity": "rare", "bonus": "join" },
+    { "id": "roberts", "name": "Toby Roberts", "flag": "🇬🇧", "grade": "8B", "rarity": "rare", "bonus": "arrivals" },
+    { "id": "anraku", "name": "Sorato Anraku", "flag": "🇯🇵", "grade": "8B", "rarity": "rare", "bonus": "mood" },
+    { "id": "gibert", "name": "Fanny Gibert", "flag": "🇫🇷", "grade": "8A+", "rarity": "rare", "bonus": "annexes" },
+    { "id": "meul", "name": "Hannah Meul", "flag": "🇩🇪", "grade": "8A+", "rarity": "rare", "bonus": "courses" },
+    { "id": "local-lea", "name": "Léa, espoir du club", "flag": "📍", "grade": "7C", "rarity": "commun", "bonus": "join" },
+    { "id": "local-yanis", "name": "Yanis, ouvreur bénévole", "flag": "📍", "grade": "7B+", "rarity": "commun", "bonus": "mood" },
+    { "id": "local-ines", "name": "Inès, championne régionale", "flag": "📍", "grade": "7C", "rarity": "commun", "bonus": "comp" },
+    { "id": "local-tom", "name": "Tom, moniteur fédéral", "flag": "📍", "grade": "7B", "rarity": "commun", "bonus": "courses" },
+    { "id": "local-manon", "name": "Manon, youtubeuse grimpe", "flag": "📍", "grade": "7A+", "rarity": "commun", "bonus": "arrivals" },
+    { "id": "local-sacha", "name": "Sacha, pilier du café", "flag": "📍", "grade": "7A", "rarity": "commun", "bonus": "annexes" },
+    { "id": "local-zoe", "name": "Zoé, grimpeuse du soir", "flag": "📍", "grade": "7B", "rarity": "commun", "bonus": "churn" },
+    { "id": "local-rayan", "name": "Rayan, coach du mercredi", "flag": "📍", "grade": "7A+", "rarity": "commun", "bonus": "courses" }
+  ]
+}

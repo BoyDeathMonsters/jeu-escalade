@@ -5,19 +5,25 @@
       "label": "Facile",
       "startMoneyCents": 15000000,
       "overdraftLimitCents": 3000000,
-      "bankruptcy": false
+      "bankruptcy": false,
+      "rentFactor": 0.85,
+      "moodOffset": 0.03
     },
     "normal": {
       "label": "Normal",
       "startMoneyCents": 12000000,
       "overdraftLimitCents": 2000000,
-      "bankruptcy": false
+      "bankruptcy": false,
+      "rentFactor": 1,
+      "moodOffset": 0
     },
     "difficile": {
       "label": "Difficile",
       "startMoneyCents": 9000000,
       "overdraftLimitCents": 1000000,
-      "bankruptcy": true
+      "bankruptcy": true,
+      "rentFactor": 1.15,
+      "moodOffset": -0.04
     }
   },
   "pricing": {

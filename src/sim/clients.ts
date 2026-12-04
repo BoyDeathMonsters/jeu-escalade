@@ -26,7 +26,7 @@ export const PROFILE_IDS = Object.keys(PROFILES) as ProfileId[];
 export const BEHAVIOUR = data.behaviour;
 
 /** walkin, carnet, member : public ; group, course, comp : visiteurs prévus par l'agenda (déjà payé). */
-export type VisitPass = 'walkin' | 'carnet' | 'member' | 'group' | 'course' | 'comp';
+export type VisitPass = 'walkin' | 'carnet' | 'member' | 'group' | 'course' | 'comp' | 'pro';
 export type ClientState = 'arriving' | 'checkin' | 'walking' | 'waiting' | 'climbing' | 'resting' | 'leaving';
 export type Mood = 'content' | 'bof' | 'frustre';
 
@@ -84,6 +84,8 @@ export interface Client {
   /** Comment il est entré : à l'unité, avec un carnet, ou abonné (memberId). */
   pass?: VisitPass;
   memberId?: number;
+  /** Grimpeur pro (9.5) : son nom s'affiche au-dessus de lui. */
+  pro?: string;
   /** Élève d'un cours : ne grimpe que sur ce pan. */
   only?: number;
   /** Compétiteur : compétition et numéro de dossard. */

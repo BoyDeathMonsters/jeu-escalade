@@ -5,11 +5,13 @@ import { initialFinance } from '../sim/economy';
 import { emptyStaff } from '../sim/staff';
 import { emptyInbox } from '../sim/inbox';
 import { emptyAgenda } from '../sim/agenda';
+import { emptyCareer } from '../sim/career';
+import { emptyPros } from '../sim/pros';
 import { defaultBuilding, type GameState } from '../sim/state';
 
 export const SAVE_FORMAT = 'crux-save';
 /** Incrémenter à chaque changement de structure de GameState, et ajouter une migration. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -62,6 +64,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   },
   // v9 → v10 : agenda (événements, réservations, cours, compétitions).
   9: (s) => ({ ...s, agenda: emptyAgenda((s.time as { day?: number } | undefined)?.day ?? 0) }),
+  // v10 → v11 : mode de jeu (les anciennes parties passent en mode libre), pros et packs (un pack offert).
+  10: (s) => ({ ...s, career: emptyCareer('libre'), pros: emptyPros({ standard: 1 }) }),
 };
 
 export class SaveError extends Error {}
@@ -121,7 +125,7 @@ function assertGameState(s: Record<string, unknown>): asserts s is Record<string
     isObject(s.clock) && typeof s.clock.speed === 'number' && typeof s.clock.paused === 'boolean' && typeof s.clock.carryMs === 'number' &&
     isObject(s.building) && typeof s.building.widthM === 'number' && isObject(s.building.entrance) &&
     isObject(s.gym) && typeof s.gym.name === 'string' && typeof s.gym.money === 'number' &&
-    Array.isArray(s.gym.walls) && Array.isArray(s.gym.zones) && Array.isArray(s.gym.decor) && isObject(s.finance) && isObject(s.staff) && Array.isArray(s.jobs) && isObject(s.inbox) && isObject(s.agenda) && isObject(s.gym.dirtyStock) && Array.isArray((s.finance as { members?: unknown }).members) && isObject(s.stats) && Array.isArray((s.stats as { weeks?: unknown }).weeks) && typeof s.gym.nextId === 'number' &&
+    Array.isArray(s.gym.walls) && Array.isArray(s.gym.zones) && Array.isArray(s.gym.decor) && isObject(s.finance) && isObject(s.staff) && Array.isArray(s.jobs) && isObject(s.inbox) && isObject(s.agenda) && isObject(s.career) && isObject(s.pros) && isObject(s.gym.dirtyStock) && Array.isArray((s.finance as { members?: unknown }).members) && isObject(s.stats) && Array.isArray((s.stats as { weeks?: unknown }).weeks) && typeof s.gym.nextId === 'number' &&
     isObject(s.gym.holdStock) && Array.isArray(s.gym.holds) && Array.isArray(s.gym.blocs) && isObject(s.gym.gradeScale) &&
     isObject(s.gym.reputation) && Array.isArray(s.clients) && isObject(s.stats);
   if (!ok) throw new SaveError('Sauvegarde incomplète');

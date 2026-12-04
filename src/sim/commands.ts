@@ -21,6 +21,9 @@ import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
 import { STAFF_HANDLERS, type StaffCommand } from './staff';
 import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
 import { AGENDA_HANDLERS, type AgendaCommand } from './agenda';
+import { PROS_HANDLERS, type ProsCommand } from './pros';
+import { isUnlocked, lockReason } from './career';
+import { isAnnex } from './annexes';
 import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { isValidSpeed, MAX_SPEED, type Speed } from './state';
@@ -48,7 +51,8 @@ export type Command =
   | UpkeepCommand
   | StaffCommand
   | ExtensionCommand
-  | AgendaCommand;
+  | AgendaCommand
+  | ProsCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -75,6 +79,7 @@ export const COMMAND_HANDLERS: Handlers = {
   ...STAFF_HANDLERS,
   ...EXTENSION_HANDLERS,
   ...AGENDA_HANDLERS,
+  ...PROS_HANDLERS,
   setSpeed(game, { speed }) {
     if (!isValidSpeed(speed)) return fail(`Vitesse : un nombre entier de ×1 à ×${MAX_SPEED}`);
     if (game.state.clock.speed !== speed) {
@@ -164,6 +169,7 @@ export const COMMAND_HANDLERS: Handlers = {
   },
   buildZone(game, { spec }) {
     const s: ZoneSpec = { ...spec };
+    if (isAnnex(s.type) && !isUnlocked(game.state, `annex:${s.type}`)) return fail(lockReason(`annex:${s.type}`));
     const errors = validateZone(game.state, s);
     if (errors.length) return fail(errors[0] as string);
     const cost = zoneCost(s);

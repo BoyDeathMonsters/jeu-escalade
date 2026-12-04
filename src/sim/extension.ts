@@ -3,6 +3,8 @@ import { decorRect, refundOf } from './building';
 import type { Game, System } from './game';
 import { notify } from './inbox';
 import { cannotAfford, changeMoney, euros, moneyFx } from './money';
+import { isUnlocked, lockReason } from './career';
+import { DIFFICULTIES } from './economy';
 
 /**
  * Extension du bâtiment (7.5) : on loue la cellule voisine et on abat la cloison.
@@ -40,9 +42,10 @@ export class ExtensionSystem implements System {
       changeMoney(game, refundOf(d.costCents), 'Décor décroché (ancienne cloison)', 'construction');
     }
     s.building.widthM = oldW + def.addWidthM;
-    s.building.rentPerMonthCents += def.rentAddCents;
+    const rentAdd = Math.round((def.rentAddCents * DIFFICULTIES[s.finance.difficulty].rentFactor) / 100) * 100;
+    s.building.rentPerMonthCents += rentAdd;
     s.building.extensionsDone = [...(s.building.extensionsDone ?? []), def.id];
-    notify(game, 'info', `Travaux terminés : la salle passe à ${s.building.widthM} × ${s.building.depthM} m. Le loyer augmente de ${euros(def.rentAddCents)} par mois.`);
+    notify(game, 'info', `Travaux terminés : la salle passe à ${s.building.widthM} × ${s.building.depthM} m. Le loyer augmente de ${euros(rentAdd)} par mois.`);
     game.bus.emit('building:changed', {});
   }
 }
@@ -57,6 +60,7 @@ export const EXTENSION_HANDLERS = {
     if (s.building.extension) return { ok: false, reason: 'Des travaux sont déjà en cours' };
     const def = availableExtensions(s.building.extensionsDone).find((e) => e.id === id);
     if (!def) return { ok: false, reason: 'Agrandissement indisponible' };
+    if (!isUnlocked(s, `extension:${id}`)) return { ok: false, reason: lockReason(`extension:${id}`) };
     const broke = cannotAfford(game, def.costCents);
     if (broke) return broke as Result;
     changeMoney(game, -def.costCents, `Agrandissement : ${def.label}`, 'construction');

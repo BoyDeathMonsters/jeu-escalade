@@ -18,6 +18,7 @@ export type LedgerCat =
   | 'cours'
   | 'groupes'
   | 'competitions'
+  | 'primes'
   | 'loyer'
   | 'salaires'
   | 'energie'
@@ -26,6 +27,7 @@ export type LedgerCat =
   | 'frais'
   | 'annexesFrais'
   | 'evenements'
+  | 'pros'
   | 'construction'
   | 'prises'
   | 'emprunt'
@@ -44,6 +46,7 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   cours: { label: 'Cours et stages', group: 'recettes' },
   groupes: { label: 'Groupes et anniversaires', group: 'recettes' },
   competitions: { label: 'Compétitions (inscriptions)', group: 'recettes' },
+  primes: { label: 'Primes de palier (carrière)', group: 'recettes' },
   loyer: { label: 'Loyer', group: 'charges' },
   salaires: { label: 'Salaires (accueil)', group: 'charges' },
   energie: { label: 'Énergie', group: 'charges' },
@@ -52,6 +55,7 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   frais: { label: 'Frais généraux (compta, caisse, internet)', group: 'charges' },
   annexesFrais: { label: 'Annexes : achats et entretien', group: 'charges' },
   evenements: { label: 'Événements (prix, organisation, imprévus)', group: 'charges' },
+  pros: { label: 'Packs de pros', group: 'charges' },
   construction: { label: 'Construction et aménagement', group: 'investissements' },
   prises: { label: 'Achat de prises', group: 'investissements' },
   emprunt: { label: 'Emprunts reçus', group: 'banque' },
@@ -99,6 +103,8 @@ export function changeMoney(game: Game, delta: number, reason: string, cat: Ledg
   const week = weekStats(s); // créée avant le mouvement : moneyStart = trésorerie d'avant
   s.gym.money += delta;
   week.ledger[cat] = (week.ledger[cat] ?? 0) + delta;
+  // Les recettes font monter le niveau du gérant (9.7)
+  if (delta > 0 && s.pros && LEDGER_INFO[cat].group === 'recettes' && cat !== 'primes') s.pros.xpCents += delta;
   const days = s.stats.days;
   const day = days[days.length - 1];
   if (day && day.day === s.time.day) {

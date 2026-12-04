@@ -5,6 +5,7 @@ import type { Game, System } from './game';
 import { cannotAfford, changeMoney, euros, LEDGER_INFO, ledgerTotal, weekStats } from './money';
 import { chance } from './rng';
 import { annexUpkeep, churnReduction, comboAvailable } from './annexes';
+import { proBonus } from './pros';
 import { dailySalaryCost, interimDayCost } from './staff';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, OPEN_MINUTE } from './time';
@@ -15,7 +16,11 @@ import { CLOSE_MINUTE, OPEN_MINUTE } from './time';
  */
 
 export type Difficulty = 'facile' | 'normal' | 'difficile';
-export const DIFFICULTIES = data.difficulties as Record<Difficulty, { label: string; startMoneyCents: number; overdraftLimitCents: number; bankruptcy: boolean }>;
+/** Difficulté (9.4) : budget, découvert, faillite, loyer, exigence des clients (humeur à l'arrivée). */
+export const DIFFICULTIES = data.difficulties as Record<
+  Difficulty,
+  { label: string; startMoneyCents: number; overdraftLimitCents: number; bankruptcy: boolean; rentFactor: number; moodOffset: number }
+>;
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES) as Difficulty[];
 
 export type PriceKey = 'entry' | 'carnet10' | 'monthly' | 'annual' | 'shoes' | 'combo';
@@ -273,7 +278,7 @@ export class EconomySystem implements System {
         kept.push(m);
         continue;
       }
-      if (chance(s.rng, churnChance(m.sat, f.pricing) * (1 - churnReduction(s, m.profile)))) {
+      if (chance(s.rng, churnChance(m.sat, f.pricing) * (1 - churnReduction(s, m.profile)) * (1 - proBonus(s, 'churn')))) {
         week.cancels++;
         continue;
       }

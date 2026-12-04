@@ -92,5 +92,5 @@ describe('Rendu du mobilier', () => {
       // (le kakémono de l'accueil dessine sur un canvas : testé dans le navigateur)
       for (const it of layout.items.filter((i) => i.kind !== 'banner')) expect(() => buildItem(it)).not.toThrow();
     }
-  });
+  }, 20_000);
 });

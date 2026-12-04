@@ -1,7 +1,7 @@
 import { COMMAND_HANDLERS, type Command, type CommandResult } from './commands';
 import type { AbsenceReport } from './clientSystem';
 import { EventBus, type GameEvents } from './events';
-import { createInitialState, type GameState, type StartTime } from './state';
+import { createInitialState, type GameState, type NewGameOptions, type StartTime } from './state';
 import type { Difficulty } from './economy';
 import { CLOSE_MINUTE, DAYS_PER_WEEK, MINUTES_PER_DAY, OPEN_MINUTE } from './time';
 
@@ -41,8 +41,8 @@ export class Game {
 
   constructor(public state: GameState) {}
 
-  static create(seed: number, start?: StartTime, difficulty?: Difficulty): Game {
-    return new Game(createInitialState(seed, start, difficulty));
+  static create(seed: number, start?: StartTime, difficulty?: Difficulty, opts?: NewGameOptions): Game {
+    return new Game(createInitialState(seed, start, difficulty, opts));
   }
 
   addSystem(system: System): void {

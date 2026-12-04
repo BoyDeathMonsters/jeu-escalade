@@ -1,0 +1,74 @@
+{
+  "comment": "Mode carrière (9.1) et déblocages (9.2). Objectifs : metric (clé de careerMetrics) ≥ value. Récompenses : déblocages, packs de pros, argent (centimes). Après le dernier palier, la partie continue sans fin.",
+  "tiers": [
+    {
+      "name": "Ouvrir ses portes",
+      "icon": "🚪",
+      "goals": [
+        { "metric": "openBlocs", "value": 10, "label": "10 blocs ouverts" },
+        { "metric": "visitors", "value": 30, "label": "30 visiteurs accueillis" }
+      ],
+      "reward": { "unlocks": ["annex:boutique", "annex:kids", "courses", "groups"], "packs": { "standard": 1 }, "moneyCents": 500000 }
+    },
+    {
+      "name": "Salle de quartier",
+      "icon": "🏘️",
+      "goals": [
+        { "metric": "members", "value": 30, "label": "30 abonnés" },
+        { "metric": "walls", "value": 2, "label": "2 pans" },
+        { "metric": "stars", "value": 3, "label": "réputation 3 ★" }
+      ],
+      "reward": { "unlocks": ["annex:cafe", "annex:crossfit", "competitions"], "packs": { "standard": 1 }, "moneyCents": 1000000 }
+    },
+    {
+      "name": "Salle qui compte",
+      "icon": "📈",
+      "goals": [
+        { "metric": "members", "value": 80, "label": "80 abonnés" },
+        { "metric": "openBlocs", "value": 25, "label": "25 blocs ouverts" },
+        { "metric": "employees", "value": 1, "label": "1 employé" },
+        { "metric": "annexes", "value": 1, "label": "1 annexe" }
+      ],
+      "reward": { "unlocks": ["extension:est", "annex:board", "annex:yoga"], "packs": { "premium": 1 }, "moneyCents": 1500000 }
+    },
+    {
+      "name": "Salle de référence",
+      "icon": "🏅",
+      "goals": [
+        { "metric": "members", "value": 150, "label": "150 abonnés" },
+        { "metric": "competitions", "value": 1, "label": "1 compétition organisée" },
+        { "metric": "extensions", "value": 1, "label": "1 agrandissement terminé" },
+        { "metric": "weekRevenue", "value": 1200000, "label": "12 000 € de recettes en une semaine" }
+      ],
+      "reward": { "unlocks": ["annex:sauna", "extension:est2"], "packs": { "premium": 1 }, "moneyCents": 2500000 }
+    },
+    {
+      "name": "Temple du bloc",
+      "icon": "🏛️",
+      "goals": [
+        { "metric": "members", "value": 300, "label": "300 abonnés" },
+        { "metric": "stars", "value": 4, "label": "réputation 4 ★" },
+        { "metric": "annexes", "value": 5, "label": "5 annexes" },
+        { "metric": "extensions", "value": 2, "label": "2 agrandissements" }
+      ],
+      "reward": { "unlocks": [], "packs": { "premium": 2 }, "moneyCents": 5000000 }
+    }
+  ],
+  "features": {
+    "annex:boutique": "Boutique",
+    "annex:kids": "Espace kids",
+    "annex:cafe": "Café",
+    "annex:crossfit": "Crossfit / muscu",
+    "annex:board": "Board LED",
+    "annex:yoga": "Salle de yoga",
+    "annex:sauna": "Sauna",
+    "courses": "Cours et stages",
+    "groups": "Réservations de groupes",
+    "competitions": "Compétitions",
+    "extension:est": "1er agrandissement",
+    "extension:est2": "2e agrandissement"
+  },
+  "free": { "minBudgetCents": 3000000, "maxBudgetCents": 100000000, "startPacks": { "standard": 2 } },
+  "careerStartPacks": { "standard": 1 },
+  "slots": { "career": [1, 2, 3, 4, 5, 6], "free": 5 }
+}

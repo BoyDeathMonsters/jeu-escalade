@@ -33,6 +33,8 @@ export interface GameEvents {
   'scale:changed': Record<string, never>;
   'game:loaded': Record<string, never>;
   'agenda:changed': Record<string, never>;
+  'career:changed': Record<string, never>;
+  'pros:changed': Record<string, never>;
 }
 
 type Handler<P> = (payload: P) => void;

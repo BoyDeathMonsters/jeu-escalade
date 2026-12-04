@@ -10,6 +10,8 @@ import type { WeekStats } from './money';
 import { emptyInbox, type Inbox } from './inbox';
 import { emptyStaff, type Job, type Staff } from './staff';
 import { emptyAgenda, type Agenda } from './agenda';
+import { CAREER, emptyCareer, type Career, type GameMode } from './career';
+import { emptyPros, type ProsState } from './pros';
 
 /** Multiplicateur de temps : ×1 = temps réel. Boutons rapides ×1, ×3, ×10, ou un multiple libre (×56, ×100…). */
 export type Speed = number;
@@ -74,9 +76,19 @@ export interface GameState {
   inbox: Inbox;
   /** Événements, réservations, cours, compétitions (phase 8). */
   agenda: Agenda;
+  /** Mode de jeu, paliers de carrière, déblocages (9.1, 9.2). */
+  career: Career;
+  /** Grimpeurs pros, packs, niveau du gérant (9.5 à 9.7). */
+  pros: ProsState;
   /** Clients présents dans la salle. */
   clients: Client[];
   stats: { days: DayStats[]; weeks: WeekStats[] };
+}
+
+/** Nouvelle partie : mode carrière ou libre ; en libre, budget de départ au choix. */
+export interface NewGameOptions {
+  mode?: GameMode;
+  budgetCents?: number;
 }
 
 export interface StartTime {
@@ -93,19 +105,27 @@ export function createInitialState(
   seed: number,
   start: StartTime = { day: 0, minute: balance.time.openMinute },
   difficulty: Difficulty = 'normal',
+  opts: NewGameOptions = {},
 ): GameState {
+  const mode = opts.mode ?? 'libre';
+  const D = DIFFICULTIES[difficulty];
+  const budget = mode === 'libre' && opts.budgetCents ? Math.max(CAREER.free.minBudgetCents, Math.min(CAREER.free.maxBudgetCents, opts.budgetCents)) : D.startMoneyCents;
+  const building = defaultBuilding();
+  building.rentPerMonthCents = Math.round((building.rentPerMonthCents * D.rentFactor) / 100) * 100;
   return {
     seed,
     rng: createRng(seed),
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
-    building: defaultBuilding(),
-    gym: { name: balance.start.gymName, money: DIFFICULTIES[difficulty].startMoneyCents, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    building,
+    gym: { name: balance.start.gymName, money: budget, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
     finance: initialFinance(difficulty),
     staff: emptyStaff(),
     jobs: [],
     inbox: emptyInbox(),
     agenda: emptyAgenda(start.day),
+    career: emptyCareer(mode),
+    pros: emptyPros(mode === 'libre' ? CAREER.free.startPacks : CAREER.careerStartPacks),
     clients: [],
     stats: { days: [], weeks: [] },
   };

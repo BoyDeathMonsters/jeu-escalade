@@ -34,6 +34,7 @@ import {
   carnetChance,
   carnetVisitsPerDay,
   demandFactor,
+  DIFFICULTIES,
   EconomySystem,
   joinChance,
   MEMBER,
@@ -50,6 +51,8 @@ import { NavGrid, pathLength, type Point } from './nav';
 import { freshnessDemand, stalenessMoodLoss, UPKEEP, UpkeepSystem, wearAfterAttempt } from './upkeep';
 import { StaffSystem, welcomeBonus } from './staff';
 import { ExtensionSystem } from './extension';
+import { CareerSystem } from './career';
+import { proBonus, ProsSystem } from './pros';
 import { AgendaSystem, modifierValue, publicClosed, recordCompAttempt, reservedWalls, type ScheduledVisit } from './agenda';
 import { chance, nextFloat, nextInt, nextPoisson } from './rng';
 import type { Bloc } from './setting';
@@ -157,6 +160,7 @@ export class ClientSystem implements System {
       this.step(game, c, now);
       c.mood = Math.max(0, Math.min(1, c.mood));
       if (c.bubble && c.bubble.untilMs <= now) c.bubble = null;
+      if (!c.bubble && c.pro) c.bubble = { mood: 'content', text: `⭐ ${c.pro}`, untilMs: now + 10 * MIN };
     }
   }
 
@@ -199,7 +203,7 @@ export class ClientSystem implements System {
     const w = this.world(s);
     const f = s.finance;
     const share = minuteShare(s.time.day, s.time.minute);
-    const boost = modifierValue(s, 'arrivals');
+    const boost = modifierValue(s, 'arrivals') * (1 + proBonus(s, 'arrivals'));
     const walk =
       boost *
       (baseRate(s.time.day, s.time.minute) / 60) *
@@ -233,6 +237,7 @@ export class ClientSystem implements System {
     if (h >= 0 && h < st.visitorsByHour.length) st.visitorsByHour[h] = (st.visitorsByHour[h] ?? 0) + 1;
     st.entries++;
     weekStats(s).visitors++;
+    if (s.career) s.career.totals.visitors++;
     if (game.absent && game.absenceReport) game.absenceReport.visitors++;
     let paid = 0;
     if (pass === 'walkin') {
@@ -245,7 +250,7 @@ export class ClientSystem implements System {
         paid += f.pricing.entry;
       }
     } else if (pass === 'carnet') f.carnetEntries = Math.max(0, f.carnetEntries - 1);
-    if (pass !== 'group' && pass !== 'comp' && chance(s.rng, shoeChance(profile, f.pricing))) {
+    if (pass !== 'group' && pass !== 'comp' && pass !== 'pro' && chance(s.rng, shoeChance(profile, f.pricing))) {
       changeMoney(game, f.pricing.shoes, 'Location de chaussons', 'chaussons');
       paid += f.pricing.shoes;
     }
@@ -258,7 +263,7 @@ export class ClientSystem implements System {
     const s = game.state;
     const regular = c.memberId !== undefined || c.profile === 'habitue' || c.profile === 'fort';
     const loss = stalenessMoodLoss(s, regular);
-    c.mood = Math.max(0, Math.min(1, c.mood - loss + welcomeBonus(s) + modifierValue(s, 'mood')));
+    c.mood = Math.max(0, Math.min(1, c.mood - loss + welcomeBonus(s) + modifierValue(s, 'mood') + proBonus(s, 'mood') + DIFFICULTIES[s.finance.difficulty].moodOffset));
     if (now !== undefined && regular && loss >= UPKEEP.age.moodLossPerWeek * UPKEEP.age.complainAfterWeeks && 'bubble' in c)
       c.bubble = { mood: 'bof', text: 'Toujours les mêmes blocs…', untilMs: now + 2 * MIN };
   }
@@ -286,7 +291,7 @@ export class ClientSystem implements System {
       return 0;
     }
     const combo = c.profile === 'crossfit' && comboAvailable(s);
-    if (!chance(s.rng, joinChance(c.profile, c.mood, combo ? { ...f.pricing, monthly: f.pricing.combo * (5500 / 7500) } : f.pricing))) return 0;
+    if (!chance(s.rng, joinChance(c.profile, c.mood, combo ? { ...f.pricing, monthly: f.pricing.combo * (5500 / 7500) } : f.pricing) * (1 + proBonus(s, 'join')))) return 0;
     const annual = !combo && chance(s.rng, annualChance(f.pricing));
     f.members.push({
       id: s.gym.nextId++,
@@ -316,7 +321,7 @@ export class ClientSystem implements System {
   private payAnnex(game: Game, c: { mood: number }, def: AnnexDef): number {
     const s = game.state;
     const [lo, hi] = def.visit.spendCents;
-    const spend = Math.round((lo + (hi - lo) * nextFloat(s.rng)) / 10) * 10;
+    const spend = Math.round(((lo + (hi - lo) * nextFloat(s.rng)) * (1 + proBonus(s, 'annexes'))) / 10) * 10;
     if (spend > 0) {
       changeMoney(game, spend, def.label, 'annexes');
       if (def.visit.costRatio > 0) changeMoney(game, -Math.round(spend * def.visit.costRatio), `${def.label} : achats`, 'annexesFrais');
@@ -451,6 +456,7 @@ export class ClientSystem implements System {
       leaveTick: plan ? plan.leaveTick : s.time.tick + session,
       ...(plan?.wallId !== undefined ? { only: plan.wallId } : {}),
       ...(plan?.comp ? { comp: { ...plan.comp } } : {}),
+      ...(plan?.pro ? { pro: plan.pro } : {}),
       state: 'arriving',
       x: w.exit[0],
       z: w.exit[1],
@@ -574,7 +580,9 @@ export class ClientSystem implements System {
     }
     if (c.fatigue > 0.5 && chance(s.rng, 0.5)) return this.rest(game, c, now);
     const attempts = Object.values(c.tries).reduce((a, b) => a + b, 0);
-    const bloc = chooseBloc(s.rng, c, this.candidates(s, c, w.blocs), this.context(game), attempts < 2);
+    const options = this.candidates(s, c, w.blocs);
+    // Un pro trouve toujours de quoi s'entraîner : à défaut de bloc à son niveau, il enchaîne les plus durs
+    const bloc = chooseBloc(s.rng, c, options, this.context(game), attempts < 2) ?? (c.pro ? hardest(options, s.rng) : null);
     if (!bloc) {
       c.mood -= 0.15;
       this.say(c, 'frustre', 'Pas de bloc à mon niveau', now);
@@ -860,12 +868,19 @@ export class ClientSystem implements System {
   }
 }
 
+function hardest(blocs: Bloc[], r: GameState['rng']): Bloc | null {
+  const top = [...blocs].sort((a, b) => trueGrade(b) - trueGrade(a)).slice(0, 4);
+  return top.length ? top[nextInt(r, 0, top.length - 1)]! : null;
+}
+
 /** Branche tous les systèmes de simulation sur une partie. */
 export function installSystems(game: Game): Game {
   game.addSystem(new EconomySystem());
   game.addSystem(new UpkeepSystem());
   game.addSystem(new StaffSystem());
   game.addSystem(new ExtensionSystem());
+  game.addSystem(new CareerSystem());
+  game.addSystem(new ProsSystem());
   game.addSystem(new AgendaSystem());
   game.addSystem(new ClientSystem(game));
   return game;
