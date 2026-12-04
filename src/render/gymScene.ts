@@ -152,6 +152,14 @@ export class GymScene {
 
     const doormat = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W, 0.02, 1), mat('#4a4a52'));
     doormat.position.set(ex, 0.01, D - 0.5);
+    // Le nom de la salle sur le tapis d'entrée (lisible en entrant)
+    this.doormatName = '';
+    this.doormatTop = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W - 0.1, 0.9), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }));
+    this.doormatTop.rotation.x = -Math.PI / 2;
+    this.doormatTop.position.set(ex, 0.025, D - 0.5);
+    this.doormatTop.receiveShadow = true;
+    this.updateDoormat(state.gym.name);
+    this.buildingGroup.add(this.doormatTop);
     const label = textSprite('Entrée', { bg: '#1f2430', scale: 0.8 });
     label.position.set(ex, 2.6, D);
     this.buildingGroup.add(doormat, label);
@@ -282,7 +290,41 @@ export class GymScene {
     this.money.spawn(x, z, cents);
   }
 
+  private doormatTop: THREE.Mesh | null = null;
+  private doormatName = '';
+
+  private updateDoormat(name: string): void {
+    if (!this.doormatTop || name === this.doormatName) return;
+    this.doormatName = name;
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 288;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = '#34343c';
+    g.fillRect(0, 0, 512, 288);
+    g.strokeStyle = '#ff7a3d';
+    g.lineWidth = 10;
+    g.strokeRect(14, 14, 484, 260);
+    g.fillStyle = '#f5f1e8';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    let size = 88;
+    do g.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`;
+    while (g.measureText(name.toUpperCase()).width > 440 && --size > 18);
+    g.fillText(name.toUpperCase(), 256, 132);
+    g.font = '600 34px "Segoe UI", system-ui, sans-serif';
+    g.fillStyle = '#ff9a5c';
+    g.fillText('BIENVENUE', 256, 222);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const m = this.doormatTop.material as THREE.MeshStandardMaterial;
+    m.map?.dispose();
+    m.map = tex;
+    m.needsUpdate = true;
+  }
+
   render(dtMs: number, state: GameState): void {
+    this.updateDoormat(state.gym.name);
     this.rig.update(dtMs);
     this.updateCutaway();
     this.elapsed += dtMs / 1000;

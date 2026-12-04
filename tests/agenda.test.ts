@@ -261,3 +261,42 @@ describe('Compétition locale (8.1)', () => {
     expect(openBlocs(s).length).toBeGreaterThan(10);
   });
 });
+
+describe('Enfants, board, salle de sport, pauses debout', () => {
+  it('avec un espace kids : des enfants viennent (un peu), ils vont d’abord à l’espace kids ; personne ne s’assoit par terre', () => {
+    const { game, s, until } = gym(17, { day: 2, minute: 8 * 60 });
+    game.dispatch({ type: 'buildZone', spec: { type: 'kids', x: 0, z: 9, w: 3, d: 3.5 } });
+    let kids = 0;
+    let all = 0;
+    let inKids = 0;
+    const seen = new Set<number>();
+    for (let m = 0; m < 9 * 60; m++) {
+      until(2, 13 * 60 + m);
+      for (const c of s.clients) {
+        if (c.state === 'resting' && c.goal.kind === 'rest') expect(c.pose).not.toBe('sit');
+        if (seen.has(c.id)) continue;
+        seen.add(c.id);
+        all++;
+        if (c.kid) kids++;
+      }
+      inKids = Math.max(inKids, s.clients.filter((c) => c.kid && c.goal.kind === 'annex' && c.goal.type === 'kids').length);
+    }
+    expect(kids).toBeGreaterThan(0);
+    expect(kids / all).toBeLessThan(0.25);
+    expect(inKids).toBeGreaterThan(0);
+  });
+
+  it('au plus 5 personnes à la fois sur la board LED', () => {
+    const { game, s, until } = gym(18);
+    s.gym.reputation.stars = 4.5;
+    s.building.widthM = 40;
+    game.dispatch({ type: 'buildZone', spec: { type: 'board', x: 24, z: 6, w: 4.5, d: 5 } });
+    let max = 0;
+    for (let m = 0; m < 8 * 60; m += 2) {
+      until(1, 14 * 60 + m);
+      max = Math.max(max, s.clients.filter((c) => c.goal.kind === 'annex' && c.goal.type === 'board').length);
+    }
+    expect(max).toBeGreaterThan(0);
+    expect(max).toBeLessThanOrEqual(5);
+  });
+});

@@ -136,8 +136,10 @@ export interface ScheduledVisit {
   /** Élèves : ne grimpent que sur ce pan. */
   wallId?: number;
   comp?: { id: number; entrant: number };
-  /** Grimpeur pro en visite (nom affiché). */
+  /** Grimpeur pro en visite (identifiant). */
   pro?: string;
+  /** Enfants (anniversaire, scolaire, cours enfants). */
+  kid?: boolean;
 }
 
 export interface Pending {
@@ -610,7 +612,7 @@ export class AgendaSystem implements System {
       b.status = 'venue';
       changeMoney(game, b.priceCents, `${GROUPS.types[b.type].label} (${b.size} pers.)`, 'groupes');
       moneyFx(game, b.priceCents, accueilPoint(s));
-      a.queue.push({ pass: 'group', profile: GROUPS.types[b.type].profile as ProfileId, count: b.size, leaveTick: t.tick + b.duration });
+      a.queue.push({ pass: 'group', profile: GROUPS.types[b.type].profile as ProfileId, count: b.size, leaveTick: t.tick + b.duration, ...(b.type !== 'entreprise' ? { kid: true } : {}) });
       game.bus.emit('agenda:changed', {});
     }
 
@@ -631,7 +633,7 @@ export class AgendaSystem implements System {
       changeMoney(game, revenue, `${L.label} (${c.enrolled} élèves)`, 'cours');
       moneyFx(game, revenue, accueilPoint(s));
       coach.weekMinutes += c.duration;
-      a.queue.push({ pass: 'course', profile: L.profile as ProfileId, count: c.enrolled, leaveTick: t.tick + c.duration, wallId: c.wallId });
+      a.queue.push({ pass: 'course', profile: L.profile as ProfileId, count: c.enrolled, leaveTick: t.tick + c.duration, wallId: c.wallId, ...(c.level === 'enfants' ? { kid: true } : {}) });
       game.bus.emit('agenda:changed', {});
     }
 

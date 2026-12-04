@@ -136,20 +136,18 @@ describe('Grimpeurs pros (9.5)', () => {
     expect(proBonus(s, 'arrivals')).toBeCloseTo(PROS.rarities.epique.bonus * (1 + 2 * PROS.levelStep), 6);
   });
 
-  it('les pros actifs viennent grimper en fin d’après-midi, leur nom au-dessus de la tête', () => {
+  it('les pros « dans la salle » y sont pendant toute l’ouverture, même si les blocs sont faciles pour eux', () => {
     const { s, play } = gym('libre');
     s.pros.owned.push({ id: 'garnbret', level: 1, copies: 1 });
     s.pros.active.push('garnbret');
-    play(17 * 60 + 5 - s.time.minute);
-    const pro = s.clients.find((c) => c.pro);
-    expect(pro?.pro).toMatch(/Janja Garnbret/);
-    let named = false;
-    for (let i = 0; i < 40 && !named; i++) {
-      play(1);
-      named = s.clients.some((c) => c.pro && c.bubble?.text.includes('Janja Garnbret'));
+    play(10 * 60 + 5 - s.time.minute);
+    expect(s.clients.find((c) => c.pro)?.pro).toBe('garnbret');
+    for (const h of [13, 17, 22]) {
+      play(h * 60 - s.time.minute);
+      expect(s.clients.filter((c) => c.pro === 'garnbret').length, `à ${h} h`).toBe(1);
     }
-    expect(named).toBe(true);
-    expect(s.clients.find((c) => c.pro)).toBeDefined(); // il reste, même si les blocs sont faciles pour lui
+    play(23 * 60 + 30 - s.time.minute);
+    expect(s.clients.some((c) => c.pro)).toBe(false); // parti à la fermeture
   });
 });
 

@@ -23,7 +23,7 @@ export const PREFABS: Record<string, { w: number; d: number; solid: boolean; spo
   counter: { w: 2.2, d: 0.6, solid: true, spots: [[-0.6, 0.75], [0, 0.75], [0.6, 0.75]] },
   tableSet: { w: 1.2, d: 1.2, solid: true, spots: [[-0.6, 0], [0.6, 0], [0, 0.6]] },
   rack: { w: 1.6, d: 0.8, solid: true, spots: [[-0.4, 0.85], [0.4, 0.85]] },
-  bike: { w: 0.6, d: 1.2, solid: true, spots: [[0.65, 0]] },
+  bike: { w: 0.6, d: 1.2, solid: true, spots: [[0, 0.05]] },
   mat: { w: 0.8, d: 1.9, solid: false, spots: [[0, 0]] },
   shelf: { w: 1.2, d: 0.45, solid: true, spots: [[0, 0.65]] },
   kidsWall: { w: 2.4, d: 0.5, solid: true, spots: [[-0.7, 0.8], [0, 0.8], [0.7, 0.8]] },
@@ -55,6 +55,8 @@ export interface Seat {
   x: number;
   z: number;
   facing: number;
+  /** Objet utilisé à cette place (vélo, rack, tapis…), pour la posture. */
+  prefab?: string;
 }
 
 export interface ZoneLayout {
@@ -214,6 +216,24 @@ function deskItems(state: GameState, zone: ZoneSpec): { items: Item[]; spots: Se
   return { items, spots };
 }
 
+/** Places du personnel d'accueil derrière le comptoir : une assise (chaise), une debout. */
+export function deskStaffSpots(state: GameState, zone: ZoneSpec): Seat[] {
+  const r = zoneRect(zone);
+  const alongX = zone.w >= zone.d;
+  const L = alongX ? zone.w : zone.d;
+  const cx = (r.minX + r.maxX) / 2;
+  const cz = (r.minZ + r.maxZ) / 2;
+  const e = state.building.entrance;
+  const facing = alongX ? (e.z >= cz ? 0 : Math.PI) : e.x >= cx ? Math.PI / 2 : -Math.PI / 2;
+  const len = Math.min(2.4, L - 1.4);
+  const [x1, z1] = local(cx, cz, facing, -len / 6, -0.62);
+  const [x2, z2] = local(cx, cz, facing, len / 6, -0.55);
+  return [
+    { x: x1, z: z1, facing, prefab: 'chair' },
+    { x: x2, z: z2, facing },
+  ];
+}
+
 /** Vestiaires : rangée de casiers le long d'un grand côté (de préférence contre un mur), banc en face. */
 function lockerItems(state: GameState, zone: ZoneSpec): { items: Item[]; spots: Seat[] } {
   const r = zoneRect(zone);
@@ -280,8 +300,10 @@ function annexItems(zone: ZoneSpec): { items: Item[]; spots: Seat[] } {
             const [x, z] = local(it.x, it.z, it.facing, u, v);
             if (x < r.minX + 0.15 || x > r.maxX - 0.15 || z < r.minZ + 0.15 || z > r.maxZ - 0.15) continue;
             // On regarde l'objet (ou, sur un tapis, dans son sens)
-            const look = u === 0 && v === 0 ? it.facing : Math.atan2(it.x - x, it.z - z);
-            spots.push({ x, z, facing: look });
+            // On regarde l'objet ; dessus (vélo) ou sur un tapis, dans son sens
+            const on = Math.hypot(u, v) < 0.2;
+            const look = on ? it.facing + (p.prefab === 'bike' ? Math.PI : 0) : Math.atan2(it.x - x, it.z - z);
+            spots.push({ x, z, facing: look, prefab: p.prefab });
           }
       }
   }

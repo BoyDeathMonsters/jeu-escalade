@@ -8,6 +8,7 @@
   "minAreaM2": 20,
   "minSideM": 4,
   "max": 1,
+  "maxPeople": 5,
   "upkeepDayCents": 1000,
   "churnReduction": { "fort": 0.35, "habitue": 0.15 },
   "board": { "widthM": 3.6, "lengthM": 3.6, "kickerM": 0.3, "angles": [20, 25, 30, 35, 40, 45, 50], "cols": 11, "rows": 12 },

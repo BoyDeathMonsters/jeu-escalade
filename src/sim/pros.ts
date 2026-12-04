@@ -6,6 +6,7 @@ import { notify } from './inbox';
 import { cannotAfford, changeMoney, moneyFx } from './money';
 import { nextFloat, nextInt, type RngState } from './rng';
 import type { GameState } from './state';
+import { CLOSE_MINUTE, isOpen, OPEN_MINUTE } from './time';
 
 /**
  * Grimpeurs pros (9.5) : une collection de pros (vrais noms), chacun avec une rareté liée à son niveau
@@ -198,11 +199,22 @@ export class ProsSystem implements System {
   tick(game: Game): void {
     const s = game.state;
     levelUps(game);
-    // Les pros actifs passent grimper en fin d'après-midi
-    if (s.time.minute === DATA.visit.start && s.gym.walls.length && s.gym.zones.some((z) => z.type === 'accueil'))
-      for (const id of s.pros.active) {
-        const def = proDef(id);
-        if (def) s.agenda.queue.push({ pass: 'pro', profile: 'fort', count: 1, level: 14, leaveTick: s.time.tick + DATA.visit.minutes, pro: def.name });
-      }
+    // Anciennes parties : le pro était noté par son nom, on passe à son identifiant
+    for (const c of s.clients) if (c.pro && !proDef(c.pro)) c.pro = PRO_DEFS.find((p) => p.name === c.pro)?.id ?? c.pro;
+    // Un pro n'est jamais en double dans la salle
+    const seen = new Set<string>();
+    for (const c of s.clients) {
+      if (!c.pro) continue;
+      if (seen.has(c.pro) && c.state !== 'leaving') c.leaveTick = Math.min(c.leaveTick, s.time.tick);
+      seen.add(c.pro);
+    }
+    // Les pros « dans la salle » y sont pendant toute l'ouverture (en absence : une visite par jour, à l'ouverture)
+    const m = s.time.minute;
+    if (!isOpen(m) || m >= CLOSE_MINUTE - 10 || !s.gym.walls.length || !s.gym.zones.some((z) => z.type === 'accueil')) return;
+    if (game.absent && m !== OPEN_MINUTE) return;
+    for (const id of s.pros.active) {
+      if (!proDef(id) || s.clients.some((c) => c.pro === id) || s.agenda.queue.some((q) => q.pro === id)) continue;
+      s.agenda.queue.push({ pass: 'pro', profile: 'fort', count: 1, level: 14, leaveTick: s.time.tick + (CLOSE_MINUTE - m), pro: id });
+    }
   }
 }

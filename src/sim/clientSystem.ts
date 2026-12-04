@@ -160,7 +160,6 @@ export class ClientSystem implements System {
       this.step(game, c, now);
       c.mood = Math.max(0, Math.min(1, c.mood));
       if (c.bubble && c.bubble.untilMs <= now) c.bubble = null;
-      if (!c.bubble && c.pro) c.bubble = { mood: 'content', text: `⭐ ${c.pro}`, untilMs: now + 10 * MIN };
     }
   }
 
@@ -342,7 +341,9 @@ export class ClientSystem implements System {
     for (const a of w.annexes) {
       const v = a.def.visit;
       if (v.when !== when || c.annexes?.includes(a.def.id)) continue;
-      if (!chance(s.rng, v.chance[c.profile] ?? 0)) continue;
+      const p = a.def.id === 'kids' ? (c.kid ? 0.95 : v.chance[c.profile] ?? 0) : c.kid ? 0 : v.chance[c.profile] ?? 0;
+      if (!chance(s.rng, p)) continue;
+      if (a.def.maxPeople && s.clients.filter((o) => o.goal.kind === 'annex' && o.goal.zoneId === a.id).length >= a.def.maxPeople) continue;
       const taken = (p: Seat) => s.clients.some((o) => o !== c && o.goal.kind === 'annex' && o.seat && o.seat.x === p.x && o.seat.z === p.z);
       const free = a.spots.filter((p) => !taken(p));
       c.annexes = [...(c.annexes ?? []), a.def.id];
@@ -440,7 +441,9 @@ export class ClientSystem implements System {
   private spawn(game: Game, now: number, pass: VisitPass = 'walkin', member: Member | null = null, forced?: ProfileId, plan?: ScheduledVisit): void {
     const s = game.state;
     const w = this.world(s);
-    const profile = member?.profile ?? forced ?? pickProfile(s.rng, (p) => profileBoost(s, p));
+    // Enfants : les groupes et cours enfants, et quelques familles quand il y a un espace kids
+    const kid = plan ? !!plan.kid : pass === 'walkin' && !forced && this.world(s).annexes.some((a) => a.def.id === 'kids') && chance(s.rng, kidShare(s.time.day, s.time.minute));
+    const profile = kid && !plan ? 'decouverte' : member?.profile ?? forced ?? pickProfile(s.rng, (p) => profileBoost(s, p));
     const p = PROFILES[profile];
     const session = nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]);
     const c: Client = {
@@ -448,7 +451,7 @@ export class ClientSystem implements System {
       profile,
       pass,
       ...(member ? { memberId: member.id } : {}),
-      level: plan?.level ?? member?.level ?? rollLevel(s.rng, profile),
+      level: plan?.level ?? member?.level ?? (kid ? Math.min(2, rollLevel(s.rng, profile)) : rollLevel(s.rng, profile)),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
       mood: 0.65 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
@@ -457,6 +460,7 @@ export class ClientSystem implements System {
       ...(plan?.wallId !== undefined ? { only: plan.wallId } : {}),
       ...(plan?.comp ? { comp: { ...plan.comp } } : {}),
       ...(plan?.pro ? { pro: plan.pro } : {}),
+      ...(kid ? { kid: true } : {}),
       state: 'arriving',
       x: w.exit[0],
       z: w.exit[1],
@@ -572,6 +576,11 @@ export class ClientSystem implements System {
   private decide(game: Game, c: Client, now: number): void {
     const s = game.state;
     const w = this.world(s);
+    if (c.pro) {
+      // Un pro reste toute la journée : il récupère entre deux blocs et ne part qu'à la fermeture
+      c.fatigue = Math.min(c.fatigue, 0.45);
+      c.mood = Math.max(c.mood, 0.7);
+    }
     if (s.time.minute >= CLOSE_MINUTE - 5 || s.time.tick >= c.leaveTick || c.fatigue > BEHAVIOUR.leaveFatigue || c.mood < BEHAVIOUR.leaveMood)
       return this.leave(game, c, now);
     if (!c.annexChecked) {
@@ -668,7 +677,7 @@ export class ClientSystem implements System {
       }
     } else if (near && r < 0.8) {
       to = this.watchPoint(game, near);
-      c.pose = chance(s.rng, 0.5) ? 'sit' : 'stand';
+      c.pose = 'stand'; // jamais assis par terre : debout, ou sur les bancs des coins repos
     } else {
       // Petit tour : un point libre au hasard dans la salle.
       const b = s.building;
@@ -866,6 +875,12 @@ export class ClientSystem implements System {
       this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: starsFor(c.mood), text: reviewText(s.rng, c, noBloc && !c.sends.length), profile });
     this.afterVisit(game, c);
   }
+}
+
+/** Part d'enfants parmi les visiteurs à l'unité (familles) : un peu plus le mercredi et le week-end après-midi. */
+function kidShare(day: number, minute: number): number {
+  const dow = day % 7;
+  return (dow === 2 || dow >= 5) && minute >= 13 * 60 && minute < 19 * 60 ? 0.12 : 0.04;
 }
 
 function hardest(blocs: Bloc[], r: GameState['rng']): Bloc | null {

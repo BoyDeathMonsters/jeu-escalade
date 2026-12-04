@@ -43,6 +43,8 @@ export interface AnnexDef {
   churnReduction?: Partial<Record<ProfileId, number>>;
   /** Débloque l'abonnement combo. */
   combo?: boolean;
+  /** Nombre maximum de personnes en même temps (board LED, salle de sport). */
+  maxPeople?: number;
   visit: {
     when: VisitWhen;
     chance: Partial<Record<ProfileId, number>>;

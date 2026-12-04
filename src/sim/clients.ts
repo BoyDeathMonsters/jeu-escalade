@@ -84,8 +84,10 @@ export interface Client {
   /** Comment il est entré : à l'unité, avec un carnet, ou abonné (memberId). */
   pass?: VisitPass;
   memberId?: number;
-  /** Grimpeur pro (9.5) : son nom s'affiche au-dessus de lui. */
+  /** Grimpeur pro (9.5) : identifiant du pro (nom et lueur de rareté au-dessus de lui). */
   pro?: string;
+  /** Enfant : affiché en plus petit, il va d'abord à l'espace kids. */
+  kid?: boolean;
   /** Élève d'un cours : ne grimpe que sur ce pan. */
   only?: number;
   /** Compétiteur : compétition et numéro de dossard. */

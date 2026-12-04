@@ -27,6 +27,7 @@ function testGym(grades: number[], { seed = 7, label }: { seed?: number; label?:
   const game = installSystems(Game.create(seed, { day: 0, minute: 0 }));
   const s = game.state;
   s.gym.money = 1e9;
+  s.agenda.nextAleaDay = 1e9; // pas d’imprévus : on compare la simulation des clients seule
   const ok = (r: { ok: boolean; id?: number }) => {
     if (!r.ok) throw new Error(JSON.stringify(r));
     return r.id as number;

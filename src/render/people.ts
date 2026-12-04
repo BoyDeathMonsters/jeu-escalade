@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { profilePoints, wallFrame, wallMatsRect, type Rect, type Wall } from '../sim/building';
 import { BEHAVIOUR, blocSpot, moodOf, type Client, type Mood } from '../sim/clients';
-import { furnitureRects, SEAT_HEIGHT } from '../sim/furniture';
+import { deskStaffSpots, furnitureRects, SEAT_HEIGHT, type Seat } from '../sim/furniture';
+import { proDef, PROS } from '../sim/pros';
+import { reservedWalls } from '../sim/agenda';
+import { onShift } from '../sim/staff';
+import { isOpen } from '../sim/time';
 import { boardDef, boardGrid, boardMatsRect, boardProblem, boardWall } from '../sim/board';
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
@@ -11,7 +15,7 @@ import { mat, textSprite } from './materials';
 /** Bonshommes des clients (style validé en phase 0) et leurs animations. */
 
 const SKINS = ['#f1c7a5', '#c68a5e', '#8d5a3b', '#e9b48a', '#d9a27a'];
-const SHIRTS = ['#3fae5a', '#ff7a3d', '#8a4fc8', '#2f7fd6', '#d6453d', '#f2c230', '#1f2430', '#5bc0be', '#e86a92'];
+const SHIRTS = ['#3fae5a', '#ff7a3d', '#8a4fc8', '#2f7fd6', '#d6453d', '#f2c230', '#9c6b3f', '#5bc0be', '#e86a92']; // pas de noir : c'est la tenue du personnel
 const PANTS = ['#2d3a55', '#46464f', '#1f2430', '#6b4f3a', '#3b5b45'];
 const HAIRS = ['#6b3f1f', '#1b1b1b', '#c9a35b', '#3b2416', '#8a8a8a', '#b5643c'];
 const SHOES = ['#c0392b', '#f2c230', '#2f7fd6', '#3fae5a', '#ff7a3d'];
@@ -28,6 +32,8 @@ interface Person {
   bubble: THREE.Sprite;
   label: THREE.Sprite | null;
   labelText: string;
+  /** Lueur autour d'un pro, couleur de sa rareté. */
+  glow?: THREE.Sprite;
   /** Position lissée affichée (pour écarter les bonshommes qui se chevauchent). */
   shown: THREE.Vector2 | null;
 }
@@ -90,16 +96,67 @@ const geo = {
   head: new THREE.IcosahedronGeometry(0.2, 1),
   hair: new THREE.SphereGeometry(0.21, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2.1),
   eye: new THREE.SphereGeometry(0.025, 6, 4),
+  logo: new THREE.PlaneGeometry(0.3, 0.115),
 };
 for (const g of Object.values(geo)) g.userData.shared = true;
 
-function makePerson(look: number): Person {
+/** Tenue du personnel : t-shirt et pantalon noirs, nom de la salle sur le t-shirt. */
+interface Outfit {
+  shirt: string;
+  pants: string;
+  shoes: string;
+  logo: THREE.Texture;
+}
+
+const logoTextures = new Map<string, THREE.CanvasTexture>();
+/** Le nom de la salle imprimé en blanc sur le t-shirt. */
+function logoTexture(name: string): THREE.CanvasTexture {
+  const cached = logoTextures.get(name);
+  if (cached) return cached;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  let size = 54;
+  do g.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`;
+  while (g.measureText(name.toUpperCase()).width > 240 && --size > 14);
+  g.fillText(name.toUpperCase(), 128, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  logoTextures.set(name, t);
+  return t;
+}
+
+const glowTextures = new Map<string, THREE.CanvasTexture>();
+/** Halo radial pour les pros. */
+function glowTexture(color: string): THREE.CanvasTexture {
+  const cached = glowTextures.get(color);
+  if (cached) return cached;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const grad = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+  grad.addColorStop(0, color + 'cc');
+  grad.addColorStop(0.45, color + '66');
+  grad.addColorStop(1, color + '00');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  glowTextures.set(color, t);
+  return t;
+}
+
+function makePerson(look: number, outfit?: Outfit): Person {
   const pickC = (arr: string[], k: number) => arr[Math.floor(look / k) % arr.length] as string;
   const skin = pickC(SKINS, 1);
-  const shirt = pickC(SHIRTS, 7);
-  const pants = pickC(PANTS, 61);
+  const shirt = outfit?.shirt ?? pickC(SHIRTS, 7);
+  const pants = outfit?.pants ?? pickC(PANTS, 61);
   const hair = pickC(HAIRS, 397);
-  const shoes = pickC(SHOES, 2371);
+  const shoes = outfit?.shoes ?? pickC(SHOES, 2371);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -119,7 +176,15 @@ function makePerson(look: number): Person {
     return p;
   });
   add(body, geo.torso, shirt, 0, 1.13, 0).scale.z = 0.75;
-  add(body, geo.bag, '#f5f5f5', 0, 0.9, -0.17);
+  if (outfit) {
+    // Nom de la salle devant et dans le dos
+    for (const side of [1, -1]) {
+      const logo = new THREE.Mesh(geo.logo, new THREE.MeshBasicMaterial({ map: outfit.logo, transparent: true, depthWrite: false }));
+      logo.position.set(0, 1.2, side * 0.148);
+      logo.rotation.y = side > 0 ? 0 : Math.PI;
+      body.add(logo);
+    }
+  } else add(body, geo.bag, '#f5f5f5', 0, 0.9, -0.17);
   const arms = [-1, 1].map((s) => {
     const p = new THREE.Group();
     p.position.set(s * 0.25, 1.36, 0);
@@ -243,6 +308,9 @@ export class PeopleLayer {
   private matsKey = '';
   private furniture: Rect[] = [];
   private furnitureKey = '';
+  /** Personnel affiché (accueil, ouvreurs, entretien, entraîneur), recréé si le nom de la salle change. */
+  private readonly staff = new Map<string, Person>();
+  private staffName = '';
 
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
@@ -405,16 +473,26 @@ export class PeopleLayer {
       let p = this.people.get(c.id);
       if (!p) {
         p = makePerson(c.look);
+        if (c.kid) p.root.scale.setScalar(0.62);
         this.people.set(c.id, p);
         this.group.add(p.root);
       }
+      const def = c.pro ? proDef(c.pro) : undefined;
+      if (def && !p.glow) {
+        // Lueur de la couleur de sa rareté
+        p.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(PROS.rarities[def.rarity].color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        p.glow.scale.set(1.9, 2.9, 1);
+        p.glow.position.y = 1.05;
+        p.root.add(p.glow);
+      }
+      if (p.glow) p.glow.material.opacity = 0.85 + 0.15 * Math.sin(t * 3 + c.id);
       const onGround = this.pose(state, c, p, nowMs, t);
       if (onGround) {
         ground.push({ p, x: p.root.position.x, z: p.root.position.z });
         p.root.position.y = this.onMats(state, p.root.position.x, p.root.position.z) ? 0.3 : 0;
       } else {
         p.shown = null;
-        if (c.state === 'resting' && c.pose === 'bench') seated.push({ x: p.root.position.x, z: p.root.position.z });
+        if (c.state === 'resting') seated.push({ x: p.root.position.x, z: p.root.position.z });
       }
       this.updateBubble(c, p, nowMs);
     }
@@ -433,20 +511,203 @@ export class PeopleLayer {
       this.furniture = furnitureRects(state);
       this.furnitureKey = key;
     }
+    for (const st of this.syncStaff(state, t)) seated.push(st);
     this.separate(ground, seated);
+  }
+
+  private resetPose(p: Person): void {
+    for (const l of p.legs) l.rotation.set(0, 0, 0);
+    for (const a of p.arms) a.rotation.set(0, 0, 0);
+    p.body.position.y = 0;
+    p.body.rotation.set(0, 0, 0);
+    p.head.rotation.set(0, 0, 0);
+    for (const l of [...p.legs, ...p.arms]) l.scale.y = 1;
+    p.root.rotation.x = p.root.rotation.z = 0;
+  }
+
+  /** Assis (banc, chaise) : fesses sur l'assise, cuisses devant, pieds au sol. */
+  private sitPose(p: Person, seat: Seat, height: number, t: number, id: number): void {
+    p.root.position.set(seat.x, 0, seat.z);
+    p.root.rotation.y = seat.facing;
+    p.body.position.y = height + 0.06 - 0.82;
+    p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -1.2;
+    p.arms[0]!.rotation.set(-0.45, 0, -0.15);
+    p.arms[1]!.rotation.set(-0.45, 0, 0.15);
+    p.head.rotation.x = Math.sin(t * 0.5 + id) * 0.08;
+  }
+
+  /** Posture sur un appareil d'annexe (vélo, rack, tapis, mur des petits). Renvoie null si l'objet n'en a pas. */
+  private equipmentPose(p: Person, seat: Seat, t: number, id: number): boolean | null {
+    const k = Math.sin(t * 2.4 + id);
+    switch (seat.prefab) {
+      case 'bike': {
+        // En selle, on pédale
+        p.root.position.set(seat.x, 0, seat.z);
+        p.root.rotation.y = seat.facing;
+        p.body.position.y = 0.72 - 0.82;
+        p.body.rotation.x = 0.25;
+        p.legs[0]!.rotation.x = -1.15 + 0.5 * Math.sin(t * 7 + id);
+        p.legs[1]!.rotation.x = -1.15 - 0.5 * Math.sin(t * 7 + id);
+        p.arms[0]!.rotation.x = p.arms[1]!.rotation.x = -1.25;
+        return false;
+      }
+      case 'rack': {
+        // Squats, la barre sur les épaules
+        const d = (1 - Math.cos(t * 2.2 + id)) / 2;
+        p.root.position.set(seat.x, 0, seat.z);
+        p.root.rotation.y = seat.facing + Math.PI;
+        p.body.position.y = -0.35 * d;
+        p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -0.9 * d;
+        p.body.rotation.x = 0.25 * d;
+        p.arms[0]!.rotation.set(-0.3, 0, -2.4);
+        p.arms[1]!.rotation.set(-0.3, 0, 2.4);
+        return false;
+      }
+      case 'mat': {
+        // Abdos sur le tapis
+        p.root.position.set(seat.x, 0, seat.z);
+        p.root.rotation.y = seat.facing;
+        p.body.position.y = -0.67;
+        p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -Math.PI / 2 + 0.3;
+        p.body.rotation.x = -0.45 + 0.35 * k;
+        p.arms[0]!.rotation.set(-2.7, 0, -0.4);
+        p.arms[1]!.rotation.set(-2.7, 0, 0.4);
+        return false;
+      }
+      case 'kidsWall': {
+        // Les petits attrapent les prises du mur
+        p.root.position.set(seat.x, 0, seat.z);
+        p.root.rotation.y = seat.facing;
+        p.arms[0]!.rotation.x = -2.6 + 0.4 * k;
+        p.arms[1]!.rotation.x = -2.6 - 0.4 * k;
+        p.legs[0]!.rotation.x = Math.max(0, k) * -0.5;
+        return false;
+      }
+      case 'toys':
+        p.root.position.set(seat.x, 0, seat.z);
+        p.root.rotation.y = seat.facing;
+        p.body.position.y = -0.25;
+        p.legs[0]!.rotation.x = p.legs[1]!.rotation.x = -0.7;
+        p.arms[0]!.rotation.x = -0.9 + 0.3 * k;
+        p.arms[1]!.rotation.x = -0.9 - 0.3 * k;
+        return false;
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Personnel en tenue noire au nom de la salle : à l'accueil pendant l'ouverture, ouvreurs au pan de
+   * leur chantier pendant leurs horaires, entretien qui brosse les prises, entraîneur pendant ses cours.
+   * Renvoie leurs positions (les clients s'en écartent).
+   */
+  private syncStaff(state: GameState, t: number): { x: number; z: number }[] {
+    const s = state;
+    if (s.gym.name !== this.staffName) {
+      for (const p of this.staff.values()) this.group.remove(p.root);
+      this.staff.clear();
+      this.staffName = s.gym.name;
+    }
+    const outfit: Outfit = { shirt: '#17181c', pants: '#17181c', shoes: '#2a2b30', logo: logoTexture(s.gym.name) };
+    const want = new Map<string, (p: Person) => void>();
+    const { day, minute } = s.time;
+    const open = isOpen(minute);
+    const employees = s.staff.employees;
+    // Accueil (intérim compris : il y a toujours quelqu'un au comptoir quand c'est ouvert)
+    const desk = s.gym.zones.find((z) => z.type === 'accueil');
+    if (desk && open) {
+      const spots = deskStaffSpots(s, desk);
+      const n = Math.max(1, Math.min(spots.length, employees.filter((e) => e.role === 'accueil').length));
+      spots.slice(0, n).forEach((seat, i) =>
+        want.set(`accueil-${i}`, (p) => {
+          if (seat.prefab === 'chair') this.sitPose(p, seat, SEAT_HEIGHT, t, i);
+          else {
+            p.root.position.set(seat.x, 0, seat.z);
+            p.root.rotation.y = seat.facing;
+            p.arms[0]!.rotation.x = -0.5 + 0.1 * Math.sin(t * 1.3);
+          }
+        }),
+      );
+    }
+    const wallBase = (wallId: number, out: number) => {
+      const w = s.gym.walls.find((x) => x.id === wallId);
+      if (!w || !w.mats) return null;
+      const r = wallMatsRect(w);
+      const f = wallFrame(w.rot);
+      const half = Math.abs(f.nx) * (r.maxX - r.minX) / 2 + Math.abs(f.nz) * (r.maxZ - r.minZ) / 2;
+      const cx = (r.minX + r.maxX) / 2;
+      const cz = (r.minZ + r.maxZ) / 2;
+      return { w, f, x: cx + f.nx * (out - half), z: cz + f.nz * (out - half), half };
+    };
+    for (const e of employees) {
+      if (e.role === 'ouvreur') {
+        const job = s.jobs.find((j) => j.setterIds.includes(e.id));
+        if (!job || !onShift(day, minute, job.rush)) continue;
+        const b = wallBase(job.wallId, 0.45);
+        if (!b) continue;
+        want.set(`staff-${e.id}`, (p) => {
+          const u = Math.sin(t * 0.06 + e.id) * b.w.width * 0.38;
+          p.root.position.set(b.x + b.f.tx * u, 0.3, b.z + b.f.tz * u);
+          p.root.rotation.y = Math.atan2(-b.f.nx, -b.f.nz);
+          // Visse une prise : bras levés, petits gestes
+          p.arms[0]!.rotation.x = -2.5 + 0.15 * Math.sin(t * 9 + e.id);
+          p.arms[1]!.rotation.x = -2.2 + 0.25 * Math.sin(t * 4 + e.id);
+          p.head.rotation.x = -0.4;
+        });
+      } else if (e.role === 'entretien' && open && s.gym.walls.length) {
+        const wall = s.gym.walls[Math.floor((t / 60 + e.id) % s.gym.walls.length)]!;
+        const b = wallBase(wall.id, 0);
+        if (!b) continue;
+        want.set(`staff-${e.id}`, (p) => {
+          const u = Math.sin(t * 0.12 + e.id) * b.w.width * 0.4;
+          const off = b.half * 2 + 0.55;
+          p.root.position.set(b.x + b.f.tx * u + b.f.nx * off, 0, b.z + b.f.tz * u + b.f.nz * off);
+          p.root.rotation.y = Math.atan2(-b.f.nx, -b.f.nz);
+          // Brosse les prises du bas
+          p.arms[1]!.rotation.x = -1.9 + 0.35 * Math.sin(t * 6 + e.id);
+          p.arms[1]!.rotation.z = 0.3 * Math.sin(t * 6 + e.id);
+        });
+      }
+    }
+    for (const wallId of reservedWalls(s)) {
+      const course = s.agenda.courses.find((c) => c.wallId === wallId && c.ranDay === day);
+      const coach = course && employees.find((e) => e.id === course.coachId);
+      const b = coach && wallBase(wallId, 0);
+      if (!coach || !b) continue;
+      want.set(`staff-${coach.id}`, (p) => {
+        const off = b.half * 2 + 0.6;
+        p.root.position.set(b.x + b.f.nx * off, 0, b.z + b.f.nz * off);
+        p.root.rotation.y = Math.atan2(-b.f.nx, -b.f.nz);
+        // Montre le mouvement aux élèves
+        p.arms[0]!.rotation.x = -1.6 + 0.6 * Math.sin(t * 2 + coach.id);
+        p.arms[1]!.rotation.z = 0.6 + 0.3 * Math.sin(t * 1.5);
+      });
+    }
+    const positions: { x: number; z: number }[] = [];
+    for (const [key, p] of this.staff)
+      if (!want.has(key)) {
+        this.group.remove(p.root);
+        this.staff.delete(key);
+      }
+    for (const [key, apply] of want) {
+      let p = this.staff.get(key);
+      if (!p) {
+        p = makePerson([...key].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0, outfit);
+        p.bubble.visible = false;
+        this.staff.set(key, p);
+        this.group.add(p.root);
+      }
+      this.resetPose(p);
+      apply(p);
+      positions.push({ x: p.root.position.x, z: p.root.position.z });
+    }
+    return positions;
   }
 
   /** Pose et position d'un client. Renvoie vrai s'il est au sol (à écarter des autres). */
   private pose(state: GameState, c: Client, p: Person, now: number, t: number): boolean {
-    const reset = () => {
-      for (const l of p.legs) l.rotation.set(0, 0, 0);
-      for (const a of p.arms) a.rotation.set(0, 0, 0);
-      p.body.position.y = 0;
-      p.head.rotation.set(0, 0, 0);
-      for (const l of [...p.legs, ...p.arms]) l.scale.y = 1;
-      // On garde le cap (dernière direction de marche), on remet le corps d'aplomb après la grimpe.
-      p.root.rotation.x = p.root.rotation.z = 0;
-    };
+    // On garde le cap (dernière direction de marche), on remet le corps d'aplomb après la grimpe.
+    const reset = () => this.resetPose(p);
     if (c.state === 'climbing' && c.attempt) {
       const route = c.attempt.board !== undefined ? this.boardRoute(state, c.attempt.board) : this.route(state, c.attempt.blocId);
       if (route) {
@@ -483,6 +744,8 @@ export class PeopleLayer {
       return false;
     }
     if (c.state === 'resting' && c.seat && c.goal.kind === 'annex') {
+      const done = this.equipmentPose(p, c.seat, t, c.id);
+      if (done !== null) return done;
       p.root.position.set(c.seat.x, 0, c.seat.z);
       p.root.rotation.y = c.seat.facing;
     }
@@ -511,7 +774,9 @@ export class PeopleLayer {
     const mood: Mood | null = event ? event.mood : moodOf(c.mood) === 'frustre' ? 'frustre' : null;
     p.bubble.visible = mood !== null;
     if (mood) p.bubble.material.map = bubbleTexture(mood);
-    const text = event?.text ?? '';
+    // Un pro garde son nom au-dessus de la tête, sur fond de la couleur de sa rareté
+    const def = c.pro ? proDef(c.pro) : undefined;
+    const text = def ? `★ ${def.name}` : event?.text ?? '';
     if (text !== p.labelText) {
       if (p.label) {
         p.root.remove(p.label);
@@ -520,7 +785,7 @@ export class PeopleLayer {
         p.label = null;
       }
       if (text) {
-        p.label = textSprite(text, { bg: 'rgba(31,36,48,0.85)', scale: 0.55 });
+        p.label = textSprite(text, { bg: def ? PROS.rarities[def.rarity].color : 'rgba(31,36,48,0.85)', scale: def ? 0.62 : 0.55 });
         p.label.position.y = 2.65;
         p.root.add(p.label);
       }

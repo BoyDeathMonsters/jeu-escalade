@@ -14,36 +14,36 @@ Régénérer : `npx vitest run tests/progression.test.ts` (PROGRESSION_DAYS=200 
 | 1 | Boutique | 71 313 € |
 | 1 | Crossfit / muscu | 64 473 € |
 | 1 | Espace kids | 60 798 € |
-| 7 | 1er ouvreur embauché | 73 495 € |
-| 8 | Agrandissement (+10 m) | 15 622 € |
-| 20 | 3e pan (grotte, après agrandissement) | 17 748 € |
-| 20 | Agrandissement terminé | 17 748 € |
-| 27 | Board LED | 16 983 € |
-| 34 | Sauna | 24 844 € |
-| 49 | 100 abonnés | 58 351 € |
-| 60 | 2e agrandissement (+10 m) | 16 429 € |
-| 74 | 4e pan (dalle 10°, 2e agrandissement) | 42 842 € |
-| 74 | Salle de yoga | 39 342 € |
-| 74 | 2e agrandissement terminé | 39 342 € |
-| 74 | Toutes les annexes | 39 342 € |
-| 75 | 30 blocs ouverts | 40 717 € |
+| 7 | 1er ouvreur embauché | 70 436 € |
+| 12 | Agrandissement (+10 m) | 16 313 € |
+| 24 | Agrandissement terminé | 31 880 € |
+| 27 | 3e pan (grotte, après agrandissement) | 15 397 € |
+| 34 | Board LED | 15 684 € |
+| 41 | Sauna | 23 212 € |
+| 56 | 100 abonnés | 54 498 € |
+| 74 | 2e agrandissement (+10 m) | 15 773 € |
+| 88 | 4e pan (dalle 10°, 2e agrandissement) | 31 759 € |
+| 88 | Salle de yoga | 28 259 € |
+| 88 | 2e agrandissement terminé | 28 259 € |
+| 88 | Toutes les annexes | 28 259 € |
+| 89 | 30 blocs ouverts | 29 130 € |
 
 | Semaine | Trésorerie | Entrées / sem. | Abonnés | Blocs ouverts | Âge moyen des blocs |
 |---|---|---|---|---|---|
-| 1 | 71 162 € | 713 | 14 | 18 | 0.7 sem. |
-| 2 | 25 316 € | 762 | 26 | 18 | 1.7 sem. |
-| 3 | 17 748 € | 746 | 35 | 16 | 2.7 sem. |
-| 4 | 16 983 € | 846 | 49 | 24 | 2.8 sem. |
-| 5 | 24 844 € | 934 | 61 | 28 | 2.3 sem. |
-| 6 | 39 210 € | 977 | 81 | 28 | 1.8 sem. |
-| 7 | 56 115 € | 1081 | 99 | 28 | 2.8 sem. |
-| 8 | 73 575 € | 1114 | 111 | 28 | 2.5 sem. |
-| 9 | 22 422 € | 1173 | 122 | 27 | 2.1 sem. |
-| 10 | 43 885 € | 1140 | 137 | 25 | 1.8 sem. |
-| 11 | 43 810 € | 1165 | 148 | 33 | 2.2 sem. |
-| 12 | 65 036 € | 1325 | 177 | 32 | 2.2 sem. |
-| 13 | 86 638 € | 1275 | 190 | 31 | 2.1 sem. |
-| 14 | 106 703 € | 1286 | 205 | 32 | 2.1 sem. |
-| 15 | 126 532 € | 1292 | 219 | 32 | 2.2 sem. |
-| 16 | 147 262 € | 1378 | 227 | 35 | 2.2 sem. |
-| 17 | 169 364 € | 1406 | 245 | 36 | 2.3 sem. |
+| 1 | 68 930 € | 691 | 21 | 19 | 0.7 sem. |
+| 2 | 18 094 € | 711 | 29 | 19 | 1.7 sem. |
+| 3 | 26 390 € | 809 | 37 | 18 | 2.7 sem. |
+| 4 | 15 397 € | 766 | 46 | 17 | 3.7 sem. |
+| 5 | 15 684 € | 964 | 66 | 27 | 2.1 sem. |
+| 6 | 23 212 € | 1012 | 78 | 28 | 1.4 sem. |
+| 7 | 37 708 € | 1002 | 88 | 28 | 2.4 sem. |
+| 8 | 52 000 € | 1069 | 99 | 28 | 3.4 sem. |
+| 9 | 64 288 € | 1025 | 107 | 29 | 3.0 sem. |
+| 10 | 78 244 € | 1096 | 114 | 29 | 2.5 sem. |
+| 11 | 17 371 € | 1024 | 123 | 29 | 1.8 sem. |
+| 12 | 33 902 € | 1217 | 142 | 29 | 2.8 sem. |
+| 13 | 31 908 € | 1244 | 161 | 35 | 2.0 sem. |
+| 14 | 51 192 € | 1350 | 184 | 34 | 2.0 sem. |
+| 15 | 67 023 € | 1277 | 194 | 34 | 1.9 sem. |
+| 16 | 86 220 € | 1447 | 210 | 34 | 2.9 sem. |
+| 17 | 106 228 € | 1347 | 232 | 33 | 2.7 sem. |

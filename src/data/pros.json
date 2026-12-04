@@ -22,7 +22,6 @@
     "premium": { "label": "Pack premium", "icon": "💎", "cards": 3, "priceCents": 500000, "odds": { "commun": 0.35, "rare": 0.4, "epique": 0.2, "legendaire": 0.05 } }
   },
   "manager": { "baseCents": 500000, "exponent": 1.5, "premiumEvery": 5 },
-  "visit": { "start": 1020, "minutes": 150 },
   "pros": [
     { "id": "hukkataival", "name": "Nalle Hukkataival", "flag": "🇫🇮", "grade": "9A", "rarity": "legendaire", "bonus": "arrivals" },
     { "id": "bosi", "name": "Will Bosi", "flag": "🇬🇧", "grade": "9A", "rarity": "legendaire", "bonus": "comp" },
