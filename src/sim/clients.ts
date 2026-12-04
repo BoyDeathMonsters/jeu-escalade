@@ -25,7 +25,8 @@ export const PROFILES = data.profiles as Record<ProfileId, Profile>;
 export const PROFILE_IDS = Object.keys(PROFILES) as ProfileId[];
 export const BEHAVIOUR = data.behaviour;
 
-export type VisitPass = 'walkin' | 'carnet' | 'member';
+/** walkin, carnet, member : public ; group, course, comp : visiteurs prévus par l'agenda (déjà payé). */
+export type VisitPass = 'walkin' | 'carnet' | 'member' | 'group' | 'course' | 'comp';
 export type ClientState = 'arriving' | 'checkin' | 'walking' | 'waiting' | 'climbing' | 'resting' | 'leaving';
 export type Mood = 'content' | 'bof' | 'frustre';
 
@@ -83,6 +84,10 @@ export interface Client {
   /** Comment il est entré : à l'unité, avec un carnet, ou abonné (memberId). */
   pass?: VisitPass;
   memberId?: number;
+  /** Élève d'un cours : ne grimpe que sur ce pan. */
+  only?: number;
+  /** Compétiteur : compétition et numéro de dossard. */
+  comp?: { id: number; entrant: number };
   /** Place assise sur un banc du coin repos (pose 'bench'). */
   seat?: { x: number; z: number; facing: number };
   attempt: Attempt | null;

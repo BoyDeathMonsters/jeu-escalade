@@ -15,6 +15,9 @@ export type LedgerCat =
   | 'abonnements'
   | 'chaussons'
   | 'annexes'
+  | 'cours'
+  | 'groupes'
+  | 'competitions'
   | 'loyer'
   | 'salaires'
   | 'energie'
@@ -22,6 +25,7 @@ export type LedgerCat =
   | 'entretien'
   | 'frais'
   | 'annexesFrais'
+  | 'evenements'
   | 'construction'
   | 'prises'
   | 'emprunt'
@@ -37,6 +41,9 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   abonnements: { label: 'Abonnements', group: 'recettes' },
   chaussons: { label: 'Location de chaussons', group: 'recettes' },
   annexes: { label: 'Annexes (café, boutique, sauna…)', group: 'recettes' },
+  cours: { label: 'Cours et stages', group: 'recettes' },
+  groupes: { label: 'Groupes et anniversaires', group: 'recettes' },
+  competitions: { label: 'Compétitions (inscriptions)', group: 'recettes' },
   loyer: { label: 'Loyer', group: 'charges' },
   salaires: { label: 'Salaires (accueil)', group: 'charges' },
   energie: { label: 'Énergie', group: 'charges' },
@@ -44,6 +51,7 @@ export const LEDGER_INFO: Record<LedgerCat, { label: string; group: LedgerGroup 
   entretien: { label: 'Entretien et consommables', group: 'charges' },
   frais: { label: 'Frais généraux (compta, caisse, internet)', group: 'charges' },
   annexesFrais: { label: 'Annexes : achats et entretien', group: 'charges' },
+  evenements: { label: 'Événements (prix, organisation, imprévus)', group: 'charges' },
   construction: { label: 'Construction et aménagement', group: 'investissements' },
   prises: { label: 'Achat de prises', group: 'investissements' },
   emprunt: { label: 'Emprunts reçus', group: 'banque' },

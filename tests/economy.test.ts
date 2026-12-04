@@ -177,6 +177,7 @@ describe('Réputation et fréquentation (5.6)', () => {
       // Réputation figée (sinon les avis la font dériver en quelques jours)
       g.addSystem({ name: 'fixe', tick: (x) => void (x.state.gym.reputation.stars = stars) });
       g.state.gym.reputation.stars = stars;
+      g.state.agenda.nextAleaDay = 1e9; // pas d'imprévus : on mesure la seule réputation
       g.state.finance.pricing.monthly = 12_000; // presque pas d'abonnés : on mesure le flux à l'unité
       playDays(g, 7);
       return g.state.stats.weeks.reduce((a, w) => a + w.visitors, 0);

@@ -1,0 +1,179 @@
+{
+  "comment": "Événements aléatoires (8.4). Un événement = une entrée : titre, texte, choix et conséquences. Effets possibles : moneyCents, reviews {count, stars, text}, modifiers [{kind: arrivals | mood | holdsPrice, value, days}], risk {chance, perIncident, text, effects}. Le choix « default » s'applique si le joueur ne répond pas à temps.",
+  "everyDays": [3, 6],
+  "answerDays": 2,
+  "events": [
+    {
+      "id": "panne-chauffage",
+      "icon": "🥶",
+      "title": "Le chauffage est en panne",
+      "text": "Il fait froid dans la salle, les grimpeurs gardent leur doudoune entre deux essais.",
+      "weight": 1,
+      "default": "attendre",
+      "choices": [
+        { "id": "reparer", "label": "Réparation express", "effects": { "moneyCents": -120000 } },
+        { "id": "attendre", "label": "Attendre le technicien (5 jours)", "effects": { "modifiers": [{ "kind": "mood", "value": -0.08, "days": 5 }, { "kind": "arrivals", "value": 0.9, "days": 5 }] } }
+      ]
+    },
+    {
+      "id": "controle-securite",
+      "icon": "🦺",
+      "title": "Contrôle de sécurité annoncé",
+      "text": "Un contrôleur passe vérifier les structures, les tapis et les prises (norme EN 12572). Chaque prise tournée ou cassée non réparée augmente le risque d'amende.",
+      "weight": 1,
+      "default": "laisser",
+      "choices": [
+        { "id": "preparer", "label": "Tout vérifier avant (heures sup de l'équipe)", "effects": { "moneyCents": -40000, "reviews": { "count": 1, "stars": 5, "text": "Salle nickel, on se sent en sécurité" } } },
+        { "id": "laisser", "label": "Laisser faire", "effects": { "risk": { "chance": 0.25, "perIncident": 0.15, "text": "Amende du contrôle de sécurité", "effects": { "moneyCents": -150000, "reviews": { "count": 1, "stars": 2, "text": "La salle a pris une amende pour la sécurité…" } } } } }
+      ]
+    },
+    {
+      "id": "influenceur",
+      "icon": "📱",
+      "title": "Une influenceuse escalade veut tourner une vidéo",
+      "text": "Elle a 80 000 abonnés et propose une collaboration rémunérée chez toi.",
+      "weight": 1,
+      "default": "refuser",
+      "choices": [
+        { "id": "payer", "label": "Payer la collaboration", "effects": { "moneyCents": -90000, "modifiers": [{ "kind": "arrivals", "value": 1.25, "days": 10 }], "reviews": { "count": 2, "stars": 5, "text": "Venu après la vidéo, pas déçu !" } } },
+        { "id": "entree", "label": "Lui offrir l'entrée seulement", "effects": { "risk": { "chance": 0.5, "text": "Elle a quand même posté une story sympa", "effects": { "modifiers": [{ "kind": "arrivals", "value": 1.1, "days": 7 }] } } } },
+        { "id": "refuser", "label": "Refuser", "effects": {} }
+      ]
+    },
+    {
+      "id": "canicule",
+      "icon": "🥵",
+      "title": "Canicule annoncée cette semaine",
+      "text": "Plus de 35 °C dehors : sans rien faire, la salle va devenir une étuve et la magnésie ne suffira pas.",
+      "weight": 1,
+      "default": "rien",
+      "choices": [
+        { "id": "clim", "label": "Louer des climatiseurs", "effects": { "moneyCents": -60000 } },
+        { "id": "eau", "label": "Ouvrir les portes et offrir de l'eau", "effects": { "moneyCents": -8000, "modifiers": [{ "kind": "mood", "value": -0.04, "days": 5 }] } },
+        { "id": "rien", "label": "Ne rien faire", "effects": { "modifiers": [{ "kind": "mood", "value": -0.1, "days": 5 }, { "kind": "arrivals", "value": 0.85, "days": 5 }] } }
+      ]
+    },
+    {
+      "id": "fuite-eau",
+      "icon": "💧",
+      "title": "Fuite d'eau au plafond",
+      "text": "Ça goutte au-dessus des tapis après l'orage.",
+      "weight": 1,
+      "default": "bache",
+      "choices": [
+        { "id": "plombier", "label": "Plombier en urgence", "effects": { "moneyCents": -70000 } },
+        { "id": "bache", "label": "Bâche et seau en attendant (une semaine)", "effects": { "modifiers": [{ "kind": "mood", "value": -0.05, "days": 7 }], "reviews": { "count": 1, "stars": 2, "text": "Ça goutte du plafond sur les tapis…" } } }
+      ]
+    },
+    {
+      "id": "journaliste",
+      "icon": "📰",
+      "title": "Le journal local veut faire un article",
+      "text": "Un journaliste aimerait visiter la salle et interviewer le gérant.",
+      "weight": 1,
+      "default": "non",
+      "choices": [
+        { "id": "visite", "label": "Lui faire visiter la salle", "effects": { "modifiers": [{ "kind": "arrivals", "value": 1.1, "days": 7 }], "reviews": { "count": 3, "stars": 5, "text": "Vu dans le journal : super salle !" } } },
+        { "id": "non", "label": "Pas le temps", "effects": {} }
+      ]
+    },
+    {
+      "id": "promo-prises",
+      "icon": "🏷️",
+      "title": "Promo chez le fournisseur de prises",
+      "text": "−30 % sur toutes les prises et les packs pendant 5 jours, à réserver aujourd'hui.",
+      "weight": 1,
+      "default": "non",
+      "choices": [
+        { "id": "oui", "label": "J'en profite (−30 % pendant 5 jours)", "effects": { "modifiers": [{ "kind": "holdsPrice", "value": 0.7, "days": 5 }] } },
+        { "id": "non", "label": "Non merci", "effects": {} }
+      ]
+    },
+    {
+      "id": "greve",
+      "icon": "🚇",
+      "title": "Grève des transports en commun",
+      "text": "Trois jours sans métro ni bus : beaucoup de grimpeurs vont rester chez eux.",
+      "weight": 1,
+      "default": "rien",
+      "choices": [
+        { "id": "velo", "label": "Offrir le café aux grimpeurs venus à vélo", "effects": { "moneyCents": -15000, "modifiers": [{ "kind": "arrivals", "value": 0.9, "days": 3 }, { "kind": "mood", "value": 0.05, "days": 3 }] } },
+        { "id": "rien", "label": "Rien à faire", "effects": { "modifiers": [{ "kind": "arrivals", "value": 0.8, "days": 3 }] } }
+      ]
+    },
+    {
+      "id": "client-blesse",
+      "icon": "🩹",
+      "title": "Un client s'est tordu la cheville",
+      "text": "Il est tombé à côté des tapis en désescaladant. Il attend qu'on s'occupe de lui.",
+      "weight": 1,
+      "default": "ignorer",
+      "choices": [
+        { "id": "soigner", "label": "Déclarer à l'assurance et prendre des nouvelles", "effects": { "moneyCents": -10000, "reviews": { "count": 1, "stars": 4, "text": "Équipe attentionnée après ma chute" } } },
+        { "id": "ignorer", "label": "Ignorer", "effects": { "reviews": { "count": 2, "stars": 1, "text": "Personne ne s'est occupé de moi après ma chute" }, "risk": { "chance": 0.3, "text": "Le client blessé demande des dommages", "effects": { "moneyCents": -200000 } } } }
+      ]
+    },
+    {
+      "id": "club",
+      "icon": "🤝",
+      "title": "Un club cherche un créneau",
+      "text": "Le club d'escalade du quartier voudrait venir s'entraîner le mardi soir pendant 8 semaines. Les habitués risquent de trouver la salle bondée.",
+      "weight": 1,
+      "default": "refuser",
+      "choices": [
+        { "id": "accepter", "label": "Accepter (le club paie le trimestre)", "effects": { "moneyCents": 120000, "modifiers": [{ "kind": "mood", "value": -0.02, "days": 56 }] } },
+        { "id": "refuser", "label": "Refuser", "effects": {} }
+      ]
+    },
+    {
+      "id": "panne-eclairage",
+      "icon": "💡",
+      "title": "Panne d'éclairage",
+      "text": "Une rampe de néons a lâché : un coin de la salle est dans la pénombre.",
+      "weight": 1,
+      "default": "attendre",
+      "choices": [
+        { "id": "electricien", "label": "Appeler l'électricien", "effects": { "moneyCents": -35000 } },
+        { "id": "attendre", "label": "Attendre (4 jours)", "effects": { "modifiers": [{ "kind": "mood", "value": -0.05, "days": 4 }] } }
+      ]
+    },
+    {
+      "id": "salon",
+      "icon": "🎪",
+      "title": "Invitation au salon de l'escalade",
+      "text": "Les organisateurs te proposent un stand pour présenter ta salle.",
+      "weight": 0.6,
+      "minStars": 3,
+      "default": "non",
+      "choices": [
+        { "id": "stand", "label": "Prendre un stand", "effects": { "moneyCents": -150000, "modifiers": [{ "kind": "arrivals", "value": 1.15, "days": 14 }], "reviews": { "count": 2, "stars": 5, "text": "Découvert au salon, j'adore" } } },
+        { "id": "non", "label": "Non merci", "effects": {} }
+      ]
+    },
+    {
+      "id": "voisin-bruit",
+      "icon": "🔊",
+      "title": "Le voisin se plaint de la musique",
+      "text": "Il menace d'appeler la mairie si ça continue.",
+      "weight": 1,
+      "default": "ignorer",
+      "choices": [
+        { "id": "baisser", "label": "Baisser la musique", "effects": { "modifiers": [{ "kind": "mood", "value": -0.03, "days": 7 }] } },
+        { "id": "isoler", "label": "Insonoriser le mur mitoyen", "effects": { "moneyCents": -200000 } },
+        { "id": "ignorer", "label": "Ignorer", "effects": { "risk": { "chance": 0.4, "text": "Amende de la mairie pour nuisances sonores", "effects": { "moneyCents": -45000 } } } }
+      ]
+    },
+    {
+      "id": "panne-cb",
+      "icon": "💳",
+      "title": "Le terminal de carte bancaire est en panne",
+      "text": "Impossible de payer par carte aujourd'hui.",
+      "weight": 1,
+      "default": "especes",
+      "choices": [
+        { "id": "louer", "label": "Louer un terminal de secours", "effects": { "moneyCents": -9000 } },
+        { "id": "especes", "label": "Espèces seulement aujourd'hui", "effects": { "modifiers": [{ "kind": "arrivals", "value": 0.85, "days": 1 }, { "kind": "mood", "value": -0.05, "days": 1 }] } }
+      ]
+    }
+  ]
+}

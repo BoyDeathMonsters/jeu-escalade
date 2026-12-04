@@ -14,7 +14,7 @@ import { returnHolds, stockCount } from './upkeep';
  * heures, moral, fatigue et démissions (6.6).
  */
 export const STAFF = data;
-export type Role = 'accueil' | 'ouvreur' | 'entretien';
+export type Role = 'accueil' | 'ouvreur' | 'entretien' | 'entraineur';
 export const ROLES = Object.keys(data.roles) as Role[];
 export type SetStyle = 'varie' | 'technique' | 'force' | 'dalle';
 export const SET_STYLES = Object.keys(data.styles) as SetStyle[];

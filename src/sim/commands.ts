@@ -20,6 +20,7 @@ import { cannotAfford, changeMoney, moneyFx } from './money';
 import { ECONOMY_HANDLERS, type EconomyCommand } from './economy';
 import { STAFF_HANDLERS, type StaffCommand } from './staff';
 import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
+import { AGENDA_HANDLERS, type AgendaCommand } from './agenda';
 import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
 import { SETTING_HANDLERS, stripWall, type SettingCommand } from './settingCommands';
 import { isValidSpeed, MAX_SPEED, type Speed } from './state';
@@ -46,7 +47,8 @@ export type Command =
   | EconomyCommand
   | UpkeepCommand
   | StaffCommand
-  | ExtensionCommand;
+  | ExtensionCommand
+  | AgendaCommand;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -72,6 +74,7 @@ export const COMMAND_HANDLERS: Handlers = {
   ...UPKEEP_HANDLERS,
   ...STAFF_HANDLERS,
   ...EXTENSION_HANDLERS,
+  ...AGENDA_HANDLERS,
   setSpeed(game, { speed }) {
     if (!isValidSpeed(speed)) return fail(`Vitesse : un nombre entier de ×1 à ×${MAX_SPEED}`);
     if (game.state.clock.speed !== speed) {

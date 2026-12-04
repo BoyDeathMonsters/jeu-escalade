@@ -1,0 +1,38 @@
+{
+  "comment": "Agenda (phase 8) : compétitions (8.1), cours (8.2), réservations de groupes (8.3). Montants en centimes, heures en minutes depuis minuit, jours de la semaine 0 = lundi.",
+  "competition": {
+    "minDaysAhead": 7,
+    "orgCostCents": 30000,
+    "refFeeCents": 1500,
+    "startMinute": 600,
+    "endMinute": 1020,
+    "baseEntrants": 14,
+    "maxEntrants": 80,
+    "entrantsPerBloc": 2.5,
+    "freshDays": 10,
+    "freshBlocsWanted": 12,
+    "signupPerDay": 0.25,
+    "prizeShares": [0.5, 0.3, 0.2],
+    "buzz": { "value": 0.15, "days": 10 },
+    "reviews": 8
+  },
+  "courses": {
+    "maxCoachMinutesWeek": 1200,
+    "capacityMax": 12,
+    "durations": [60, 90, 120],
+    "levels": {
+      "initiation": { "label": "Initiation adultes", "profile": "debutant", "refPriceCents": 2000, "demand": 7 },
+      "enfants": { "label": "Cours enfants", "profile": "decouverte", "refPriceCents": 1500, "demand": 8 },
+      "perf": { "label": "Perfectionnement", "profile": "habitue", "refPriceCents": 2500, "demand": 5 }
+    }
+  },
+  "groups": {
+    "answerDays": 2,
+    "aheadDays": [3, 10],
+    "types": {
+      "anniversaire": { "label": "Anniversaire enfant", "icon": "🎂", "weekdays": [2, 5, 6], "starts": [840, 900], "duration": 120, "size": [8, 12], "flatCents": 18000, "perHeadCents": 0, "kidsBonus": 0.2, "profile": "decouverte", "perWeek": 0.9 },
+      "scolaire": { "label": "Groupe scolaire", "icon": "🏫", "weekdays": [0, 1, 3, 4], "starts": [600, 840], "duration": 120, "size": [18, 28], "flatCents": 0, "perHeadCents": 700, "kidsBonus": 0, "profile": "decouverte", "perWeek": 0.6 },
+      "entreprise": { "label": "Sortie d'entreprise", "icon": "💼", "weekdays": [0, 1, 2, 3, 4], "starts": [720, 780], "duration": 90, "size": [8, 16], "flatCents": 0, "perHeadCents": 2200, "kidsBonus": 0, "profile": "debutant", "perWeek": 0.4 }
+    }
+  }
+}

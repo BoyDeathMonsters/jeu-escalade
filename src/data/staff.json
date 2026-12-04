@@ -3,7 +3,8 @@
   "roles": {
     "accueil": { "label": "Accueil", "icon": "🛎️", "salary": [157000, 200000] },
     "ouvreur": { "label": "Ouvreur", "icon": "🧗", "salary": [170000, 264000], "speed": [6, 14] },
-    "entretien": { "label": "Entretien", "icon": "🧽", "salary": [153000, 179000] }
+    "entretien": { "label": "Entretien", "icon": "🧽", "salary": [153000, 179000] },
+    "entraineur": { "label": "Entraîneur", "icon": "🎓", "salary": [165000, 210000] }
   },
   "hoursWeek": 35,
   "employerChargeRate": 0.42,

@@ -4,6 +4,7 @@ import { COLOR_INFO, GRADE_COLORS, MAX_GRADE, validateScale, type GradeColor, ty
 import { addToStock, holdModel, PACKS, stockOf } from './holds';
 import { nextNormal } from './rng';
 import { cannotAfford, changeMoney, moneyFx } from './money';
+import { holdsPrice } from './agenda';
 import { blocHolds, canPlaceHold, checkBloc, nextBlocName, type HoldRole } from './setting';
 import { returnHolds } from './upkeep';
 
@@ -58,7 +59,7 @@ export const SETTING_HANDLERS: Handlers = {
     } catch {
       return fail('Prise inconnue');
     }
-    const cost = m.priceCents * qty;
+    const cost = holdsPrice(game.state, m.priceCents * qty);
     const broke = cannotAfford(game, cost);
     if (broke) return broke;
     addToStock(game.state.gym.holdStock, model, color, qty);
@@ -71,11 +72,12 @@ export const SETTING_HANDLERS: Handlers = {
     const p = PACKS.find((x) => x.id === pack);
     if (!p) return fail('Pack inconnu');
     if (!isColor(color)) return fail('Couleur inconnue');
-    const broke = cannotAfford(game, p.priceCents);
+    const price = holdsPrice(game.state, p.priceCents);
+    const broke = cannotAfford(game, price);
     if (broke) return broke;
     for (const it of p.items) addToStock(game.state.gym.holdStock, it.model, color, it.qty);
-    changeMoney(game, -p.priceCents, `Achat : ${p.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
-    moneyFx(game, -p.priceCents);
+    changeMoney(game, -price, `Achat : ${p.name} ${COLOR_INFO[color].label.toLowerCase()}`, 'prises');
+    moneyFx(game, -price);
     game.bus.emit('stock:changed', {});
     return OK;
   },

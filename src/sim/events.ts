@@ -32,6 +32,7 @@ export interface GameEvents {
   'setting:changed': { wallId: number };
   'scale:changed': Record<string, never>;
   'game:loaded': Record<string, never>;
+  'agenda:changed': Record<string, never>;
 }
 
 type Handler<P> = (payload: P) => void;

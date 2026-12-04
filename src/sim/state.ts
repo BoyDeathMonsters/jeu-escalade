@@ -9,6 +9,7 @@ import { DIFFICULTIES, initialFinance, type Difficulty, type Finance } from './e
 import type { WeekStats } from './money';
 import { emptyInbox, type Inbox } from './inbox';
 import { emptyStaff, type Job, type Staff } from './staff';
+import { emptyAgenda, type Agenda } from './agenda';
 
 /** Multiplicateur de temps : ×1 = temps réel. Boutons rapides ×1, ×3, ×10, ou un multiple libre (×56, ×100…). */
 export type Speed = number;
@@ -71,6 +72,8 @@ export interface GameState {
   jobs: Job[];
   /** Messages au gérant. */
   inbox: Inbox;
+  /** Événements, réservations, cours, compétitions (phase 8). */
+  agenda: Agenda;
   /** Clients présents dans la salle. */
   clients: Client[];
   stats: { days: DayStats[]; weeks: WeekStats[] };
@@ -102,6 +105,7 @@ export function createInitialState(
     staff: emptyStaff(),
     jobs: [],
     inbox: emptyInbox(),
+    agenda: emptyAgenda(start.day),
     clients: [],
     stats: { days: [], weeks: [] },
   };

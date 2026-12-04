@@ -24,6 +24,7 @@ import {
   type Client,
   type Mood,
   type Review,
+  type VisitPass,
 } from './clients';
 import type { Game, System } from './game';
 import { changeMoney, moneyFx, weekStats } from './money';
@@ -49,6 +50,7 @@ import { NavGrid, pathLength, type Point } from './nav';
 import { freshnessDemand, stalenessMoodLoss, UPKEEP, UpkeepSystem, wearAfterAttempt } from './upkeep';
 import { StaffSystem, welcomeBonus } from './staff';
 import { ExtensionSystem } from './extension';
+import { AgendaSystem, modifierValue, publicClosed, recordCompAttempt, reservedWalls, type ScheduledVisit } from './agenda';
 import { chance, nextFloat, nextInt, nextPoisson } from './rng';
 import type { Bloc } from './setting';
 import type { GameState } from './state';
@@ -142,6 +144,7 @@ export class ClientSystem implements System {
     const open = isOpen(s.time.minute) && w.canOpen;
 
     if (open) this.arrivals(game, (pass, member, profile) => this.spawn(game, now, pass, member, profile));
+    for (const v of this.takeScheduled(s)) if (open) for (let i = 0; i < v.count; i++) this.spawn(game, now, v.pass, null, v.profile, v);
 
     // Affluence autour des blocs : seuls ceux qui vont grimper comptent (pas le café ni les vestiaires)
     const crowded = s.clients.filter((c) => c.goal.kind === 'bloc').length > 1.3 * Math.max(1, w.blocs.length);
@@ -171,16 +174,34 @@ export class ClientSystem implements System {
 
   // ------------------------------------------------------------ Arrivées et caisse (5.1, 5.2)
 
+  /** Visiteurs prévus par l'agenda (groupes, élèves, compétiteurs), à faire entrer maintenant. */
+  private takeScheduled(s: GameState): ScheduledVisit[] {
+    const q = s.agenda?.queue ?? [];
+    if (!q.length) return q;
+    s.agenda.queue = [];
+    return q;
+  }
+
+  /** Blocs que ce client peut essayer : un élève reste sur le pan de son cours ; le public évite les pans réservés. */
+  private candidates(s: GameState, c: { only?: number }, blocs: Bloc[]): Bloc[] {
+    if (c.only !== undefined) return blocs.filter((b) => b.wallId === c.only);
+    const reserved = reservedWalls(s);
+    return reserved.size ? blocs.filter((b) => !reserved.has(b.wallId)) : blocs;
+  }
+
   /**
    * Trois flux d'arrivées : les visiteurs à l'unité (selon les blocs, la réputation et le prix d'entrée),
    * les abonnés (selon leur nombre et leur satisfaction) et les détenteurs de carnet.
    */
   private arrivals(game: Game, visit: (pass: 'walkin' | 'carnet' | 'member', member: Member | null, profile?: ProfileId) => void): void {
     const s = game.state;
+    if (publicClosed(s)) return; // compétition : la salle est réservée aux compétiteurs
     const w = this.world(s);
     const f = s.finance;
     const share = minuteShare(s.time.day, s.time.minute);
+    const boost = modifierValue(s, 'arrivals');
     const walk =
+      boost *
       (baseRate(s.time.day, s.time.minute) / 60) *
       attractiveness(w.blocs.length, s.gym.reputation.stars) *
       demandFactor(f.pricing) *
@@ -190,7 +211,7 @@ export class ClientSystem implements System {
     // Annexes qui amènent leur propre public (sportifs du crossfit…)
     for (const a of w.annexes)
       if (a.def.arrivals) for (let n = nextPoisson(s.rng, a.def.arrivals.perDay * share * demandFactor(f.pricing)); n > 0; n--) visit('walkin', null, a.def.arrivals.profile);
-    for (let n = nextPoisson(s.rng, carnetVisitsPerDay(f) * share); n > 0 && f.carnetEntries > 0; n--) visit('carnet', null);
+    for (let n = nextPoisson(s.rng, carnetVisitsPerDay(f) * share * boost); n > 0 && f.carnetEntries > 0; n--) visit('carnet', null);
     if (f.members.length) {
       const inside = new Set(s.clients.map((c) => c.memberId));
       for (let n = nextPoisson(s.rng, memberVisitsPerDay(f.members) * share); n > 0; n--) {
@@ -204,7 +225,7 @@ export class ClientSystem implements System {
   }
 
   /** Passage en caisse : entrée, carnet ou abonnement ; location de chaussons ; consommables. */
-  private admit(game: Game, profile: Client['profile'], pass: 'walkin' | 'carnet' | 'member'): number {
+  private admit(game: Game, profile: Client['profile'], pass: VisitPass): number {
     const s = game.state;
     const f = s.finance;
     const st = dayStats(s);
@@ -224,7 +245,7 @@ export class ClientSystem implements System {
         paid += f.pricing.entry;
       }
     } else if (pass === 'carnet') f.carnetEntries = Math.max(0, f.carnetEntries - 1);
-    if (chance(s.rng, shoeChance(profile, f.pricing))) {
+    if (pass !== 'group' && pass !== 'comp' && chance(s.rng, shoeChance(profile, f.pricing))) {
       changeMoney(game, f.pricing.shoes, 'Location de chaussons', 'chaussons');
       paid += f.pricing.shoes;
     }
@@ -237,7 +258,7 @@ export class ClientSystem implements System {
     const s = game.state;
     const regular = c.memberId !== undefined || c.profile === 'habitue' || c.profile === 'fort';
     const loss = stalenessMoodLoss(s, regular);
-    c.mood = Math.max(0, Math.min(1, c.mood - loss + welcomeBonus(s)));
+    c.mood = Math.max(0, Math.min(1, c.mood - loss + welcomeBonus(s) + modifierValue(s, 'mood')));
     if (now !== undefined && regular && loss >= UPKEEP.age.moodLossPerWeek * UPKEEP.age.complainAfterWeeks && 'bubble' in c)
       c.bubble = { mood: 'bof', text: 'Toujours les mêmes blocs…', untilMs: now + 2 * MIN };
   }
@@ -411,7 +432,7 @@ export class ClientSystem implements System {
 
   // ------------------------------------------------------------ Agents
 
-  private spawn(game: Game, now: number, pass: 'walkin' | 'carnet' | 'member' = 'walkin', member: Member | null = null, forced?: ProfileId): void {
+  private spawn(game: Game, now: number, pass: VisitPass = 'walkin', member: Member | null = null, forced?: ProfileId, plan?: ScheduledVisit): void {
     const s = game.state;
     const w = this.world(s);
     const profile = member?.profile ?? forced ?? pickProfile(s.rng, (p) => profileBoost(s, p));
@@ -422,12 +443,14 @@ export class ClientSystem implements System {
       profile,
       pass,
       ...(member ? { memberId: member.id } : {}),
-      level: member?.level ?? rollLevel(s.rng, profile),
+      level: plan?.level ?? member?.level ?? rollLevel(s.rng, profile),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
       mood: 0.65 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
       arrivedTick: s.time.tick,
-      leaveTick: s.time.tick + session,
+      leaveTick: plan ? plan.leaveTick : s.time.tick + session,
+      ...(plan?.wallId !== undefined ? { only: plan.wallId } : {}),
+      ...(plan?.comp ? { comp: { ...plan.comp } } : {}),
       state: 'arriving',
       x: w.exit[0],
       z: w.exit[1],
@@ -551,7 +574,7 @@ export class ClientSystem implements System {
     }
     if (c.fatigue > 0.5 && chance(s.rng, 0.5)) return this.rest(game, c, now);
     const attempts = Object.values(c.tries).reduce((a, b) => a + b, 0);
-    const bloc = chooseBloc(s.rng, c, w.blocs, this.context(game), attempts < 2);
+    const bloc = chooseBloc(s.rng, c, this.candidates(s, c, w.blocs), this.context(game), attempts < 2);
     if (!bloc) {
       c.mood -= 0.15;
       this.say(c, 'frustre', 'Pas de bloc à mon niveau', now);
@@ -698,6 +721,7 @@ export class ClientSystem implements System {
     c.tries[bloc.id] = (c.tries[bloc.id] ?? 0) + 1;
     const grade = trueGrade(bloc);
     c.fatigue += attemptFatigue(c.level, grade, c.stamina);
+    if (c.comp) recordCompAttempt(s, c.comp, bloc.id, grade, a.success);
     this.afterAttempt(game, c, bloc, a.reached, c, now);
     if (a.success) {
       st.sends++;
@@ -757,12 +781,16 @@ export class ClientSystem implements System {
     // Les clients présents au départ finissent leur séance d'un coup.
     for (const c of [...s.clients]) this.finish(game, c);
     const w = this.world(s);
-    if (!isOpen(s.time.minute) || !w.canOpen) return;
+    if (!isOpen(s.time.minute) || !w.canOpen) {
+      this.takeScheduled(s);
+      return;
+    }
     this.arrivals(game, (pass, member, profile) => this.quickVisit(game, pass, member, profile));
+    for (const v of this.takeScheduled(s)) for (let i = 0; i < v.count; i++) this.quickVisit(game, v.pass, null, v.profile, v);
   }
 
   /** Une visite entière résumée : mêmes règles que les agents, sans déplacements ni files d'attente. */
-  private quickVisit(game: Game, pass: 'walkin' | 'carnet' | 'member', member: Member | null, forced?: ProfileId): void {
+  private quickVisit(game: Game, pass: VisitPass, member: Member | null, forced?: ProfileId, plan?: ScheduledVisit): void {
     const s = game.state;
     const w = this.world(s);
     const rep = game.absenceReport;
@@ -771,10 +799,11 @@ export class ClientSystem implements System {
     const c = {
       profile,
       ...(member ? { memberId: member.id } : {}),
-      level: member?.level ?? rollLevel(s.rng, profile),
+      level: plan?.level ?? member?.level ?? rollLevel(s.rng, profile),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
       mood: 0.65 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
+      ...(plan?.wallId !== undefined ? { only: plan.wallId } : {}),
       sends: [] as number[],
       tries: {} as Record<string, number>,
       complaints: [] as string[],
@@ -784,10 +813,12 @@ export class ClientSystem implements System {
     this.quickAnnexes(game, c, 'arrivee');
     const st = dayStats(s);
     const ctx: ChoiceContext = { scale: s.gym.gradeScale, day: s.time.day, walls: w.walls, busy: new Map() };
-    const cycles = Math.round(nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]) / 6.5);
+    const minutes = plan ? plan.leaveTick - s.time.tick : nextInt(s.rng, p.sessionMin[0], p.sessionMin[1]);
+    const cycles = Math.round(minutes / 6.5);
+    const blocs = this.candidates(s, c, w.blocs);
     let noBloc = false;
     for (let i = 0; i < cycles; i++) {
-      const bloc = chooseBloc(s.rng, c, w.blocs, ctx, i < 2);
+      const bloc = chooseBloc(s.rng, c, blocs, ctx, i < 2);
       if (!bloc) {
         c.mood -= 0.15;
         noBloc = true;
@@ -800,6 +831,7 @@ export class ClientSystem implements System {
       if (rep) rep.attempts++;
       c.tries[bloc.id] = (c.tries[bloc.id] ?? 0) + 1;
       c.fatigue += attemptFatigue(c.level, grade, c.stamina);
+      if (plan?.comp) recordCompAttempt(s, plan.comp, bloc.id, grade, success);
       this.afterAttempt(game, c, bloc, success ? 1 : 0.15 + 0.8 * nextFloat(s.rng));
       if (success) {
         st.sends++;
@@ -834,6 +866,7 @@ export function installSystems(game: Game): Game {
   game.addSystem(new UpkeepSystem());
   game.addSystem(new StaffSystem());
   game.addSystem(new ExtensionSystem());
+  game.addSystem(new AgendaSystem());
   game.addSystem(new ClientSystem(game));
   return game;
 }
