@@ -201,11 +201,12 @@ export class ProsSystem implements System {
     levelUps(game);
     // Anciennes parties : le pro était noté par son nom, on passe à son identifiant
     for (const c of s.clients) if (c.pro && !proDef(c.pro)) c.pro = PRO_DEFS.find((p) => p.name === c.pro)?.id ?? c.pro;
-    // Un pro n'est jamais en double dans la salle
+    // Un pro n'est jamais en double dans la salle, et seuls les pros « dans la salle » restent
     const seen = new Set<string>();
     for (const c of s.clients) {
       if (!c.pro) continue;
-      if (seen.has(c.pro) && c.state !== 'leaving') c.leaveTick = Math.min(c.leaveTick, s.time.tick);
+      // En double, ou retiré de la salle par le joueur : il s'en va
+      if ((seen.has(c.pro) || !s.pros.active.includes(c.pro)) && c.state !== 'leaving') c.leaveTick = Math.min(c.leaveTick, s.time.tick);
       seen.add(c.pro);
     }
     // Les pros « dans la salle » y sont pendant toute l'ouverture (en absence : une visite par jour, à l'ouverture)

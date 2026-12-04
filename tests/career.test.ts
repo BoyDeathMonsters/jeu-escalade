@@ -149,6 +149,17 @@ describe('Grimpeurs pros (9.5)', () => {
     play(23 * 60 + 30 - s.time.minute);
     expect(s.clients.some((c) => c.pro)).toBe(false); // parti à la fermeture
   });
+
+  it('un pro retiré de la salle s’en va', () => {
+    const { game, s, play } = gym('libre');
+    s.pros.owned.push({ id: 'garnbret', level: 1, copies: 1 });
+    s.pros.active.push('garnbret');
+    play(12 * 60 - s.time.minute);
+    expect(s.clients.some((c) => c.pro === 'garnbret')).toBe(true);
+    game.dispatch({ type: 'setProActive', id: 'garnbret', active: false });
+    play(30);
+    expect(s.clients.some((c) => c.pro === 'garnbret')).toBe(false);
+  });
 });
 
 describe('Ouverture de packs (9.6)', () => {
