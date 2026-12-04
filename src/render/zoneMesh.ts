@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { type ZoneSpec, type ZoneType, zoneDef } from '../sim/building';
 import { SEAT_HEIGHT, type Item, type ZoneLayout } from '../sim/furniture';
 import { ANNEXES } from '../sim/annexes';
+import { BOARD_D, BOARD_FOOT_BACK, BOARD_W, boardDef, boardGrid, boardProblem } from '../sim/board';
 import { ghostMat, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS, GRADE_COLORS } from './palette';
 import type { GhostState } from './wallMesh';
@@ -35,7 +36,8 @@ export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: n
   label.position.set(zone.w / 2, 2.3, zone.d / 2);
   root.add(label);
   for (const it of opts.layout?.items ?? []) {
-    const o = buildItem(it);
+    const o = it.prefab === 'board' ? buildBoard(zone) : buildItem(it);
+    if (it.prefab === 'board') o.userData.boardZone = opts.id;
     o.position.set(it.x - zone.x, 0, it.z - zone.z);
     o.rotation.y = it.facing;
     root.add(o);
@@ -373,5 +375,102 @@ function prefab(g: THREE.Group, name: string): void {
       cyl(0.2, 0.16, 0.4, '#b5643c', 0, 0.2, 0, g);
       icosa(0.4, '#4f9a5a', 0, 0.75, 0, g);
       break;
+  }
+}
+
+// ---------------------------------------------------------------- Board LED en taille réelle
+
+const LED_COLORS = { start: '#3fae5a', hand: '#2f7fd6', top: '#e86a92', foot: '#f2c230' } as const;
+const ledMats = new Map<string, THREE.Material>();
+function ledMat(color: string | null): THREE.Material {
+  const k = color ?? 'off';
+  let m = ledMats.get(k);
+  if (!m) {
+    m = color ? new THREE.MeshBasicMaterial({ color }) : mat('#4a4a52');
+    ledMats.set(k, m);
+  }
+  return m;
+}
+
+export interface BoardParts {
+  pivot: THREE.Group;
+  leds: THREE.Mesh[];
+  struts: { mesh: THREE.Mesh; base: THREE.Vector3; top: THREE.Vector3 }[];
+  problem: number;
+}
+
+/**
+ * Panneau de 3,6 × 3,6 m sur un pied de 30 cm, articulé en bas : l'angle est animé par la scène.
+ * Vérins entre les poteaux arrière et le dos du panneau ; boîtier de commande au bord des tapis.
+ */
+function buildBoard(zone: ZoneSpec): THREE.Group {
+  const def = boardDef(zone.type)!;
+  const g = new THREE.Group();
+  const vFoot = -BOARD_D / 2 + BOARD_FOOT_BACK;
+  const W = def.widthM;
+  // Tapis
+  box(BOARD_W, 0.3, BOARD_D / 2 - vFoot, '#26406b', 0, 0.15, (vFoot + BOARD_D / 2) / 2, g);
+  // Pied fixe
+  box(W, def.kickerM, 0.06, '#2b2b30', 0, def.kickerM / 2, vFoot - 0.03, g);
+  // Structure arrière
+  for (const x of [-BOARD_W / 2 + 0.05, BOARD_W / 2 - 0.05]) box(0.1, 4.3, 0.1, '#8d939b', x, 2.15, vFoot - 0.45, g);
+  box(BOARD_W, 0.1, 0.1, '#8d939b', 0, 4.25, vFoot - 0.45, g);
+  // Panneau articulé
+  const pivot = new THREE.Group();
+  pivot.position.set(0, def.kickerM, vFoot);
+  box(W, def.lengthM, 0.06, '#1f2430', 0, def.lengthM / 2, -0.03, pivot);
+  box(W + 0.08, 0.08, 0.1, '#8d939b', 0, def.lengthM, -0.05, pivot);
+  const leds: THREE.Mesh[] = [];
+  const geo = new THREE.IcosahedronGeometry(0.045, 0);
+  geo.scale(1.2, 1, 0.55);
+  for (const p of boardGrid(def)) {
+    const m = new THREE.Mesh(geo, ledMat(null));
+    m.position.set(p.u, p.s, 0.025);
+    pivot.add(m);
+    leds.push(m);
+  }
+  g.add(pivot);
+  // Vérins (recalculés à chaque image selon l'angle)
+  const struts = [-1.5, 1.5].map((x) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1, 6), mat('#c0c4ca'));
+    g.add(mesh);
+    return { mesh, base: new THREE.Vector3(x, 3.9, vFoot - 0.45), top: new THREE.Vector3(x, def.lengthM * 0.85, -0.08) };
+  });
+  // Boîtier de commande sur son poteau, au bord des tapis, écran tourné vers le grimpeur
+  const cx = 1.55;
+  const cz = BOARD_D / 2 - 0.12;
+  box(0.08, 1.3, 0.08, '#46464f', cx, 0.65, cz, g);
+  box(0.42, 0.3, 0.1, '#1f2430', cx, 1.35, cz - 0.02, g).rotation.x = -0.35;
+  box(0.34, 0.22, 0.01, '#5bc0be', cx, 1.36, cz - 0.08, g).rotation.x = -0.35;
+  g.userData.boardParts = { pivot, leds, struts, problem: -1 } satisfies BoardParts;
+  return g;
+}
+
+/** Met la board à jour : l'angle glisse vers la valeur choisie au boîtier, les LED suivent le bloc tiré. */
+export function animateBoard(g: THREE.Object3D, type: string, angle: number, problem: number, dt: number): void {
+  const parts = g.userData.boardParts as BoardParts | undefined;
+  const def = boardDef(type);
+  if (!parts || !def) return;
+  const target = (angle * Math.PI) / 180;
+  const cur = parts.pivot.rotation.x;
+  const step = (dt / 1000) * 0.25; // ~15° par seconde : le vérin fait son travail
+  parts.pivot.rotation.x = Math.abs(target - cur) < step ? target : cur + Math.sign(target - cur) * step;
+  if (parts.problem !== problem) {
+    parts.problem = problem;
+    const pb = boardProblem(def, problem);
+    const color = new Map<number, string>();
+    for (const i of pb.feet) color.set(i, LED_COLORS.foot);
+    for (const i of pb.hands) color.set(i, LED_COLORS.hand);
+    for (const i of pb.start) color.set(i, LED_COLORS.start);
+    color.set(pb.top, LED_COLORS.top);
+    parts.leds.forEach((m, i) => (m.material = ledMat(color.get(i) ?? null)));
+  }
+  parts.pivot.updateMatrix();
+  for (const st of parts.struts) {
+    const top = st.top.clone().applyMatrix4(parts.pivot.matrix);
+    const mid = st.base.clone().add(top).multiplyScalar(0.5);
+    st.mesh.position.copy(mid);
+    st.mesh.scale.set(1, st.base.distanceTo(top), 1);
+    st.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(st.base).normalize());
   }
 }

@@ -3,12 +3,14 @@
   "label": "Board LED",
   "icon": "💡",
   "color": "#2f7fd6",
-  "description": "Un pan d'entraînement à 40° avec des blocs lumineux : les forts s'y entraînent et restent abonnés plus longtemps.",
+  "description": "Un pan d'entraînement de 3,6 × 3,6 m à inclinaison réglable (20 à 50°) avec des prises lumineuses : au boîtier, on choisit l'angle et un bloc au hasard. Les forts s'y entraînent et restent abonnés plus longtemps.",
   "costPerM2Cents": 90000,
-  "minAreaM2": 8,
+  "minAreaM2": 20,
+  "minSideM": 4,
   "max": 1,
   "upkeepDayCents": 1000,
   "churnReduction": { "fort": 0.35, "habitue": 0.15 },
+  "board": { "widthM": 3.6, "lengthM": 3.6, "kickerM": 0.3, "angles": [20, 25, 30, 35, 40, 45, 50], "cols": 11, "rows": 12 },
   "visit": {
     "when": "pause",
     "chance": { "decouverte": 0, "debutant": 0.02, "habitue": 0.15, "fort": 0.45, "crossfit": 0 },
@@ -18,5 +20,5 @@
     "mood": 0.08,
     "pose": "stand"
   },
-  "furniture": [{ "prefab": "board", "at": [0.5, 0.2], "use": true }]
+  "furniture": [{ "prefab": "board", "at": [0.5, 0.5], "use": true }]
 }

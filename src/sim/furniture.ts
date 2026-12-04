@@ -28,7 +28,8 @@ export const PREFABS: Record<string, { w: number; d: number; solid: boolean; spo
   shelf: { w: 1.2, d: 0.45, solid: true, spots: [[0, 0.65]] },
   kidsWall: { w: 2.4, d: 0.5, solid: true, spots: [[-0.7, 0.8], [0, 0.8], [0.7, 0.8]] },
   toys: { w: 0.8, d: 0.8, solid: true, spots: [[0, 0.7]] },
-  board: { w: 2.6, d: 1.5, solid: true, spots: [[-0.7, 1.1], [0.7, 1.1]] },
+  // Board LED : structure à l'arrière, panneau 3,6 m, tapis devant ; boîtier au bord des tapis (1re place)
+  board: { w: 3.9, d: 4.6, solid: false, spots: [[1.55, 1.75], [-1.2, 1.6], [0, 1.6], [-0.4, 2.0]] },
   sauna: { w: 2.0, d: 2.0, solid: false, spots: [[-0.45, -0.55], [0.45, -0.55]] },
   plant: { w: 0.5, d: 0.5, solid: true, spots: [] },
 };
@@ -254,6 +255,16 @@ function annexItems(zone: ZoneSpec): { items: Item[]; spots: Seat[] } {
     for (let iz = 0; iz < (dz > 0 ? 20 : 1); iz++)
       for (let ix = 0; ix < (dx > 0 ? 20 : 1); ix++) {
         const it: Item = { kind: 'prefab', prefab: p.prefab, x: x0 + ix * dx, z: z0 + iz * dz, w: pf.w, d: pf.d, facing, solid: pf.solid };
+        // Un objet qui ne rentre pas dans le sens prévu est tourné d'un quart de tour (zone en largeur)
+        const inside = (x: Item) => {
+          const q = itemRect(x);
+          return q.minX >= r.minX - 1e-6 && q.maxX <= r.maxX + 1e-6 && q.minZ >= r.minZ - 1e-6 && q.maxZ <= r.maxZ + 1e-6;
+        };
+        if (ix === 0 && iz === 0 && !inside(it)) {
+          const turned = { ...it, facing: facing + Math.PI / 2, x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 };
+          const centered = { ...it, x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 };
+          if (!inside(centered) && inside(turned)) Object.assign(it, turned);
+        }
         const ir = itemRect(it);
         if (ir.minX < r.minX - 1e-6 || ir.maxX > r.maxX + 1e-6 || ir.minZ < r.minZ - 1e-6 || ir.maxZ > r.maxZ + 1e-6) {
           if (ix === 0 && iz === 0 && !items.some((x) => x.prefab === p.prefab)) {
@@ -266,10 +277,10 @@ function annexItems(zone: ZoneSpec): { items: Item[]; spots: Seat[] } {
         items.push(it);
         if (p.use)
           for (const [u, v] of pf.spots) {
-            const [x, z] = local(it.x, it.z, facing, u, v);
+            const [x, z] = local(it.x, it.z, it.facing, u, v);
             if (x < r.minX + 0.15 || x > r.maxX - 0.15 || z < r.minZ + 0.15 || z > r.maxZ - 0.15) continue;
             // On regarde l'objet (ou, sur un tapis, dans son sens)
-            const look = u === 0 && v === 0 ? facing : Math.atan2(it.x - x, it.z - z);
+            const look = u === 0 && v === 0 ? it.facing : Math.atan2(it.x - x, it.z - z);
             spots.push({ x, z, facing: look });
           }
       }

@@ -7,7 +7,7 @@ import { PeopleLayer } from './people';
 import { disposeTree, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
-import { buildZoneMesh } from './zoneMesh';
+import { animateBoard, buildZoneMesh } from './zoneMesh';
 import { zoneLayout } from '../sim/furniture';
 import { buildDecorMesh } from './decorMesh';
 
@@ -43,6 +43,7 @@ export class GymScene {
   private center: THREE.Vector3;
   private readonly people: PeopleLayer;
   private elapsed = 0;
+  private boards: { obj: THREE.Object3D; zoneId: number }[] = [];
 
   constructor(private readonly container: HTMLElement, state: GameState) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -178,6 +179,10 @@ export class GymScene {
       );
     for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
     for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));
+    this.boards = [];
+    this.world.traverse((o) => {
+      if (o.userData.boardZone !== undefined) this.boards.push({ obj: o, zoneId: o.userData.boardZone as number });
+    });
   }
 
   setGhostDecor(spec: DecorSpec, valid: boolean): void {
@@ -272,6 +277,10 @@ export class GymScene {
     this.rig.update(dtMs);
     this.updateCutaway();
     this.elapsed += dtMs / 1000;
+    for (const b of this.boards) {
+      const z = state.gym.zones.find((x) => x.id === b.zoneId);
+      if (z) animateBoard(b.obj, z.type, z.board?.angle ?? 40, z.board?.problem ?? 1, dtMs);
+    }
     this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed);
     this.renderer.render(this.scene, this.rig.camera);
   }

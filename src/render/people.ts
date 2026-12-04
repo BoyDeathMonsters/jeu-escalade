@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { profilePoints, wallFrame, wallMatsRect, type Rect, type Wall } from '../sim/building';
 import { BEHAVIOUR, blocSpot, moodOf, type Client, type Mood } from '../sim/clients';
 import { furnitureRects, SEAT_HEIGHT } from '../sim/furniture';
+import { boardDef, boardGrid, boardMatsRect, boardProblem, boardWall } from '../sim/board';
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
 import type { GameState } from '../sim/state';
@@ -367,11 +368,29 @@ export class PeopleLayer {
     }
   }
 
+  /** Prises allumées de la board, du départ au top, sur un pan virtuel à l'angle choisi. */
+  private boardRoute(state: GameState, zoneId: number): Route | null {
+    const zone = state.gym.zones.find((z) => z.id === zoneId);
+    const def = zone && boardDef(zone.type);
+    const wall = zone && boardWall(state, zone);
+    if (!zone || !def || !wall) return null;
+    const grid = boardGrid(def);
+    const pb = boardProblem(def, zone.board?.problem ?? 1);
+    const hands = [...pb.start, ...pb.hands, pb.top]
+      .map((i) => ({ u: grid[i]!.u, sG: def.kickerM + grid[i]!.s }))
+      .sort((a, b) => a.sG - b.sG);
+    return { wall, hands };
+  }
+
   /** Le point est-il sur des tapis posés ? (on y marche 30 cm plus haut) */
   private onMats(state: GameState, x: number, z: number): boolean {
-    const key = JSON.stringify(state.gym.walls.map((w) => [w.id, w.mats]));
+    const key = JSON.stringify([state.gym.walls.map((w) => [w.id, w.mats]), state.gym.zones.map((z) => [z.id, z.x, z.z, z.w, z.d])]);
     if (key !== this.matsKey) {
       this.mats = state.gym.walls.filter((w) => w.mats).map(wallMatsRect);
+      for (const z of state.gym.zones) {
+        const r = boardDef(z.type) ? boardMatsRect(state, z) : null;
+        if (r) this.mats.push(r);
+      }
       this.matsKey = key;
     }
     return this.mats.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
@@ -429,7 +448,7 @@ export class PeopleLayer {
       p.root.rotation.x = p.root.rotation.z = 0;
     };
     if (c.state === 'climbing' && c.attempt) {
-      const route = this.route(state, c.attempt.blocId);
+      const route = c.attempt.board !== undefined ? this.boardRoute(state, c.attempt.board) : this.route(state, c.attempt.blocId);
       if (route) {
         this.climbPose(c, p, route, now, t);
         return false;

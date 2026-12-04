@@ -70,6 +70,8 @@ export interface ZoneSpec {
 export interface Zone extends ZoneSpec {
   id: number;
   costCents: number;
+  /** Board LED : angle et bloc affiché. */
+  board?: { angle: number; problem: number };
 }
 
 export interface Building {
@@ -315,6 +317,8 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   const errors: string[] = [];
   if (![spec.x, spec.z, spec.w, spec.d].every((v) => isMultiple(v, 0.5)) || spec.w < 1 || spec.d < 1)
     errors.push('Zone hors de la grille');
+  const minSide = (ANNEXES[spec.type] as { minSideM?: number } | undefined)?.minSideM;
+  if (minSide && Math.min(spec.w, spec.d) < minSide - EPS) errors.push(`${def.label} : ${minSide} m minimum de chaque côté`);
   if (spec.w * spec.d < def.minAreaM2 - EPS) errors.push(`${def.label} : ${def.minAreaM2} m² minimum`);
   if (state.gym.zones.filter((z) => z.type === spec.type).length >= def.max)
     errors.push(def.max === 1 ? `Il y a déjà un ${def.label.toLowerCase()}` : `${def.max} ${def.label.toLowerCase()} maximum`);

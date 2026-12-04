@@ -164,3 +164,36 @@ describe('Extension du bâtiment (7.5)', () => {
     ok(g.dispatch({ type: 'buildWall', spec: wallThere }));
   });
 });
+
+describe('Board LED en taille réelle', () => {
+  it('au boîtier on règle l’angle et on tire un bloc ; un seul grimpeur à la fois sur le panneau', async () => {
+    const { boardWall, boardProblem, boardDef } = await import('../src/sim/board');
+    const g = gym(['board'], 13, 18 * 60);
+    const zone = g.state.gym.zones.find((z) => z.type === 'board')!;
+    const wall = boardWall(g.state, zone)!;
+    expect(wall.width).toBeCloseTo(3.6);
+    expect(wall.segments[1]!.length).toBeCloseTo(3.6);
+    const angles = new Set<number>();
+    const problems = new Set<number>();
+    let maxClimbers = 0;
+    let boardAttempts = 0;
+    for (let i = 0; i < 4 * 60; i++) {
+      g.tick();
+      for (let k = 1; k < 12; k++) (g as unknown as { subTick(o: number): void }).subTick(k * 5000);
+      if (zone.board) {
+        angles.add(zone.board.angle);
+        problems.add(zone.board.problem);
+      }
+      const on = g.state.clients.filter((c) => c.attempt?.board === zone.id).length;
+      maxClimbers = Math.max(maxClimbers, on);
+      boardAttempts += on;
+    }
+    expect(boardAttempts).toBeGreaterThan(0);
+    expect(maxClimbers).toBe(1);
+    expect(problems.size).toBeGreaterThan(2);
+    for (const a of angles) expect(a).toBeGreaterThanOrEqual(20);
+    const pb = boardProblem(boardDef('board')!, 42);
+    expect(pb.start.length).toBeGreaterThan(0);
+    expect(pb.hands.length).toBeGreaterThan(3);
+  });
+});

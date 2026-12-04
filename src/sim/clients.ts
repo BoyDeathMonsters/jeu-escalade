@@ -31,6 +31,8 @@ export type Mood = 'content' | 'bof' | 'frustre';
 
 export interface Attempt {
   blocId: number;
+  /** Essai sur la board LED (identifiant de la zone) au lieu d'un bloc. */
+  board?: number;
   success: boolean;
   /** Fraction du bloc atteinte avant la chute (1 si réussi). */
   reached: number;
@@ -71,6 +73,8 @@ export interface Client {
     | { kind: 'annex'; zoneId: number; type: string; then: 'climb' | 'exit' };
   /** Attitude pendant une pause : assis par terre ou debout (jamais assis sur les tapis). */
   pose?: 'sit' | 'stand' | 'bench';
+  /** Board : fin de la séance d'entraînement. */
+  boardUntil?: number;
   /** Annexes déjà visitées pendant la séance, et premier passage aux annexes « à l'arrivée » fait. */
   annexes?: string[];
   annexChecked?: boolean;

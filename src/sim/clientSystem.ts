@@ -43,6 +43,7 @@ import {
 } from './economy';
 import { furnitureRects, restSeats, zoneLayout, type Seat } from './furniture';
 import { annexDemand, ANNEXES, comboAvailable, isAnnex, profileBoost, type AnnexDef, type VisitWhen } from './annexes';
+import { boardDef, boardGrade, boardPlacement, pickAngle } from './board';
 import type { ProfileId } from './clients';
 import { NavGrid, pathLength, type Point } from './nav';
 import { freshnessDemand, stalenessMoodLoss, UPKEEP, UpkeepSystem, wearAfterAttempt } from './upkeep';
@@ -308,8 +309,10 @@ export class ClientSystem implements System {
       const free = a.spots.filter((p) => !taken(p));
       c.annexes = [...(c.annexes ?? []), a.def.id];
       if (!free.length) continue; // plein : tant pis
-      const spot = free[nextInt(s.rng, 0, free.length - 1)]!;
+      // Board : on passe d'abord au boîtier (première place) s'il est libre
+      const spot = boardDef(a.def.id) && free.includes(a.spots[0]!) ? a.spots[0]! : free[nextInt(s.rng, 0, free.length - 1)]!;
       c.goal = { kind: 'annex', zoneId: a.id, type: a.def.id, then };
+      delete c.boardUntil;
       c.seat = { ...spot };
       c.pose = v.pose;
       this.walkTo(game, c, [spot.x, spot.z], now);
@@ -323,6 +326,75 @@ export class ClientSystem implements System {
     const s = game.state;
     for (const a of this.world(s).annexes)
       if (a.def.visit.when === when && chance(s.rng, a.def.visit.chance[c.profile] ?? 0)) this.payAnnex(game, c, a.def);
+  }
+
+  // ------------------------------------------------------------ Board LED
+
+  /** Au boîtier : il règle l'angle selon son niveau et tire un bloc au hasard. */
+  private boardArrive(game: Game, c: Client, now: number): void {
+    const s = game.state;
+    const goal = c.goal as { zoneId: number };
+    const zone = s.gym.zones.find((z) => z.id === goal.zoneId);
+    const def = zone && boardDef(zone.type);
+    if (!zone || !def) return;
+    c.boardUntil = c.untilMs;
+    const spots = this.world(s).annexes.find((a) => a.id === zone.id)?.spots ?? [];
+    const atConsole = spots[0] && c.seat && c.seat.x === spots[0].x && c.seat.z === spots[0].z;
+    if (atConsole) {
+      const climbing = s.clients.some((o) => o.attempt?.board === zone.id);
+      if (!climbing) zone.board = { angle: pickAngle(def, c.level, nextFloat(s.rng)), problem: nextInt(s.rng, 1, 1e6) };
+      // Face au boîtier, dos à la board
+      const at = boardPlacement(s, zone);
+      if (at && c.seat) c.seat.facing = at.facing;
+    }
+    c.untilMs = now + 40_000;
+  }
+
+  /** Entre deux essais : à lui de grimper si la board est libre, sinon il attend sur les tapis. */
+  private boardNext(game: Game, c: Client, now: number): void {
+    const s = game.state;
+    const goal = c.goal as { zoneId: number };
+    const zone = s.gym.zones.find((z) => z.id === goal.zoneId);
+    if (!zone?.board) {
+      c.boardUntil = now;
+      return this.decide(game, c, now);
+    }
+    if (s.clients.some((o) => o !== c && o.attempt?.board === zone.id)) {
+      c.untilMs = now + 30_000;
+      return;
+    }
+    if (chance(s.rng, 0.4)) zone.board.problem = nextInt(s.rng, 1, 1e6); // un autre bloc au hasard
+    const grade = boardGrade(zone.board.angle, zone.board.problem);
+    const success = chance(s.rng, successProbability(c.level, c.fatigue, grade));
+    const reached = success ? 1 : 0.2 + 0.75 * nextFloat(s.rng);
+    const duration = attemptDurationMs(7) * reached;
+    c.attempt = { blocId: -1, board: zone.id, success, reached, startMs: now, endMs: now + duration };
+    c.state = 'climbing';
+    c.untilMs = now + duration;
+  }
+
+  /** Après un essai sur la board : repos debout sur les tapis, puis on recommence. */
+  private boardEnd(game: Game, c: Client, now: number): void {
+    const s = game.state;
+    const a = c.attempt!;
+    c.attempt = null;
+    const zone = s.gym.zones.find((z) => z.id === a.board);
+    const grade = zone?.board ? boardGrade(zone.board.angle, zone.board.problem) : 6;
+    c.fatigue += attemptFatigue(c.level, grade, c.stamina) * 0.8;
+    c.mood = Math.max(0, Math.min(1, c.mood + (a.success ? 0.03 : -0.01)));
+    if (a.success) this.say(c, 'content', 'Bloc de board enchaîné !', now);
+    const spots = (this.world(s).annexes.find((x) => x.id === a.board)?.spots ?? []).slice(1);
+    const spot = spots.length ? spots[nextInt(s.rng, 0, spots.length - 1)]! : null;
+    if (spot) {
+      c.seat = { ...spot };
+      c.x = spot.x;
+      c.z = spot.z;
+      c.path = [];
+    }
+    c.state = 'resting';
+    c.pose = 'stand';
+    c.untilMs = now + nextInt(s.rng, 40, 90) * 1000;
+    if (c.fatigue > BEHAVIOUR.leaveFatigue * 0.9) c.boardUntil = now; // épuisé : il arrête
   }
 
   // ------------------------------------------------------------ Agents
@@ -414,6 +486,7 @@ export class ClientSystem implements System {
             this.payAnnex(game, c, def);
             c.pose = def.visit.pose;
             c.untilMs = now + nextInt(s.rng, def.visit.minutes[0], def.visit.minutes[1]) * MIN;
+            if (boardDef(def.id)) this.boardArrive(game, c, now);
           } else c.untilMs = now + MIN;
         } else {
           c.state = 'resting';
@@ -437,6 +510,7 @@ export class ClientSystem implements System {
         if (perMinute) c.fatigue = Math.max(0, c.fatigue - 0.04);
         if (now < c.untilMs) return;
         if (c.goal.kind === 'locker' && c.goal.then === 'exit') return this.leave(game, c, now, false);
+        if (c.goal.kind === 'annex' && c.boardUntil !== undefined && now < c.boardUntil) return this.boardNext(game, c, now);
         if (c.goal.kind === 'annex' && c.goal.then === 'exit') return this.leave(game, c, now);
         return this.decide(game, c, now);
     }
@@ -600,6 +674,7 @@ export class ClientSystem implements System {
   private endAttempt(game: Game, c: Client, now: number): void {
     const s = game.state;
     const a = c.attempt;
+    if (a?.board !== undefined) return this.boardEnd(game, c, now);
     const bloc = a ? s.gym.blocs.find((b) => b.id === a.blocId) : undefined;
     c.attempt = null;
     if (!a || !bloc) return this.decide(game, c, now);
