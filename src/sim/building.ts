@@ -315,8 +315,8 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   const def = zoneDef(spec.type);
   if (!def) return ['Type de zone inconnu'];
   const errors: string[] = [];
-  if (![spec.x, spec.z, spec.w, spec.d].every((v) => isMultiple(v, 0.5)) || spec.w < 1 || spec.d < 1)
-    errors.push('Zone hors de la grille');
+  if (![spec.x, spec.z, spec.w, spec.d].every((v) => isMultiple(v, 0.5))) errors.push('Zone hors de la grille');
+  else if (spec.w < 1 || spec.d < 1) errors.push('Trop petit : glisse sur au moins 1 × 1 m');
   const minSide = (ANNEXES[spec.type] as { minSideM?: number } | undefined)?.minSideM;
   if (minSide && Math.min(spec.w, spec.d) < minSide - EPS) errors.push(`${def.label} : ${minSide} m minimum de chaque côté`);
   if (spec.w * spec.d < def.minAreaM2 - EPS) errors.push(`${def.label} : ${def.minAreaM2} m² minimum`);

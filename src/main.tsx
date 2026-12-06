@@ -41,12 +41,19 @@ try {
 } catch {
   /* choix illisible : valeurs par défaut */
 }
+// Première visite (12.8) : la page d'accueil s'affiche ; rien n'est sauvegardé avant le choix du joueur
+const awaitingStart = !saved && !localStorage.getItem(NEW_GAME_KEY);
 localStorage.removeItem(NEW_GAME_KEY);
 localStorage.removeItem(NEW_DIFFICULTY_KEY);
 const game = installSystems(
   saved
     ? new Game(saved.state)
-    : Game.create(Date.now() >>> 0, realStart(new Date()), DIFFICULTIES[chosen.difficulty] ? chosen.difficulty : 'normal', { mode: chosen.mode, budgetCents: chosen.budgetCents }),
+    : Game.create(Date.now() >>> 0, realStart(new Date()), DIFFICULTIES[chosen.difficulty] ? chosen.difficulty : 'normal', {
+        mode: chosen.mode,
+        budgetCents: chosen.budgetCents,
+        gymName: chosen.gymName,
+        pseudo: chosen.pseudo,
+      }),
 );
 const driver = new TimeDriver(game);
 if (saved && tabLock.active) {
@@ -67,7 +74,7 @@ function pump(): void {
 
 let resetting = false;
 function save(): void {
-  if (resetting || !tabLock.active) return;
+  if (resetting || awaitingStart || !tabLock.active) return;
   pump();
   slot.save(game.state);
 }
@@ -160,7 +167,7 @@ function App() {
   return (
     <>
       {report && <AbsenceModal report={report} alerts={financialAlerts(game.state)} onClose={() => setReport(null)} />}
-      <Hud game={game} onSave={() => save()} onNewGame={newGame} welcome={welcome} getFps={() => fps} />
+      <Hud game={game} onSave={() => save()} onNewGame={newGame} welcome={welcome} getFps={() => fps} firstRun={awaitingStart} />
       <BuildUi game={game} tools={tools} />
     </>
   );

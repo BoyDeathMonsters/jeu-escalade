@@ -143,6 +143,7 @@ const EXTRA: Record<string, string> = {
   'Il y a déjà quelque chose ici': 'Something is already here',
   'Type de zone inconnu': 'Unknown area type',
   'Zone hors de la grille': 'Area off the grid',
+  'Trop petit : glisse sur au moins 1 × 1 m': 'Too small: drag over at least 1 × 1 m',
   'La zone dépasse du bâtiment': 'The area sticks out of the building',
   'Fermé (ouverture)': 'Closed (setting job)',
   'Pas de tapis': 'No mats',

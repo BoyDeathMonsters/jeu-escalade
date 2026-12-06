@@ -3,20 +3,16 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { MAX_SPEED, SPEEDS } from '../sim/state';
 import { activeCompetition, AGENDA_DATA, publicClosed } from '../sim/agenda';
-import { CAREER, type GameMode } from '../sim/career';
 import { t } from './i18n';
 import { gymStatus } from '../sim/building';
 import { dayName, formatClock, isOpen, weekOf } from '../sim/time';
 import { formatMoney } from './format';
 import { Stars } from './StatsUi';
-import { DIFFICULTIES, DIFFICULTY_IDS, financialAlerts, type Difficulty } from '../sim/economy';
+import { StartScreen, type NewGameChoice } from './StartScreen';
+import { financialAlerts } from '../sim/economy';
 
 /** Nouvelle partie : difficulté, mode (carrière ou libre) et, en libre, budget de départ. */
-export interface NewGameChoice {
-  difficulty: Difficulty;
-  mode: GameMode;
-  budgetCents?: number;
-}
+export type { NewGameChoice } from './StartScreen';
 
 export interface HudProps {
   game: Game;
@@ -25,6 +21,8 @@ export interface HudProps {
   /** Message d'accueil (temps écoulé pendant l'absence…). */
   welcome: string | null;
   getFps: () => number;
+  /** Première visite : la page d'accueil s'affiche avant de jouer (12.8). */
+  firstRun?: boolean;
 }
 
 const SPEED_HINT: Record<number, string> = { 1: 'temps réel', 3: '3 fois plus vite', 10: '10 fois plus vite' };
@@ -107,7 +105,7 @@ interface Toast {
   ask?: boolean;
 }
 
-export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
+export function Hud({ game, onSave, onNewGame, welcome, getFps, firstRun = false }: HudProps) {
   // Notifications (12.3) : chaque nouveau message s'affiche quelques secondes en haut, au centre
   const [toasts, setToasts] = useState<Toast[]>(welcome ? [{ key: -1, text: welcome, level: 'info', until: Date.now() + 6000 }] : []);
   useEffect(() => {
@@ -179,7 +177,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
             {open ? t('hud.open') : hours ? t('hud.blocked') : t('hud.closed')}
           </em>
           {!hours && (
-            <button class="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title={tr("Saute la nuit jusqu'à 10:00")}>
+            <button class="skip" data-tuto="skip" onClick={() => game.dispatch({ type: 'skipToOpening' })} title={tr("Saute la nuit jusqu'à 10:00")}>
               {t('hud.skip')}
             </button>
           )}
@@ -195,6 +193,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
           {SPEEDS.map((s, i) => (
             <button
               key={s}
+              data-tuto={`speed-${s}`}
               class={!clock.paused && clock.speed === s ? 'active' : ''}
               onClick={() => game.dispatch({ type: 'setSpeed', speed: s })}
               title={L(`×${s} : ${SPEED_HINT[s]} (touche ${i + 1})`, `×${s}: ${tr(SPEED_HINT[s] ?? '')} (key ${i + 1})`)}
@@ -226,72 +225,11 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
         ))}
       </div>
       {alerts[0]?.level === 'danger' && !game.state.finance.bankrupt && <div class={`hud-alert ${alerts[0].level}`}>⚠ {tr(alerts[0].text)}</div>}
-      {(choosing || game.state.finance.bankrupt) && (
-        <NewGameModal game={game} bankrupt={game.state.finance.bankrupt} onCancel={() => setChoosing(false)} onStart={onNewGame} />
+      {(choosing || firstRun || game.state.finance.bankrupt) && (
+        <StartScreen game={game} kind={firstRun ? 'first' : game.state.finance.bankrupt ? 'bankrupt' : 'new'} onCancel={() => setChoosing(false)} onStart={onNewGame} />
       )}
     </>
   );
 }
 
 /** Nouvelle partie : choix de la difficulté (et écran de faillite en mode difficile). */
-function NewGameModal({ game, bankrupt, onCancel, onStart }: { game: Game; bankrupt: boolean; onCancel: () => void; onStart: (c: NewGameChoice) => void }) {
-  const [d, setD] = useState<Difficulty>(game.state.finance.difficulty);
-  const [mode, setMode] = useState<GameMode>('carriere');
-  const [budget, setBudget] = useState(String(DIFFICULTIES[game.state.finance.difficulty].startMoneyCents / 100));
-  const budgetCents = Math.round(Number(budget) * 100) || 0;
-  const free = CAREER.free;
-  return (
-    <div class="modal-backdrop">
-      <div class="modal report">
-        <header>
-          <h3>{bankrupt ? L('💥 Faillite', '💥 Bankrupt') : L('🆕 Nouvelle partie', '🆕 New game')}</h3>
-        </header>
-        {bankrupt ? (
-          <p>
-            {tr("Ta salle est restée ")}{game.state.finance.overdraftDays} {tr(" jours au-delà du découvert autorisé : la banque a fermé ")}<b>{game.state.gym.name}</b>{tr(". Tu peux recommencer, dans la difficulté de ton choix.")}</p>
-        ) : (
-          <p class="muted">{tr("La partie en cours sera effacée.")}</p>
-        )}
-        <div class="difficulties modes">
-          <button class={mode === 'carriere' ? 'active' : ''} onClick={() => setMode('carriere')}>
-            <b>{tr("🎯 Carrière")}</b>
-            <span>{CAREER.tiers.length} {tr(" paliers d'objectifs, des déblocages et des packs de pros à gagner, puis jeu sans fin")}</span>
-          </button>
-          <button class={mode === 'libre' ? 'active' : ''} onClick={() => setMode('libre')}>
-            <b>{tr("🆓 Libre")}</b>
-            <span>{tr("Tout est débloqué, budget de départ au choix, ")}{free.startPacks.standard} {tr(" packs offerts")}</span>
-          </button>
-        </div>
-        <div class="difficulties">
-          {DIFFICULTY_IDS.map((id) => {
-            const x = DIFFICULTIES[id];
-            return (
-              <button key={id} class={d === id ? 'active' : ''} onClick={() => setD(id)}>
-                <b>{tr(x.label)}</b>
-                <span>{mode === 'libre' ? L('budget au choix', 'any budget') : L(`${formatMoney(x.startMoneyCents)} au départ`, `${formatMoney(x.startMoneyCents)} to start`)}</span>
-                <span>{tr("loyer ")}{x.rentFactor === 1 ? 'normal' : `${x.rentFactor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - x.rentFactor) * 100)} %`} {tr(" · clients ")}{x.moodOffset > 0 ? 'indulgents' : x.moodOffset < 0 ? 'exigeants' : 'normaux'}</span>
-                <span>{tr("découvert autorisé ")}{formatMoney(x.overdraftLimitCents)}</span>
-                <span>{x.bankruptcy ? L('faillite possible', 'bankruptcy possible') : L('pas de faillite', 'no bankruptcy')}</span>
-              </button>
-            );
-          })}
-        </div>
-        {mode === 'libre' && (
-          <label class="row">
-            {tr("Budget de départ (€)")}<input type="number" min={free.minBudgetCents / 100} max={free.maxBudgetCents / 100} step={10000} value={budget} onInput={(e) => setBudget(e.currentTarget.value)} />
-          </label>
-        )}
-        <div class="row">
-          {!bankrupt && <button onClick={onCancel}>{tr("Annuler")}</button>}
-          <button
-            class="primary"
-            disabled={mode === 'libre' && (budgetCents < free.minBudgetCents || budgetCents > free.maxBudgetCents)}
-            onClick={() => onStart({ difficulty: d, mode, ...(mode === 'libre' ? { budgetCents } : {}) })}
-          >
-            {tr("Commencer : ")}{tr(mode === 'carriere' ? 'carrière' : 'libre')}, {tr(DIFFICULTIES[d].label).toLowerCase()}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

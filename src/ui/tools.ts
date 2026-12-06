@@ -189,6 +189,11 @@ export class ToolController {
     this.ui.set({ shopOpen: open, message: null });
   }
 
+  /** Position à l'écran d'un point de la salle (tutoriel). */
+  worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
+    return this.scene.worldToScreen(x, y, z);
+  }
+
   /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
   get modalOpen(): boolean {
     const s = this.ui.get();

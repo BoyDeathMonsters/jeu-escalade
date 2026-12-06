@@ -283,6 +283,13 @@ export class GymScene {
     this.raycaster.setFromCamera(ndc, this.rig.camera);
   }
 
+  /** Position à l'écran d'un point de la salle (tutoriel : flèche vers un endroit du sol). */
+  worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
+    const v = new THREE.Vector3(x, y, z).project(this.rig.camera);
+    const r = this.canvas.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, visible: Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 };
+  }
+
   pickFloor(clientX: number, clientY: number): { x: number; z: number } | null {
     this.setRay(clientX, clientY);
     const p = this.raycaster.ray.intersectPlane(this.floorPlane, new THREE.Vector3());

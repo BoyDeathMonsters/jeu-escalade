@@ -89,7 +89,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
-      {!ui.editor && <Tutorial game={game} />}
+      <Tutorial game={game} tools={tools} />
       {ui.progressOpen && <ProgressModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
@@ -149,7 +149,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
               <li key={tr(m.label)} class="menu-section">{tr(m.section)}</li>
             ) : (
             <li key={tr(m.label)}>
-              <button role="menuitem" class={current === m ? 'active' : ''} disabled={!!locked(m)} title={locked(m) ?? undefined} onClick={() => choose(m)}>
+              <button role="menuitem" data-tuto={`menu-${m.zone ?? m.tool}`} class={current === m ? 'active' : ''} disabled={!!locked(m)} title={locked(m) ?? undefined} onClick={() => choose(m)}>
                 <span class="ico">{locked(m) ? '🔒' : m.icon}</span>
                 {tr(m.label)}
                 {m.key && <kbd>{m.key}</kbd>}
@@ -169,7 +169,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
       <button class="dock-btn" title={t('dock.agenda')} onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>
         📅{questions > 0 && <i class="badge">{questions}</i>}
       </button>
-      <button class="dock-btn" title={t('dock.staff')} onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
+      <button class="dock-btn" data-tuto="staff" title={t('dock.staff')} onClick={() => tools.ui.set({ staffOpen: 'equipe' })}>👷</button>
       <button class="dock-btn" title={t('dock.finance')} onClick={() => tools.ui.set({ financeOpen: true })}>💶</button>
       <button class="dock-btn" title={t('dock.stats')} onClick={() => tools.ui.set({ statsOpen: true })}>📊</button>
       <button class="dock-btn" title={t('dock.shop')} onClick={() => tools.setShop(true)}>🛒</button>
@@ -179,7 +179,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
           <i class="close">✕</i>
         </button>
       ) : (
-        <button class={`dock-btn main ${open ? 'open' : ''}`} title={t('dock.build')} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button class={`dock-btn main ${open ? 'open' : ''}`} data-tuto="build" title={t('dock.build')} aria-expanded={open} onClick={() => setOpen(!open)}>
           🏗️
         </button>
       )}
@@ -332,7 +332,7 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
         )}
         <WallUpkeep game={game} tools={tools} wallId={w.id} />
         <WallBlocs game={game} tools={tools} wallId={w.id} />
-        <button class="wide primary" onClick={() => tools.openEditor(w.id)}>{tr("🧗 Ouvrir des blocs")}</button>
+        <button class="wide primary" data-tuto="open-editor" onClick={() => tools.openEditor(w.id)}>{tr("🧗 Ouvrir des blocs")}</button>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Démolir (+")}{formatMoney(refund)})</button>
       </section>
     );

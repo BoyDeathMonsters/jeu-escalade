@@ -41,7 +41,7 @@ function HoldToSet({ seconds, onDone }: { seconds: number; onDone: () => void })
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const C = 2 * Math.PI * 15;
   return (
-    <button class="hold-to-set primary" onPointerDown={begin} onPointerUp={stop} onPointerLeave={stop} title={frEn(`Maintiens ${seconds} s : le bloc s'ouvre tout seul`, `Hold ${seconds} s: the problem sets itself`)}>
+    <button class="hold-to-set primary" data-tuto="quick-set" onPointerDown={begin} onPointerUp={stop} onPointerLeave={stop} title={frEn(`Maintiens ${seconds} s : le bloc s'ouvre tout seul`, `Hold ${seconds} s: the problem sets itself`)}>
       <svg viewBox="0 0 36 36" width="34" height="34">
         <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" />
         <circle cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray={`${C * p} ${C}`} transform="rotate(-90 18 18)" />

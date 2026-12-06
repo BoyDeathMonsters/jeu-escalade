@@ -58,7 +58,7 @@ export function StaffModal({ game, tools }: { game: Game; tools: ToolController 
           <h3>{tr("👷 Personnel")}</h3>
           <nav class="tabs">
             {TABS.map(([id, label]) => (
-              <button key={id} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ staffOpen: id })}>{tr(label)}</button>
+              <button key={id} data-tuto={`tab-${id}`} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ staffOpen: id })}>{tr(label)}</button>
             ))}
           </nav>
           <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
@@ -150,7 +150,7 @@ function Hiring({ game, tools }: { game: Game; tools: ToolController }) {
             {c.role === 'ouvreur' && !isUnlocked(game.state, 'staff:ouvreur') ? (
               <button disabled title={lockReason('staff:ouvreur')}>🔒 {tr("Embaucher")}</button>
             ) : (
-              <button class="primary" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>{tr("Embaucher")}</button>
+              <button class="primary" data-tuto="hire" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>{tr("Embaucher")}</button>
             )}
           </div>
         ))}

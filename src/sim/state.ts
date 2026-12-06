@@ -83,12 +83,17 @@ export interface GameState {
   /** Clients présents dans la salle. */
   clients: Client[];
   stats: { days: DayStats[]; weeks: WeekStats[] };
+  /** Le joueur (12.8) : pseudo pour un futur classement entre amis. */
+  player?: { pseudo: string };
 }
 
 /** Nouvelle partie : mode carrière ou libre ; en libre, budget de départ au choix. */
 export interface NewGameOptions {
   mode?: GameMode;
   budgetCents?: number;
+  /** Page d'accueil (12.8) : nom de la salle et pseudo du joueur. */
+  gymName?: string;
+  pseudo?: string;
 }
 
 export interface StartTime {
@@ -118,7 +123,7 @@ export function createInitialState(
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building,
-    gym: { name: balance.start.gymName, money: budget, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    gym: { name: opts.gymName?.trim().slice(0, 40) || balance.start.gymName, money: budget, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
     finance: initialFinance(difficulty),
     staff: emptyStaff(),
     jobs: [],
@@ -128,5 +133,6 @@ export function createInitialState(
     pros: emptyPros(mode === 'libre' ? CAREER.free.startPacks : CAREER.careerStartPacks),
     clients: [],
     stats: { days: [], weeks: [] },
+    ...(opts.pseudo?.trim() ? { player: { pseudo: opts.pseudo.trim().slice(0, 24) } } : {}),
   };
 }
