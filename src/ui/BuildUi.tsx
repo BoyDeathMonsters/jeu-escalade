@@ -560,13 +560,13 @@ function WallUpkeep({ game, tools, wallId }: { game: Game; tools: ToolController
       </dl>
       {job ? (
         <div class="muted small">
-          {tr("🚧 Chantier : ")}{job.stripLeftMin > 0 ? L('démontage', 'stripping') : L(`ouverture (${job.done} faits, ${job.blocs.length} à faire)`, `setting (${job.done} done, ${job.blocs.length} to go)`)}
+          {tr("🚧 Ouverture : ")}{job.stripLeftMin > 0 ? L('démontage', 'stripping') : L(`ouverture (${job.done} faits, ${job.blocs.length} à faire)`, `setting (${job.done} done, ${job.blocs.length} to go)`)}
           {est !== null && ` · ~${Math.max(1, Math.ceil(est))} j`}{' '}
           <button class="link" onClick={() => tools.ui.set({ staffOpen: 'chantiers' })}>{tr("voir")}</button>
         </div>
       ) : (
         <div class="row">
-          <button onClick={() => tools.ui.set({ staffOpen: 'chantiers', jobWallId: wallId })}>{tr("🚧 Chantier…")}</button>
+          <button onClick={() => tools.ui.set({ staffOpen: 'chantiers', jobWallId: wallId })}>{tr("🧗 Ouverture…")}</button>
           {w.closed ? (
             <button onClick={() => tools.run({ type: 'reopenWall', id: wallId })}>{tr("🔓 Rouvrir")}</button>
           ) : (

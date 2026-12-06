@@ -46,6 +46,8 @@ export class ExtensionSystem implements System {
     s.building.rentPerMonthCents += rentAdd;
     s.building.extensionsDone = [...(s.building.extensionsDone ?? []), def.id];
     notify(game, 'info', `Travaux terminés : la salle passe à ${s.building.widthM} × ${s.building.depthM} m. Le loyer augmente de ${euros(rentAdd)} par mois.`);
+    const next = availableExtensions(s.building.extensionsDone).find((e) => isUnlocked(s, `extension:${e.id}`));
+    if (next) notify(game, 'info', `🏗️ Nouvel agrandissement possible : ${next.label}`);
     game.bus.emit('building:changed', {});
   }
 }

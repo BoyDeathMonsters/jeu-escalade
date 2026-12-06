@@ -70,7 +70,7 @@ export interface GameState {
   finance: Finance;
   /** Employés et candidats (phase 6). */
   staff: Staff;
-  /** Chantiers en cours (démontage, ouverture déléguée). */
+  /** Ouvertures en cours (démontage, ouverture déléguée). */
   jobs: Job[];
   /** Messages au gérant. */
   inbox: Inbox;

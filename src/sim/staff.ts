@@ -267,7 +267,7 @@ export class StaffSystem implements System {
       wall.closed = false;
       notify(game, 'info', `${wall.name} rouvert : ${job.done} blocs neufs.`);
       game.bus.emit('wall:updated', { id: wall.id });
-    } else if (wall) notify(game, 'info', `Chantier terminé sur ${wall.name} : le pan reste fermé, à toi de le rouvrir.`);
+    } else if (wall) notify(game, 'info', `Ouverture terminée sur ${wall.name} : le pan reste fermé, à toi de le rouvrir.`);
   }
 
   /** Fin de semaine : heures sup payées, fatigue et moral, démissions éventuelles. */
@@ -350,12 +350,12 @@ export const STAFF_HANDLERS = {
     const s = game.state;
     const wall = s.gym.walls.find((w) => w.id === cmd.wallId);
     if (!wall) return fail('Pan introuvable');
-    if (s.jobs.some((j) => j.wallId === wall.id)) return fail('Un chantier est déjà en cours sur ce pan');
+    if (s.jobs.some((j) => j.wallId === wall.id)) return fail('Une ouverture est déjà en cours sur ce pan');
     if (cmd.colors.some((c) => !(GRADE_COLORS as readonly string[]).includes(c))) return fail('Couleur inconnue');
-    if (cmd.colors.length > 40) return fail('40 blocs maximum par chantier');
+    if (cmd.colors.length > 40) return fail('40 blocs maximum par ouverture');
     const setters = cmd.setterIds.map((id) => s.staff.employees.find((e) => e.id === id && e.role === 'ouvreur'));
     if (setters.some((e) => !e)) return fail('Seuls des ouvreurs peuvent être affectés');
-    if (cmd.setterIds.some((id) => s.jobs.some((j) => j.setterIds.includes(id)))) return fail('Un ouvreur est déjà sur un autre chantier');
+    if (cmd.setterIds.some((id) => s.jobs.some((j) => j.setterIds.includes(id)))) return fail('Un ouvreur est déjà sur une autre ouverture');
     if (cmd.colors.length && !cmd.setterIds.length) return fail('Il faut au moins un ouvreur pour ouvrir des blocs');
     const holds = cmd.strip ? s.gym.holds.filter((h) => h.wallId === wall.id).length : 0;
     if (!cmd.strip && !cmd.colors.length) return fail('Rien à faire : démontage ou blocs à ouvrir');
@@ -384,10 +384,10 @@ export const STAFF_HANDLERS = {
   updateJob(game: Game, { id, setterIds, rush }: { id: number; setterIds?: number[]; rush?: boolean }): Result {
     const s = game.state;
     const job = s.jobs.find((j) => j.id === id);
-    if (!job) return fail('Chantier introuvable');
+    if (!job) return fail('Ouverture introuvable');
     if (setterIds) {
       if (setterIds.some((sid) => !s.staff.employees.some((e) => e.id === sid && e.role === 'ouvreur'))) return fail('Seuls des ouvreurs peuvent être affectés');
-      if (setterIds.some((sid) => s.jobs.some((j) => j !== job && j.setterIds.includes(sid)))) return fail('Un ouvreur est déjà sur un autre chantier');
+      if (setterIds.some((sid) => s.jobs.some((j) => j !== job && j.setterIds.includes(sid)))) return fail('Un ouvreur est déjà sur une autre ouverture');
       job.setterIds = [...setterIds];
     }
     if (rush !== undefined) job.rush = rush;
@@ -397,9 +397,9 @@ export const STAFF_HANDLERS = {
   cancelJob(game: Game, { id }: { id: number }): Result {
     const s = game.state;
     const job = s.jobs.find((j) => j.id === id);
-    if (!job) return fail('Chantier introuvable');
+    if (!job) return fail('Ouverture introuvable');
     s.jobs = s.jobs.filter((j) => j !== job);
-    notify(game, 'info', 'Chantier annulé : le pan reste fermé, rouvre-le quand tu veux.');
+    notify(game, 'info', 'Ouverture annulée : le pan reste fermé, rouvre-le quand tu veux.');
     game.bus.emit('staff:changed', {});
     return { ok: true };
   },

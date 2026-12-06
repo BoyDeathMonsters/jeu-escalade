@@ -1,4 +1,5 @@
 import { L, tr } from './i18n';
+import { ActiveEffects } from './AgendaUi';
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
 import { COLOR_INFO, GRADE_COLORS, type GradeColor } from '../sim/grades';
@@ -29,7 +30,7 @@ export type StaffTab = 'equipe' | 'recrutement' | 'chantiers' | 'lavage';
 const TABS: [StaffTab, string][] = [
   ['equipe', 'Équipe'],
   ['recrutement', 'Recrutement'],
-  ['chantiers', 'Chantiers'],
+  ['chantiers', 'Ouvertures'],
   ['lavage', 'Lavage'],
 ];
 const pct = (x: number) => `${Math.round(x * 100)} %`;
@@ -79,7 +80,7 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
       <div class="kpis">
         <div><b>{team.length}</b><span>{tr("employés")}</span><em>{formatMoney(team.reduce((a, e) => a + employerMonthCost(e), 0))} {tr(" / mois (coût employeur)")}</em></div>
         <div><b>{pct(accueilCoverage(s))}</b><span>{tr("de l'accueil couvert")}</span><em>{tr("le reste en intérim : ")}{formatMoney(interimDayCost(s))} {tr(" / jour d'ouverture")}</em></div>
-        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>{tr("ouvreurs")}</span><em>{tr("ils démontent et ouvrent les blocs (onglet Chantiers)")}</em></div>
+        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>{tr("ouvreurs")}</span><em>{tr("ils démontent et ouvrent les blocs (onglet Ouvertures)")}</em></div>
         <div><b>{team.filter((e) => e.role === 'entretien').length}</b><span>{tr("à l'entretien")}</span><em>{tr("lavage chaque matin, moins d'usure des prises")}</em></div>
       </div>
       {team.length === 0 ? (
@@ -153,7 +154,7 @@ function Hiring({ game, tools }: { game: Game; tools: ToolController }) {
   );
 }
 
-const DEFAULT_BRIEF: Record<GradeColor, number> = { jaune: 2, vert: 3, bleu: 3, rouge: 2, noir: 1, violet: 0, blanc: 0 };
+const DEFAULT_BRIEF: Record<GradeColor, number> = { jaune: 0, vert: 0, bleu: 0, rouge: 0, noir: 0, violet: 0, blanc: 0 };
 
 function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
   const s = game.state;
@@ -181,8 +182,8 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <div class="finance-grid">
       <section>
-        <b>{tr("Chantiers en cours")}</b>
-        {s.jobs.length === 0 && <p class="muted">{tr("Aucun chantier.")}</p>}
+        <b>{tr("Ouvertures en cours")}</b>
+        {s.jobs.length === 0 && <p class="muted">{tr("Aucune ouverture en cours.")}</p>}
         {s.jobs.map((j) => {
           const w = s.gym.walls.find((x) => x.id === j.wallId);
           const team = s.staff.employees.filter((e) => j.setterIds.includes(e.id));
@@ -214,7 +215,7 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
                 {team.length
                   ? `${L('Équipe :', 'Team:')} ${team.map((e) => e.name).join(', ')}`
                   : j.blocs.length
-                    ? L('⚠ Aucun ouvreur : le chantier est à l’arrêt', '⚠ No setter: the job is on hold')
+                    ? L('⚠ Aucun ouvreur : l’ouverture est à l’arrêt', '⚠ No setter: the job is on hold')
                     : L('Le gérant démonte lui-même (8 h → 20 h)', 'The manager strips it alone (8:00 → 20:00)')}
                 {d !== null && L(` · reste ~${d < 1 ? 'moins d’1' : Math.ceil(d)} jour${d > 1 ? 's' : ''} ouvré${d > 1 ? 's' : ''}`, ` · ~${d < 1 ? 'less than 1' : Math.ceil(d)} working day${d > 1 ? 's' : ''} left`)}
               </div>
@@ -228,9 +229,9 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
         })}
       </section>
       <section>
-        <b>{tr("Nouveau chantier")}</b>
+        <b>{tr("Nouvelle ouverture")}</b>
         {walls.length === 0 ? (
-          <p class="muted">{tr("Tous les pans ont déjà un chantier.")}</p>
+          <p class="muted">{tr("Tous les pans ont déjà une ouverture en cours.")}</p>
         ) : (
           <>
             <label class="row">
@@ -247,7 +248,14 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
                 <span key={c} class="stepper" title={tr(COLOR_INFO[c].label)}>
                   <i class="dot" style={{ background: COLOR_INFO[c].hex }} />
                   <button onClick={() => setBrief({ ...brief, [c]: Math.max(0, brief[c] - 1) })}>−</button>
-                  <b>{brief[c]}</b>
+                  <input
+                    type="number"
+                    min={0}
+                    max={15}
+                    value={brief[c]}
+                    onFocus={(e) => (e.target as HTMLInputElement).select()}
+                    onInput={(e) => setBrief({ ...brief, [c]: Math.max(0, Math.min(15, Math.round(Number((e.target as HTMLInputElement).value) || 0))) })}
+                  />
                   <button onClick={() => setBrief({ ...brief, [c]: Math.min(15, brief[c] + 1) })}>+</button>
                 </span>
               ))}
@@ -276,11 +284,11 @@ function Jobs({ game, tools }: { game: Game; tools: ToolController }) {
             <p class="muted small">
               {colors.length} {tr(" blocs · ")}{est === null
                 ? L('il faut un ouvreur pour ouvrir des blocs', 'you need a setter to set problems')
-                : L(`~${Math.max(1, Math.ceil(est))} jour${est > 1 ? 's' : ''} ouvré${est > 1 ? 's' : ''}`, `~${Math.max(1, Math.ceil(est))} working day${est > 1 ? 's' : ''}`)} {tr(" · le pan est fermé au public pendant le chantier et rouvre tout seul à la fin.")}</p>
+                : L(`~${Math.max(1, Math.ceil(est))} jour${est > 1 ? 's' : ''} ouvré${est > 1 ? 's' : ''}`, `~${Math.max(1, Math.ceil(est))} working day${est > 1 ? 's' : ''}`)} {tr(" · le pan est fermé au public pendant l’ouverture et rouvre tout seul à la fin.")}</p>
             {wall && colors.length > wallBlocCapacity(wall.width) && (
               <p class="error small">{tr("⚠ Ce pan de ")}{wall.width} {tr(" m tient environ ")}{wallBlocCapacity(wall.width)} {tr(" blocs : au-delà, le reste du brief sera abandonné.")}</p>
             )}
-            <button class="primary" disabled={wallId === null} onClick={launch}>{tr("Lancer le chantier")}</button>
+            <button class="primary" disabled={wallId === null} onClick={launch}>{tr("Lancer l’ouverture")}</button>
           </>
         )}
       </section>
@@ -342,6 +350,7 @@ export function InboxModal({ game, tools }: { game: Game; tools: ToolController 
           <span class="muted">{box.items.filter((m) => m.id > seen).length} {tr(" nouveaux")}</span>
           <button class="icon" title={tr("Fermer (Échap)")} onClick={close}>✕</button>
         </header>
+        <ActiveEffects game={game} />
         {box.items.length === 0 && <p class="muted">{tr("Aucun message.")}</p>}
         <ul class="inbox">
           {box.items.map((m) => (

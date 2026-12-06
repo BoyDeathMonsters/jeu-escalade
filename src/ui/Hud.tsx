@@ -99,14 +99,33 @@ function MoneyFly({ game }: { game: Game }) {
   );
 }
 
-export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
-  const [toast, setToast] = useState<{ text: string; ms: number } | null>(welcome ? { text: welcome, ms: 6000 } : null);
+interface Toast {
+  key: number;
+  text: string;
+  level: 'info' | 'warn' | 'danger';
+  until: number;
+  ask?: boolean;
+}
 
+export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
+  // Notifications (12.3) : chaque nouveau message s'affiche quelques secondes en haut, au centre
+  const [toasts, setToasts] = useState<Toast[]>(welcome ? [{ key: -1, text: welcome, level: 'info', until: Date.now() + 6000 }] : []);
   useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), toast.ms);
-    return () => clearTimeout(id);
-  }, [toast]);
+    const shown = new Set<number>();
+    const off = game.bus.on('inbox:new', ({ id }) => {
+      if (shown.has(id)) return;
+      shown.add(id);
+      const m = game.state.inbox.items.find((x) => x.id === id);
+      if (!m) return;
+      const ms = m.choices ? 9000 : m.level === 'info' ? 5000 : 7000;
+      setToasts((list) => [...list.filter((x) => x.until > Date.now()), { key: id, text: m.text, level: m.level, until: Date.now() + ms, ask: !!m.choices }].slice(-3));
+    });
+    const timer = setInterval(() => setToasts((list) => (list.some((x) => x.until <= Date.now()) ? list.filter((x) => x.until > Date.now()) : list)), 500);
+    return () => {
+      off();
+      clearInterval(timer);
+    };
+  }, [game]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -129,9 +148,11 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
   const statusTitle = !hours ? 'La salle ouvre de 10:00 à 23:00' : status.canOpen ? 'Les clients peuvent venir' : status.reasons.map(tr).join(' · ');
   const [hh, mm] = formatClock(time.minute).split(':');
 
+  const flash = (text: string, ms: number, level: Toast['level'] = 'info') =>
+    setToasts((list) => [...list, { key: Date.now(), text, level, until: Date.now() + ms }].slice(-3));
   const save = () => {
     onSave();
-    setToast({ text: t('hud.saved'), ms: 2000 });
+    flash(t('hud.saved'), 2000);
   };
   const [choosing, setChoosing] = useState(false);
   const alerts = financialAlerts(game.state);
@@ -181,7 +202,7 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
               ×{s}
             </button>
           ))}
-          <CustomSpeed game={game} onError={(text) => setToast({ text, ms: 3000 })} />
+          <CustomSpeed game={game} onError={(text) => flash(text, 3000, 'warn')} />
         </div>
         <div class="hud-block hud-actions">
           <button onClick={save} title={tr("La partie est aussi sauvegardée automatiquement toutes les 30 s et quand tu quittes")}>
@@ -196,10 +217,15 @@ export function Hud({ game, onSave, onNewGame, welcome, getFps }: HudProps) {
         </div>
       )}
       <div class="hud-fps" data-testid="fps">{getFps().toFixed(0)} {tr(" fps")}</div>
-      {toast && <div class="toast">{toast.text}</div>}
-      {alerts[0] && !game.state.finance.bankrupt && (
-        <div class={`hud-alert ${alerts[0].level}`} title={alerts.map((a) => tr(a.text)).join(' · ')}>⚠ {tr(alerts[0].text)}</div>
-      )}
+      <div class="toasts">
+        {toasts.map((x) => (
+          <div key={x.key} class={`toast ${x.level}`} onClick={() => setToasts((list) => list.filter((y) => y !== x))}>
+            {tr(x.text)}
+            {x.ask && <span class="toast-ask">{L(' · réponds dans 🔔 Messages', ' · answer in 🔔 Messages')}</span>}
+          </div>
+        ))}
+      </div>
+      {alerts[0]?.level === 'danger' && !game.state.finance.bankrupt && <div class={`hud-alert ${alerts[0].level}`}>⚠ {tr(alerts[0].text)}</div>}
       {(choosing || game.state.finance.bankrupt) && (
         <NewGameModal game={game} bankrupt={game.state.finance.bankrupt} onCancel={() => setChoosing(false)} onStart={onNewGame} />
       )}

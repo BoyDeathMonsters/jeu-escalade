@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { L, tr } from './i18n';
 import { useState } from 'preact/hooks';
 import {
   AGENDA_DATA,
@@ -25,12 +25,11 @@ import { useModal } from './StatsUi';
 import { useStore } from './store';
 import type { ToolController } from './tools';
 
-export type AgendaTab = 'competitions' | 'cours' | 'groupes' | 'effets';
+export type AgendaTab = 'competitions' | 'cours' | 'groupes';
 const TABS: [AgendaTab, string][] = [
   ['competitions', '🏆 Compétitions'],
   ['cours', '🎓 Cours'],
   ['groupes', '🎂 Groupes'],
-  ['effets', '⚡ Imprévus'],
 ];
 const COMP = AGENDA_DATA.competition;
 const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -64,7 +63,6 @@ export function AgendaModal({ game, tools }: { game: Game; tools: ToolController
   const ui = useStore(tools.ui);
   const tab = ui.agendaOpen || 'competitions';
   const close = () => tools.ui.set({ agendaOpen: null, message: null });
-  const waiting = pendingQuestions(game.state.inbox).length;
   return (
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="modal finance-modal agenda">
@@ -74,7 +72,6 @@ export function AgendaModal({ game, tools }: { game: Game; tools: ToolController
             {TABS.map(([id, label]) => (
               <button key={id} class={tab === id ? 'active' : ''} onClick={() => tools.ui.set({ agendaOpen: id, message: null })}>
                 {tr(label)}
-                {id === 'effets' && waiting > 0 && <i class="badge">{waiting}</i>}
               </button>
             ))}
           </nav>
@@ -84,7 +81,6 @@ export function AgendaModal({ game, tools }: { game: Game; tools: ToolController
         {tab === 'competitions' && <Competitions game={game} tools={tools} />}
         {tab === 'cours' && <Courses game={game} tools={tools} />}
         {tab === 'groupes' && <Groups game={game} tools={tools} />}
-        {tab === 'effets' && <Effects game={game} tools={tools} />}
       </div>
     </div>
   );
@@ -350,33 +346,26 @@ function Groups({ game, tools }: { game: Game; tools: ToolController }) {
   );
 }
 
-// ---------------------------------------------------------------- Imprévus et effets en cours
+// ---------------------------------------------------------------- Effets en cours (affichés dans les messages)
 
-function Effects({ game, tools }: { game: Game; tools: ToolController }) {
+/** Effets des imprévus encore actifs (12.4 : les imprévus se décident dans les messages). */
+export function ActiveEffects({ game }: { game: Game }) {
   const s = game.state;
-  const questions = pendingQuestions(s.inbox).filter((m) => s.agenda.pending.some((p) => p.messageId === m.id && p.kind === 'alea'));
   const mods = s.agenda.modifiers.filter((m) => m.untilDay > s.time.day);
-  const recent = s.inbox.items.filter((m) => m.choices && m.answered && s.agenda.pending.every((p) => p.messageId !== m.id)).slice(0, 6);
+  if (!mods.length) return null;
   const effect = (m: (typeof mods)[number]) =>
-    m.kind === 'arrivals' ? `fréquentation ${m.value >= 1 ? '+' : '−'}${Math.round(Math.abs(m.value - 1) * 100)} %` : m.kind === 'mood' ? `humeur ${m.value >= 0 ? '+' : '−'}${Math.round(Math.abs(m.value) * 100)} pts` : `prises −${Math.round((1 - m.value) * 100)} %`;
+    m.kind === 'arrivals'
+      ? L(`fréquentation ${m.value >= 1 ? '+' : '−'}${Math.round(Math.abs(m.value - 1) * 100)} %`, `attendance ${m.value >= 1 ? '+' : '−'}${Math.round(Math.abs(m.value - 1) * 100)} %`)
+      : m.kind === 'mood'
+        ? L(`humeur ${m.value >= 0 ? '+' : '−'}${Math.round(Math.abs(m.value) * 100)} pts`, `mood ${m.value >= 0 ? '+' : '−'}${Math.round(Math.abs(m.value) * 100)} pts`)
+        : L(`prises −${Math.round((1 - m.value) * 100)} %`, `holds −${Math.round((1 - m.value) * 100)} %`);
   return (
-    <section>
-      <h4>{tr("À décider")}</h4>
-      {questions.length === 0 && <p class="muted">{tr("Rien à décider. Un imprévu arrive tous les ")}{ALEA_EVERY} {tr(" jours environ.")}</p>}
-      {questions.map((m) => <article key={m.id} class="card"><Question m={m} tools={tools} /></article>)}
-      <h4>{tr("Effets en cours")}</h4>
-      {mods.length === 0 && <p class="muted">{tr("Aucun.")}</p>}
-      <ul class="plain">
-        {mods.map((m, i) => (
-          <li key={i}>
-            <b class={(m.kind === 'holdsPrice' ? m.value < 1 : m.kind === 'mood' ? m.value > 0 : m.value > 1) ? 'pos' : 'neg'}>{effect(m)}</b> · {tr(m.label)} <span class="muted">{tr("· encore ")}{m.untilDay - s.time.day} j</span>
-          </li>
-        ))}
-      </ul>
-      {recent.length > 0 && <h4>{tr("Dernières décisions")}</h4>}
-      {recent.map((m) => <article key={m.id} class="card muted"><Question m={m} tools={tools} /></article>)}
-    </section>
+    <div class="effects-strip">
+      {mods.map((m, i) => (
+        <span key={i} class={(m.kind === 'holdsPrice' ? m.value < 1 : m.kind === 'mood' ? m.value > 0 : m.value > 1) ? 'pos' : 'neg'} title={tr(m.label)}>
+          ⚡ {effect(m)} · {m.untilDay - s.time.day} {L('j', 'd')}
+        </span>
+      ))}
+    </div>
   );
 }
-
-const ALEA_EVERY = '3 à 6';

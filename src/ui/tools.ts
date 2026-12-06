@@ -132,7 +132,7 @@ export class ToolController {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) this.select(this.scene.pickObject(e.clientX, e.clientY));
       if (!this.dragStart) return;
       this.pointer = { x: e.clientX, y: e.clientY };
-      this.onPrimaryUp();
+      this.onPrimaryUp(e);
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.ui.subscribe(() => this.refreshSelection());
@@ -276,9 +276,9 @@ export class ToolController {
     const { tool, wall } = this.ui.get();
     const p = this.floorAtPointer();
     if (tool === 'wall' && p) {
-      this.run({ type: 'buildWall', spec: { ...this.wallSpecAt(p), segments: structuredClone(wall.segments) } });
+      if (this.run({ type: 'buildWall', spec: { ...this.wallSpecAt(p), segments: structuredClone(wall.segments) } })) this.afterPlace(e.shiftKey);
     } else if (tool === 'decor' && p) {
-      this.run({ type: 'placeDecor', spec: snapDecor(this.game.state.building, 'brosses', p) });
+      if (this.run({ type: 'placeDecor', spec: snapDecor(this.game.state.building, 'brosses', p) })) this.afterPlace(e.shiftKey);
       this.refresh();
     } else if (tool === 'zone' && p) {
       this.dragStart = p;
@@ -292,13 +292,18 @@ export class ToolController {
     }
   }
 
-  private onPrimaryUp(): void {
+  private onPrimaryUp(e?: PointerEvent): void {
     if (this.ui.get().tool !== 'zone' || !this.dragStart) return;
     const p = this.floorAtPointer() ?? this.dragStart;
     const spec = this.zoneSpecBetween(this.dragStart, p);
     this.dragStart = null;
-    this.run({ type: 'buildZone', spec });
+    if (this.run({ type: 'buildZone', spec })) this.afterPlace(!!e?.shiftKey);
     this.refresh();
+  }
+
+  /** Après une pose réussie, l'outil se referme (Maj maintenu : on continue à poser). */
+  private afterPlace(keep: boolean): void {
+    if (!keep) this.setTool('select');
   }
 
   private onKey(e: KeyboardEvent): void {

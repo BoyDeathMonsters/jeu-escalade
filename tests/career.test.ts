@@ -49,7 +49,8 @@ describe('Mode carrière et mode libre (9.1)', () => {
     expect(s.gym.money).toBe(money + TIERS[0]!.reward.moneyCents);
     expect(s.pros.packs.standard).toBe(packs + 1);
     expect(isUnlocked(s, 'courses')).toBe(true);
-    expect(s.inbox.items[0]!.text).toMatch(/Palier 1 atteint/);
+    expect(s.inbox.items.some((m) => /Palier 1 atteint/.test(m.text))).toBe(true);
+    expect(s.inbox.items[0]!.text).toMatch(/^🔓 Débloqué/);
   });
 
   it('après le dernier palier, la partie continue sans fin', () => {

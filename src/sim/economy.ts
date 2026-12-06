@@ -4,6 +4,7 @@ import { baseRate, dayRateTotal, type ProfileId } from './clients';
 import type { Game, System } from './game';
 import { cannotAfford, changeMoney, euros, LEDGER_INFO, ledgerTotal, weekStats } from './money';
 import { chance } from './rng';
+import { notify } from './inbox';
 import { annexUpkeep, churnReduction, comboAvailable } from './annexes';
 import { proBonus } from './pros';
 import { dailySalaryCost, interimDayCost } from './staff';
@@ -75,6 +76,8 @@ export interface Finance {
   /** Jours consécutifs au-delà du découvert autorisé. */
   overdraftDays: number;
   bankrupt: boolean;
+  /** Dernier jour où l'alerte de trésorerie a été envoyée dans les messages (une tous les 3 jours au plus). */
+  lastAlertDay?: number;
 }
 
 export function initialFinance(difficulty: Difficulty = 'normal'): Finance {
@@ -264,6 +267,12 @@ export class EconomySystem implements System {
     if (DIFFICULTIES[f.difficulty].bankruptcy && f.overdraftDays >= BANK.bankruptcyDays) {
       f.bankrupt = true;
       game.bus.emit('gym:bankrupt', { day: s.time.day });
+    }
+    // Trésorerie qui baisse : un message (et sa notification), pas une alerte permanente
+    const warns = financialAlerts(s).filter((a) => a.level === 'warn');
+    if (warns.length && (f.lastAlertDay === undefined || s.time.day - f.lastAlertDay >= 3)) {
+      f.lastAlertDay = s.time.day;
+      notify(game, 'warn', `💸 ${warns.map((a) => a.text).join(' · ')}`);
     }
   }
 

@@ -400,7 +400,7 @@ export function isRectReachable(nav: NavMap, r: Rect): boolean {
 
 export function wallIssues(state: GameState, wall: Wall, nav: NavMap = computeNav(state)): string[] {
   const issues: string[] = [];
-  if (wall.closed) issues.push('Fermé (chantier)');
+  if (wall.closed) issues.push('Fermé (ouverture)');
   if (!wall.mats) issues.push('Pas de tapis');
   if (profileMetrics(wall.segments).height > CONSTRUCTION.maxBoulderHeightM + EPS) issues.push('Trop haut pour du bloc');
   if (!isRectReachable(nav, wallMatsRect(wall))) issues.push("Inaccessible depuis l'entrée");

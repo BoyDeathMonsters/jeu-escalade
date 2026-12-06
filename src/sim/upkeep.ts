@@ -210,7 +210,7 @@ export const UPKEEP_HANDLERS = {
   reopenWall(game: Game, { id }: { id: number }): Result {
     const w = game.state.gym.walls.find((x) => x.id === id);
     if (!w) return fail('Pan introuvable');
-    if (game.state.jobs?.some((j) => j.wallId === id)) return fail('Un chantier est en cours sur ce pan');
+    if (game.state.jobs?.some((j) => j.wallId === id)) return fail('Une ouverture est en cours sur ce pan');
     w.closed = false;
     game.bus.emit('wall:updated', { id });
     return { ok: true };

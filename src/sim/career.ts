@@ -109,6 +109,7 @@ export function checkCareer(game: Game): boolean {
       c.tier === TIERS.length ? ' Dernier palier : la salle continue à grandir sans fin.' : ''
     }`,
   );
+  if (unlocks) notify(game, 'info', `🔓 Débloqué : ${unlocks}`);
   game.bus.emit('career:changed', {});
   return true;
 }
