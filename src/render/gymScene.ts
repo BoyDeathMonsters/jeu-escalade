@@ -8,6 +8,7 @@ import { disposeTree, lineMat, mat, textSprite } from './materials';
 import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
 import { animateBoard, buildZoneMesh } from './zoneMesh';
+import { batchStatic } from './batch';
 import { zoneLayout } from '../sim/furniture';
 import { buildDecorMesh } from './decorMesh';
 import { MoneyFx } from './moneyFx';
@@ -50,7 +51,7 @@ export class GymScene {
 
   constructor(private readonly container: HTMLElement, state: GameState) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -220,6 +221,8 @@ export class GymScene {
     this.world.traverse((o) => {
       if (o.userData.boardZone !== undefined) this.boards.push({ obj: o, zoneId: o.userData.boardZone as number });
     });
+    // Décor fixe fusionné par matériau (12.17) : beaucoup moins d'appels de dessin
+    this.world.add(batchStatic(this.world));
   }
 
   setGhostDecor(spec: DecorSpec, valid: boolean): void {
@@ -338,7 +341,7 @@ export class GymScene {
         if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true;
       });
     }
-    this.renderer.setPixelRatio(high ? Math.min(window.devicePixelRatio, 2) : 1);
+    this.renderer.setPixelRatio(high ? Math.min(window.devicePixelRatio, 1.5) : 1);
     this.resize();
   }
 
