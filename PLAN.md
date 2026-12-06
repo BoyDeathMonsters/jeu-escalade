@@ -272,6 +272,30 @@ Une phase est terminée quand **tous** ses critères sont validés.
 | 11.11 | Barista (rôle prévu dans le modèle de données) : le café tourne mieux avec un employé | Test : avec un barista, le café sert plus et rapporte plus |
 | 11.12 | Mode libre : taille du bâtiment de départ au choix (prévu dans le GDD) | La nouvelle partie en mode libre propose 2 ou 3 tailles de hangar |
 
+### Phase 12 — Retours des testeurs (2026-12-06) 🔨 en cours
+> Tests par le joueur et ses amis : l'interface n'est pas assez intuitive, trop de texte, pas assez de « ce que ça change ». Priorité à ce qui rend le jeu agréable dès la première minute.
+
+| # | Tâche | Critère d'acceptation |
+|---|---|---|
+| 12.1 | Construction : l'outil se referme tout seul après chaque pose (plus besoin de la croix), Maj maintenu pour poser plusieurs fois | Poser une zone, un pan ou un décor ramène en mode sélection |
+| 12.2 | Les « chantiers » s'appellent « ouvertures » ; le brief démarre à 0 bloc dans chaque couleur, le joueur tape le nombre voulu | Un clic par erreur n'ajoute rien ; plus besoin d'en retirer |
+| 12.3 | Notifications : bandeau rapide au centre en haut, sous la barre principale (sans ouvrir 🔔) ; la prévision de faillite devient une notification, plus une alerte permanente | Chaque nouveau message s'affiche quelques secondes en haut ; plus de bandeau rouge fixe « au rythme actuel… » |
+| 12.4 | Imprévus seulement dans les messages (plus de case Imprévus dans l'agenda) ; notification quand on débloque une annexe, un agrandissement ou une fonction | Plus de doublon ; chaque déblocage annoncé |
+| 12.5 | Équilibrage des avis : plus positifs, et le joueur a un vrai levier (blocs bien cotés, variété, propreté, annexes, pros, personnel) ; la cotation compte mais n'écrase pas tout | Avec un ouvreur à 85 % et une salle correcte, 3 ★ en moins de 3 semaines et 4 ★ atteignables ; test : chaque levier fait monter la note |
+| 12.6 | Équilibrage du départ : moins d'argent au départ, l'ouvreur salarié débloqué plus tard (palier 2) | Le script de progression montre un démarrage plus serré mais jouable |
+| 12.7 | Ouverture simplifiée, deux modes au choix : **guidé** (les prises d'un bloc de la couleur choisie apparaissent en transparence au bon endroit, on clique pour les poser, la bonne prise en main) ou **rapide** (on maintient un bouton, un rond blanc se remplit en 10 s et le bloc s'ouvre tout seul) ; l'éditeur libre reste disponible | Un bloc ouvert en moins de 15 s dans chacun des deux modes ; test : le bloc obtenu a la couleur demandée |
+| 12.8 | Page d'accueil : nom de la salle, pseudo (pour un futur classement entre amis), mode carrière ou libre, difficulté | Une nouvelle partie passe par cette page ; le pseudo est sauvegardé |
+| 12.9 | Tutoriel avec des flèches : chaque étape montre une bulle à côté du bouton ou de l'endroit où cliquer, découpée en petites actions | Un nouveau joueur suit les flèches sans lire de long texte |
+| 12.10 | Nouveau logo simple : une prise stylée sur fond noir, « Boulders Tycoon » en dessous | Icônes de l'appli et du README remplacées |
+| 12.11 | Aperçu transparent avant de poser une zone ou une annexe (comme les brosses), avec son effet en une ligne (« +8 % de visiteurs », « humeur + ») | On voit le meuble et le bonus avant de cliquer |
+| 12.12 | Pans : deux pans identiques posés côte à côte fusionnent en un seul ; délimitation visible entre deux pans | Test de fusion ; vérif visuelle des limites |
+| 12.13 | Déplacer, tourner et agrandir une zone, une annexe, un décor ou un pan sans le détruire (le pan garde ses prises s'il ne change pas de forme) | Test : déplacer une annexe garde son coût et son contenu ; vérif visuelle |
+| 12.14 | Formation des employés : payer pour monter la compétence ou la vitesse d'un employé | Test : une formation coûte de l'argent et du temps, et améliore l'employé |
+| 12.15 | Onglet Conseils : ce qu'il faudrait améliorer dans ta salle, classé par impact (« il manque des blocs verts », « ta salle est vieille », « ajoute un coin repos »…) | Chaque conseil vient de l'état réel de la salle et disparaît quand c'est réglé |
+| 12.16 | Moins de texte partout : chaque panneau montre d'abord l'essentiel (le chiffre et sa conséquence), le détail en info-bulle | Revue panneau par panneau ; les phrases longues passent en info-bulle |
+| 12.17 | Optimisation : plus de chutes à 20–30 fps | ≥ 50 fps mesurés dans la grande salle de test, à ×1 et ×10 |
+| 12.18 | Prestige (après le dernier palier de carrière) : on gagne des points de prestige, on les dépense dans un arbre de compétences (fréquentation, humeur, réputation, ouverture plus rapide, prix des prises, salaires, argent de départ…), puis on recommence une salle de zéro avec ces bonus, et ainsi de suite jusqu'au maximum | Test : un prestige remet la salle à zéro, garde les points et l'arbre ; chaque compétence a un effet mesuré ; l'arbre a un maximum |
+
 ---
 
 ## 5. Décisions
@@ -328,3 +352,4 @@ En interne, chaque bloc a une cotation Fontainebleau précise. Le client et le j
 | 2026-12-04 | Nom du jeu : « Boulders Tycoon », nouveau logo ; brouhaha retiré, musique au choix (musique du jeu, fichiers, radio) ; anglais complet (la sauvegarde reste en français, traduite à l'affichage) | Choix du joueur |
 | 2026-12-04 | Dépôt public et jeu en ligne sur GitHub Pages (publié à chaque push) ; l'adresse mail des commits remplacée par l'adresse anonyme de GitHub avant | Partager le jeu avec des amis sans hébergeur |
 | 2026-12-04 | Relecture complète du plan : phase 11 ajoutée (agrandissements en série, étages, escalier, ascenseur, volumes, stats par bloc, résumé du jour, heures creuses, barista, taille du hangar en libre) et 10.6–10.7 (noms des pros en public, emplacements de sauvegarde) | Demande du joueur : « revois tout le plan si on a oublié des choses » |
+| 2026-12-06 | Phase 12 : retours des testeurs (interface plus simple, ouverture en 2 modes rapides, notifications en haut, avis rééquilibrés, page d'accueil avec pseudo, prestige avec arbre de compétences). La phase 12 passe avant la fin de la phase 11 (étages) | Retours du joueur et de ses amis |
