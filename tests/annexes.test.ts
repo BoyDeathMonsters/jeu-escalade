@@ -4,7 +4,7 @@ import { validateWallSpec, zoneDef, type ZoneSpec } from '../src/sim/building';
 import { installSystems } from '../src/sim/clientSystem';
 import { pickProfile } from '../src/sim/clients';
 import { TimeDriver } from '../src/sim/driver';
-import { EXTENSIONS } from '../src/sim/extension';
+import { availableExtensions, EXTENSIONS } from '../src/sim/extension';
 import { PREFABS, zoneLayout } from '../src/sim/furniture';
 import { Game } from '../src/sim/game';
 import { colorForGrade, defaultGradeScale } from '../src/sim/grades';
@@ -195,5 +195,14 @@ describe('Board LED en taille réelle', () => {
     const pb = boardProblem(boardDef('board')!, 42);
     expect(pb.start.length).toBeGreaterThan(0);
     expect(pb.hands.length).toBeGreaterThan(3);
+  });
+});
+
+describe('Agrandissements en série (11.1)', () => {
+  it('après les deux premiers, d’autres agrandissements sont proposés, de plus en plus chers', () => {
+    expect(availableExtensions(['est', 'est2']).map((e) => e.id)).toEqual(['est3']);
+    expect(availableExtensions(['est', 'est2', 'est3']).map((e) => e.id)).toEqual(['est4']);
+    const costs = EXTENSIONS.map((e) => e.costCents);
+    expect([...costs].sort((a, b) => a - b)).toEqual(costs);
   });
 });

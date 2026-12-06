@@ -310,6 +310,8 @@ const EXTRA: Record<string, string> = {
   '2e agrandissement': '2nd extension',
   'Cellule voisine à l’est (+10 m)': 'Next unit to the east (+10 m)',
   'Deuxième cellule à l’est (+10 m)': 'Second unit to the east (+10 m)',
+  'Troisième cellule à l’est (+10 m)': 'Third unit to the east (+10 m)',
+  'Quatrième cellule à l’est (+10 m)': 'Fourth unit to the east (+10 m)',
   'Anniversaire enfant': 'Kids’ birthday party',
   'Groupe scolaire': 'School group',
   "Sortie d'entreprise": 'Company outing',

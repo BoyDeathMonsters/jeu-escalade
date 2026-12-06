@@ -94,6 +94,24 @@
       "rentAddCents": 100000,
       "days": 14,
       "requires": "est"
+    },
+    {
+      "id": "est3",
+      "label": "Troisième cellule à l’est (+10 m)",
+      "addWidthM": 10,
+      "costCents": 8500000,
+      "rentAddCents": 110000,
+      "days": 16,
+      "requires": "est2"
+    },
+    {
+      "id": "est4",
+      "label": "Quatrième cellule à l’est (+10 m)",
+      "addWidthM": 10,
+      "costCents": 10000000,
+      "rentAddCents": 120000,
+      "days": 18,
+      "requires": "est3"
     }
   ]
 }
