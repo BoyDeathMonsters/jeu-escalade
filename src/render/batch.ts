@@ -28,7 +28,7 @@ export function batchStatic(root: THREE.Group): THREE.Group {
     const key = `${material.uuid}|${m.castShadow}|${m.receiveShadow}`;
     let g = groups.get(key);
     if (!g) groups.set(key, (g = { material, cast: m.castShadow, receive: m.receiveShadow, geos: [], uv }));
-    let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     // Mêmes attributs pour tout le lot : position, normale (et coordonnées de texture si besoin)
     for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal' && !(uv && name === 'uv')) geo.deleteAttribute(name);
     if (!geo.attributes.normal) geo.computeVertexNormals();
