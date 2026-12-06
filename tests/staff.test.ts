@@ -228,3 +228,21 @@ describe('Moral et démissions (6.6)', () => {
     expect(normal.morale).toBeGreaterThan(0.7);
   });
 });
+
+describe('Formation des employés (12.14)', () => {
+  it('une formation coûte de l’argent et du temps, puis l’employé progresse', () => {
+    const game = installSystems(Game.create(9, { day: 0, minute: 8 * 60 }, 'normal', { mode: 'libre', budgetCents: 100_000_000 }));
+    const s = game.state;
+    s.staff.employees.push({ id: 999, name: 'Test T.', role: 'ouvreur', skill: 0.5, speed: 8, style: 'varie', salaryMonthCents: 200000, hiredDay: 0, morale: 0.7, fatigue: 0, weekMinutes: 0, overtimeWeeks: 0 });
+    const e = s.staff.employees.find((x) => x.id === 999)!;
+    const money = s.gym.money;
+    expect(game.dispatch({ type: 'trainEmployee', employeeId: 999 }).ok).toBe(true);
+    expect(s.gym.money).toBeLessThan(money);
+    expect(game.dispatch({ type: 'trainEmployee', employeeId: 999 }).ok).toBe(false); // déjà en formation
+    const driver = new TimeDriver(game, 60_000);
+    driver.update(4 * 24 * 3600_000);
+    expect(e.training).toBeNull();
+    expect(e.skill).toBeCloseTo(0.6, 5);
+    expect(e.speed).toBe(10);
+  });
+});

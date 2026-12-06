@@ -272,6 +272,8 @@ const EXTRA: Record<string, string> = {
   'Casiers et bancs. Les clients les apprécient (effet sur la satisfaction en phase 4).': 'Lockers and benches. Customers like them (better satisfaction).',
   'Bancs pour souffler entre deux essais.': 'Benches to catch your breath between attempts.',
   Ouvertures: 'Setting',
+  'Déjà en formation': 'Already training',
+  'Déjà au maximum': 'Already at the maximum',
   'Nouveau bloc': 'New problem',
   '🚧 Ouverture :': '🚧 Setting:',
   // Données
@@ -407,6 +409,7 @@ const PATTERNS: Rule[] = [
   [/^(.+) \((.+)\) a démissionné(, épuisé par les heures sup)?\.$/, (n, r, tired) => `${n} (${w(r)}) resigned${tired ? ', worn out by overtime' : ''}.`],
   [/^(.+) a le moral en berne \((\d+) %\) : risque de démission\.$/, (n, p) => `${n}’s morale is low (${p} %): may resign.`],
   [/^(.+) rejoint l'équipe \((.+), (.+) brut\/mois\)\.$/, (n, r, s) => `${n} joins the team (${w(r)}, ${s} gross/month).`],
+  [/^📈 (.+) a fini sa formation : compétence (\d+) %(?:, (\d+) blocs\/j)?\.$/, (n, k, sp) => `📈 ${n} finished training: skill ${k} %${sp ? `, ${sp} problems/day` : ''}.`],
   // Entretien
   [/^Incident : une prise a cassé sur (.+) \((.+)\)\. Le bloc est fermé jusqu'au remplacement\.$/, (b, wall) => `Incident: a hold broke on ${b} (${wall}). The problem is closed until it’s replaced.`],
   [/^Une prise a tourné sur (.+) \((.+)\) : bloc fermé, à resserrer\.$/, (b, wall) => `A hold spun on ${b} (${wall}): problem closed, needs tightening.`],

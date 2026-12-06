@@ -6,6 +6,7 @@
     "entretien": { "label": "Entretien", "icon": "🧽", "salary": [153000, 179000] },
     "entraineur": { "label": "Entraîneur", "icon": "🎓", "salary": [165000, 210000] }
   },
+  "training": { "costCents": 60000, "days": 3, "skillGain": 0.1, "speedGain": 2, "salaryRaise": 0.03 },
   "hoursWeek": 35,
   "employerChargeRate": 0.42,
   "overtimeRate": 1.25,

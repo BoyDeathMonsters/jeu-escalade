@@ -10,6 +10,8 @@ import {
   employerMonthCost,
   interimDayCost,
   jobEstimateDays,
+  canTrain,
+  trainingCost,
   shiftStatus,
   wallBlocCapacity,
   marketSalary,
@@ -108,7 +110,22 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
                   <td><Bar value={e.fatigue} bad={e.fatigue > 0.5} /></td>
                   <td>{e.role === 'ouvreur' ? `${Math.round(e.weekMinutes / 60)} h` : `${STAFF.hoursWeek} h`}</td>
                   <td class={resignChance(e) > 0.1 ? 'neg' : 'muted'}>{pct(resignChance(e))}{tr("/sem.")}</td>
-                  <td>
+                  <td class="row-actions">
+                    {e.training ? (
+                      <span class="muted small">📈 {L(`en formation (${Math.max(0, e.training.untilDay - s.time.day)} j)`, `training (${Math.max(0, e.training.untilDay - s.time.day)} d)`)}</span>
+                    ) : (
+                      canTrain(e) && (
+                        <button
+                          onClick={() => tools.run({ type: 'trainEmployee', employeeId: e.id })}
+                          title={L(
+                            `Formation de ${STAFF.training.days} jours : compétence +${Math.round(STAFF.training.skillGain * 100)}${e.role === 'ouvreur' ? `, +${STAFF.training.speedGain} blocs/j` : ''} (salaire +${Math.round(STAFF.training.salaryRaise * 100)} %)`,
+                            `${STAFF.training.days}-day training: skill +${Math.round(STAFF.training.skillGain * 100)}${e.role === 'ouvreur' ? `, +${STAFF.training.speedGain} problems/day` : ''} (salary +${Math.round(STAFF.training.salaryRaise * 100)} %)`,
+                          )}
+                        >
+                          📈 {L('Former', 'Train')} · {formatMoney(trainingCost(e))}
+                        </button>
+                      )
+                    )}
                     <button onClick={() => confirm(`Licencier ${e.name} ? Indemnité : ${formatMoney(employerMonthCost(e) / 2)}`) && tools.run({ type: 'fire', employeeId: e.id })}>{tr("Licencier")}</button>
                   </td>
                 </tr>

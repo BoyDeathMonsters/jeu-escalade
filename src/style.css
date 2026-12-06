@@ -515,3 +515,13 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 
 .move-row { display: flex; gap: 6px; margin: 6px 0; }
 .move-row button { flex: 1; }
+.row-actions { display: flex; gap: 4px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Conseils (12.15) */
+.advice { width: min(560px, calc(100vw - 24px)); padding: 16px; }
+.advice-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.advice-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border-left: 4px solid #9aa0ab; }
+.advice-list li.fort { border-left-color: #e5534b; }
+.advice-list li.moyen { border-left-color: #f2c230; }
+.advice-list .ico { font-size: 18px; }
+.advice-list .txt { flex: 1; line-height: 1.35; }

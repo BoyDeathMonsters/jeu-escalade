@@ -25,6 +25,7 @@ import { Shop } from './Shop';
 import { StatsModal, useModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
 import { InboxModal, StaffModal } from './StaffUi';
+import { AdviceModal, urgentAdvice } from './AdviceUi';
 import { ANNEXES, ANNEX_IDS, isAnnex } from '../sim/annexes';
 import { availableExtensions } from '../sim/extension';
 import { ExtensionModal } from './ExtensionUi';
@@ -88,6 +89,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.financeOpen && <FinanceModal game={game} tools={tools} />}
       {ui.staffOpen && <StaffModal game={game} tools={tools} />}
       {ui.inboxOpen && <InboxModal game={game} tools={tools} />}
+      {ui.adviceOpen && <AdviceModal game={game} tools={tools} />}
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
       <Tutorial game={game} tools={tools} />
@@ -125,6 +127,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
   const unread = unreadCount(game.state.inbox);
   const questions = pendingQuestions(game.state.inbox).length;
   const packs = game.state.pros.packs.standard + game.state.pros.packs.premium;
+  const advice = urgentAdvice(game);
   const locked = (m: MenuEntry) => (m.zone && isAnnex(m.zone) && !isUnlocked(game.state, `annex:${m.zone}`) ? lockReason(`annex:${m.zone}`) : null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -165,6 +168,10 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
       </button>
       <button class="dock-btn" title={t('dock.progress')} onClick={() => tools.ui.set({ progressOpen: packs > 0 ? 'packs' : 'carriere' })}>
         ⭐{packs > 0 && <i class="badge">{packs}</i>}
+      </button>
+      <button class="dock-btn" data-tuto="advice" title={L('Conseils : ce qui améliorerait ta salle', 'Tips: what would improve your gym')} onClick={() => tools.ui.set({ adviceOpen: true })}>
+        💡
+        {advice > 0 && <i class="badge">{advice}</i>}
       </button>
       <button class="dock-btn" title={t('dock.settings')} onClick={() => tools.ui.set({ settingsOpen: true })}>⚙️</button>
       <button class="dock-btn" title={t('dock.agenda')} onClick={() => tools.ui.set({ agendaOpen: 'competitions' })}>

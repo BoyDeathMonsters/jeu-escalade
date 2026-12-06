@@ -40,6 +40,8 @@ export interface Employee extends Person {
   weekMinutes: number;
   /** Semaines de suite avec des heures sup. */
   overtimeWeeks: number;
+  /** Formation en cours (12.14) : l'employé progresse le jour venu. */
+  training?: { untilDay: number } | null;
 }
 
 export interface Job {
@@ -179,6 +181,31 @@ export function jobEstimateDays(state: GameState, job: Pick<Job, 'stripLeftMin' 
   return minutes / dayMin;
 }
 
+// ---------------------------------------------------------------- Formation (12.14)
+
+const TRAINING = data.training;
+
+export function canTrain(e: Person): boolean {
+  const maxSpeed = (data.roles.ouvreur.speed as [number, number])[1];
+  return e.skill < 0.99 || (e.role === 'ouvreur' && e.speed < maxSpeed);
+}
+
+/** Plus l'employé est déjà bon, plus la formation coûte cher. */
+export function trainingCost(e: Person): number {
+  return Math.round((TRAINING.costCents * (1 + e.skill * 2)) / 1000) * 1000;
+}
+
+function finishTraining(game: Game, e: Employee): void {
+  const maxSpeed = (data.roles.ouvreur.speed as [number, number])[1];
+  e.training = null;
+  e.skill = Math.round(Math.min(1, e.skill + TRAINING.skillGain) * 100) / 100;
+  if (e.role === 'ouvreur') e.speed = Math.min(maxSpeed, e.speed + TRAINING.speedGain);
+  e.salaryMonthCents = Math.round((e.salaryMonthCents * (1 + TRAINING.salaryRaise)) / 1000) * 1000;
+  e.morale = Math.min(1, e.morale + 0.1);
+  notify(game, 'info', `📈 ${e.name} a fini sa formation : compétence ${Math.round(e.skill * 100)} %${e.role === 'ouvreur' ? `, ${e.speed} blocs/j` : ''}.`);
+  game.bus.emit('staff:changed', {});
+}
+
 // ---------------------------------------------------------------- Système
 
 export class StaffSystem implements System {
@@ -190,6 +217,7 @@ export class StaffSystem implements System {
     if (t.minute === 0) {
       if (dayOfWeek(t.day) === 0 && t.day > 0) this.weekEnd(game);
       this.paySalaries(game);
+      for (const e of s.staff.employees) if (e.training && t.day >= e.training.untilDay) finishTraining(game, e);
     }
     if (s.staff.nextCandidatesDay <= t.day && t.minute === 0) refreshCandidates(game);
     else if (!s.staff.candidates.length && !s.staff.employees.length) refreshCandidates(game);
@@ -314,6 +342,7 @@ function leave(s: GameState, id: number): void {
 export type StaffCommand =
   | { type: 'hire'; candidateId: number }
   | { type: 'fire'; employeeId: number }
+  | { type: 'trainEmployee'; employeeId: number }
   | { type: 'startJob'; wallId: number; colors: GradeColor[]; setterIds: number[]; rush: boolean; style: SetStyle; strip: boolean }
   | { type: 'updateJob'; id: number; setterIds?: number[]; rush?: boolean }
   | { type: 'cancelJob'; id: number };
@@ -333,6 +362,21 @@ export const STAFF_HANDLERS = {
     notify(game, 'info', `${c.name} rejoint l'équipe (${data.roles[c.role].label.toLowerCase()}, ${euros(c.salaryMonthCents)} brut/mois).`);
     game.bus.emit('staff:changed', {});
     return { ok: true, id: c.id };
+  },
+  /** Formation (12.14) : on paie, et quelques jours plus tard l'employé est meilleur (et un peu mieux payé). */
+  trainEmployee(game: Game, { employeeId }: { employeeId: number }): Result {
+    const s = game.state;
+    const e = s.staff.employees.find((x) => x.id === employeeId);
+    if (!e) return fail('Employé introuvable');
+    if (e.training) return fail('Déjà en formation');
+    if (!canTrain(e)) return fail('Déjà au maximum');
+    const cost = trainingCost(e);
+    const broke = cannotAfford(game, cost);
+    if (broke) return broke as Result;
+    changeMoney(game, -cost, `Formation : ${e.name}`, 'salaires');
+    e.training = { untilDay: s.time.day + data.training.days };
+    game.bus.emit('staff:changed', {});
+    return { ok: true };
   },
   /** Licenciement : un demi-mois de salaire en indemnité. */
   fire(game: Game, { employeeId }: { employeeId: number }): Result {

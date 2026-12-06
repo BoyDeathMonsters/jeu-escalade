@@ -64,6 +64,8 @@ export interface UiState {
   /** Fenêtre Personnel ouverte (onglet), ou null. */
   staffOpen: StaffTab | null;
   inboxOpen: boolean;
+  /** Conseils (12.15). */
+  adviceOpen: boolean;
   /** Agenda (phase 8) ouvert sur un onglet, ou null. */
   agendaOpen: AgendaTab | null;
   /** Paramètres : la salle, les commandes. */
@@ -101,6 +103,7 @@ export class ToolController {
     financeOpen: false,
     staffOpen: null,
     inboxOpen: false,
+    adviceOpen: false,
     agendaOpen: null,
     settingsOpen: false,
     progressOpen: null,
@@ -238,7 +241,7 @@ export class ToolController {
   /** Une fenêtre (éditeur, boutique) couvre la scène : les raccourcis 3D sont suspendus. */
   get modalOpen(): boolean {
     const s = this.ui.get();
-    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen || s.extensionOpen || s.agendaOpen !== null || s.settingsOpen || s.progressOpen !== null;
+    return s.editor !== null || s.shopOpen || s.statsOpen || s.financeOpen || s.staffOpen !== null || s.inboxOpen || s.adviceOpen || s.extensionOpen || s.agendaOpen !== null || s.settingsOpen || s.progressOpen !== null;
   }
 
   select(pick: Pick | null): void {
@@ -413,6 +416,7 @@ export class ToolController {
         else if (this.ui.get().progressOpen) this.ui.set({ progressOpen: null, message: null });
         else if (this.ui.get().agendaOpen) this.ui.set({ agendaOpen: null, message: null });
         else if (this.ui.get().inboxOpen) this.ui.set({ inboxOpen: false });
+        else if (this.ui.get().adviceOpen) this.ui.set({ adviceOpen: false });
         else if (this.ui.get().staffOpen) this.ui.set({ staffOpen: null });
         else if (this.ui.get().financeOpen) this.ui.set({ financeOpen: false });
         else if (this.ui.get().statsOpen) this.ui.set({ statsOpen: false });
