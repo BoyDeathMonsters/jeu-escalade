@@ -271,6 +271,7 @@ const EXTRA: Record<string, string> = {
   'Casiers et bancs. Les clients les apprécient (effet sur la satisfaction en phase 4).': 'Lockers and benches. Customers like them (better satisfaction).',
   'Bancs pour souffler entre deux essais.': 'Benches to catch your breath between attempts.',
   Ouvertures: 'Setting',
+  'Nouveau bloc': 'New problem',
   '🚧 Ouverture :': '🚧 Setting:',
   // Données
   'Ouvrir ses portes': 'Opening the doors',
