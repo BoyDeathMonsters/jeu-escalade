@@ -1,5 +1,6 @@
 import balance from '../data/balance.json';
 import type { GameState } from './state';
+import { FLOORS, insideLevels, LEVEL_STRIDE, levelCount, levelOfZ, levelRect, stairsOf, type Floor, type FloorWork } from './levels';
 import { ANNEXES } from './annexes';
 
 /**
@@ -84,6 +85,10 @@ export interface Building {
   extension?: { id: string; readyDay: number; startDay: number } | null;
   /** Agrandissements terminés. */
   extensionsDone?: string[];
+  /** Étages (11.2), du 1er au dernier. */
+  floors?: Floor[];
+  /** Chantier d'étage en cours. */
+  floorWork?: FloorWork | null;
 }
 
 export interface Rect {
@@ -228,7 +233,31 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
 }
 
 function rectInside(r: Rect, b: Building): boolean {
-  return r.minX >= -EPS && r.minZ >= -EPS && r.maxX <= b.widthM + EPS && r.maxZ <= b.depthM + EPS;
+  return insideLevels(b, r);
+}
+
+/** Un escalier relie son niveau à l'étage du dessus : il faut l'étage, et la place pour arriver en haut. */
+function stairsErrors(state: GameState, spec: ZoneSpec, ignoreId?: number): string[] {
+  const out: string[] = [];
+  const S = FLOORS.stairs;
+  if (Math.min(spec.w, spec.d) < S.minWidthM - EPS || Math.max(spec.w, spec.d) < S.minLengthM - EPS)
+    out.push(`Escalier : au moins ${S.minWidthM} m de large et ${S.minLengthM} m de long`);
+  const L = levelOfZ(spec.z + EPS);
+  const b = state.building;
+  if (!b.floors?.[L]) return [...out, "Il faut un étage au-dessus pour poser un escalier"];
+  const st = stairsOf({ ...spec, id: ignoreId ?? -1 });
+  const up = levelRect(b, L + 1)!;
+  const inside = (r: Rect, p: [number, number]) => p[0] > r.minX && p[0] < r.maxX && p[1] > r.minZ && p[1] < r.maxZ;
+  if (!insideLevels(b, st.hole) || !inside(up, st.top)) out.push("L'escalier doit arriver sous l'étage");
+  if (!inside(levelRect(b, L)!, st.bottom)) out.push("Il faut de la place au pied de l'escalier");
+  for (const w of state.gym.walls) if (rectsOverlap(st.hole, wallFootprint(w)) || rectsOverlap(st.hole, wallMatsRect(w))) out.push(`La trémie gêne ${w.name}`);
+  for (const z of state.gym.zones) if (z.id !== ignoreId && rectsOverlap(st.hole, zoneRect(z))) out.push(`La trémie gêne la zone ${zoneDef(z.type).label}`);
+  return out;
+}
+
+/** Les trémies d'escalier (au-dessus de chaque escalier) ne se construisent pas. */
+function overlapsStairwell(state: GameState, r: Rect, ignoreZoneId?: number): boolean {
+  return state.gym.zones.some((z) => z.type === 'escalier' && z.id !== ignoreZoneId && rectsOverlap(r, stairsOf(z).hole));
 }
 
 function containsPoint(r: Rect, x: number, z: number): boolean {
@@ -319,6 +348,7 @@ export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: nu
   }
   for (const d of state.gym.decor)
     if (rectsOverlap(fp, decorRect(d)) || rectsOverlap(mats, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
+  if (overlapsStairwell(state, fp) || overlapsStairwell(state, mats)) errors.push("Au-dessus de la trémie d'un escalier");
   const e = entranceCell(b);
   if (containsPoint(wallBlockedRect(spec), e.x, e.z)) errors.push("Bloque l'entrée");
   return [...new Set(errors)];
@@ -333,6 +363,7 @@ export function validateDecor(state: GameState, spec: DecorSpec, ignoreId?: numb
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Gêne ${w.name}`);
   for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Dans la zone ${zoneDef(z.type).label}`);
   for (const d of state.gym.decor) if (d.id !== ignoreId && rectsOverlap(r, decorRect(d))) errors.push('Il y a déjà quelque chose ici');
+  if (overlapsStairwell(state, r)) errors.push("Au-dessus de la trémie d'un escalier");
   const e = state.building.entrance;
   if (rectsOverlap(r, { minX: e.x - 1.5, maxX: e.x + 1.5, minZ: e.z - 1.5, maxZ: e.z + 0.5 })) errors.push("Devant l'entrée");
   return [...new Set(errors)];
@@ -354,6 +385,8 @@ export function validateZone(state: GameState, spec: ZoneSpec, ignoreId?: number
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
   for (const z of state.gym.zones) if (z.id !== ignoreId && rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${zoneDef(z.type).label}`);
+  if (overlapsStairwell(state, r, ignoreId)) errors.push("Au-dessus de la trémie d'un escalier");
+  if (spec.type === 'escalier') errors.push(...stairsErrors(state, spec, ignoreId));
   for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
   return [...new Set(errors)];
 }
@@ -376,25 +409,43 @@ export interface NavMap {
 
 /** Cases de 0,5 m atteignables à pied depuis l'entrée (les structures des pans bloquent). */
 /** Grille de 0,5 m : 1 = case occupée par la structure d'un pan. */
-export function blockedGrid(state: GameState): { nx: number; nz: number; blocked: Uint8Array } {
+export function blockedGrid(state: GameState): { nx: number; nz: number; blocked: Uint8Array; portals: [number, number][] } {
   const b = state.building;
+  const levels = levelCount(b);
   const nx = Math.round(b.widthM / NAV_CELL);
-  const nz = Math.round(b.depthM / NAV_CELL);
+  const nz = Math.round(((levels - 1) * LEVEL_STRIDE + b.depthM) / NAV_CELL);
   const blocked = new Uint8Array(nx * nz);
   const blocks = state.gym.walls.map(wallBlockedRect);
+  const stairs = state.gym.zones.filter((z) => z.type === 'escalier').map(stairsOf);
+  // Étages : hors des niveaux, sur les marches et dans les trémies, on ne marche pas
+  for (const s of stairs) blocks.push(s.rect, s.hole);
+  const lrects = Array.from({ length: levels }, (_, L) => levelRect(b, L)!);
   for (let iz = 0; iz < nz; iz++)
     for (let ix = 0; ix < nx; ix++) {
       const cx = (ix + 0.5) * NAV_CELL;
       const cz = (iz + 0.5) * NAV_CELL;
-      if (blocks.some((r) => containsPoint(r, cx, cz))) blocked[iz * nx + ix] = 1;
+      const inLevel = levels === 1 || lrects.some((r) => cx > r.minX && cx < r.maxX && cz > r.minZ && cz < r.maxZ);
+      if (!inLevel || blocks.some((r) => containsPoint(r, cx, cz))) blocked[iz * nx + ix] = 1;
     }
-  return { nx, nz, blocked };
+  const cellOf = (x: number, z: number) => Math.max(0, Math.min(nz - 1, Math.floor(z / NAV_CELL))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(x / NAV_CELL)));
+  const portals: [number, number][] = [];
+  for (const s of stairs) {
+    const a = cellOf(s.bottom[0], s.bottom[1]);
+    const c = cellOf(s.top[0], s.top[1]);
+    if (!blocked[a] && !blocked[c]) portals.push([a, c]);
+  }
+  return { nx, nz, blocked, portals };
 }
 
 export function computeNav(state: GameState): NavMap {
   const b = state.building;
-  const { nx, nz, blocked } = blockedGrid(state);
+  const { nx, nz, blocked, portals } = blockedGrid(state);
   const reachable = new Uint8Array(nx * nz);
+  const links = new Map<number, number[]>();
+  for (const [a, c] of portals) {
+    links.set(a, [...(links.get(a) ?? []), c]);
+    links.set(c, [...(links.get(c) ?? []), a]);
+  }
   const e = entranceCell(b);
   const start = Math.floor(e.z / NAV_CELL) * nx + Math.floor(e.x / NAV_CELL);
   if (blocked[start]) return { nx, nz, reachable };
@@ -404,7 +455,7 @@ export function computeNav(state: GameState): NavMap {
     const c = queue.pop() as number;
     const ix = c % nx;
     const iz = (c - ix) / nx;
-    const next = [ix > 0 && c - 1, ix < nx - 1 && c + 1, iz > 0 && c - nx, iz < nz - 1 && c + nx];
+    const next = [ix > 0 && c - 1, ix < nx - 1 && c + 1, iz > 0 && c - nx, iz < nz - 1 && c + nx, ...(links.get(c) ?? [])];
     for (const n of next)
       if (n !== false && !blocked[n] && !reachable[n]) {
         reachable[n] = 1;

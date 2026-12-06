@@ -28,6 +28,19 @@
       "z": 12.5
     }
   },
+  "floors": {
+    "comment": "Étages (11.2) : proposés après requiresExtensions agrandissements du niveau du dessous. Un étage couvre la partie d'origine, puis s'agrandit au-dessus des agrandissements du dessous.",
+    "slabM": 0.35,
+    "requiresExtensions": 2,
+    "maxFloors": 2,
+    "newCostCents": 12000000,
+    "newDays": 20,
+    "extendCostCents": 5000000,
+    "extendDays": 10,
+    "extendStepM": 10,
+    "rentPerM2Cents": 800,
+    "stairs": { "minWidthM": 1.5, "minLengthM": 4.5 }
+  },
   "construction": {
     "wallCostPerM2Cents": 35000,
     "matCostPerM2Cents": 14000,
@@ -75,7 +88,8 @@
       "costPerM2Cents": 6000,
       "minAreaM2": 4,
       "max": 6
-    }
+    },
+    "escalier": { "label": "Escalier", "costPerM2Cents": 60000, "minAreaM2": 6.5, "max": 4 }
   },
   "extensions": [
     {

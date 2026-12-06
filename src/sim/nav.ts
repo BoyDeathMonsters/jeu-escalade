@@ -1,6 +1,10 @@
 import { blockedGrid, NAV_CELL } from './building';
 import { furnitureRects } from './furniture';
+import { LEVEL_STRIDE, levelOfZ } from './levels';
 import type { GameState } from './state';
+
+/** Longueur de marche d'un escalier (une volée, en mètres « à plat »). */
+export const STAIRS_COST = 6;
 
 /** Déplacements à pied : A* sur la grille de 0,5 m (8 directions, sans couper les coins). */
 
@@ -10,6 +14,8 @@ export class NavGrid {
   readonly nx: number;
   readonly nz: number;
   private readonly blocked: Uint8Array;
+  /** Escaliers (11.3) : passages d'une case à une autre (d'un niveau à l'autre), dans les deux sens. */
+  private readonly links = new Map<number, number[]>();
 
   constructor(state: GameState) {
     const g = blockedGrid(state);
@@ -17,13 +23,22 @@ export class NavGrid {
     this.nz = g.nz;
     this.blocked = g.blocked;
     // Les meubles (comptoir, casiers, bancs…) se contournent : case bloquée si son centre est dessous.
-    for (const r of furnitureRects(state))
-      for (let iz = 0; iz < this.nz; iz++)
-        for (let ix = 0; ix < this.nx; ix++) {
+    for (const r of furnitureRects(state)) {
+      const iz0 = Math.max(0, Math.floor(r.minZ / NAV_CELL - 0.5));
+      const iz1 = Math.min(this.nz - 1, Math.ceil(r.maxZ / NAV_CELL));
+      const ix0 = Math.max(0, Math.floor(r.minX / NAV_CELL - 0.5));
+      const ix1 = Math.min(this.nx - 1, Math.ceil(r.maxX / NAV_CELL));
+      for (let iz = iz0; iz <= iz1; iz++)
+        for (let ix = ix0; ix <= ix1; ix++) {
           const x = (ix + 0.5) * NAV_CELL;
           const z = (iz + 0.5) * NAV_CELL;
           if (x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ) this.blocked[iz * this.nx + ix] = 1;
         }
+    }
+    for (const [a, c] of g.portals) {
+      this.links.set(a, [...(this.links.get(a) ?? []), c]);
+      this.links.set(c, [...(this.links.get(c) ?? []), a]);
+    }
   }
 
   cellOf(x: number, z: number): number {
@@ -76,7 +91,7 @@ export class NavGrid {
     const h = (c: number) => {
       const [x, z] = this.center(c);
       const dx = Math.abs(x - gx);
-      const dz = Math.abs(z - gz);
+      const dz = Math.abs((z % LEVEL_STRIDE) - (gz % LEVEL_STRIDE));
       return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
     };
     // File de priorité simple (tas binaire)
@@ -135,6 +150,16 @@ export class NavGrid {
             push(cost + h(nb), nb);
           }
         }
+      // Escalier : on passe d'un niveau à l'autre
+      for (const nb of this.links.get(c) ?? []) {
+        if (closed[nb] || !this.isFree(nb)) continue;
+        const cost = (g[c] as number) + STAIRS_COST;
+        if (cost < (g[nb] as number)) {
+          g[nb] = cost;
+          came[nb] = c;
+          push(cost + h(nb), nb);
+        }
+      }
     }
     if (g[goal] === Infinity) return null;
     const cells: number[] = [];
@@ -146,31 +171,45 @@ export class NavGrid {
       const a = this.center(cells[i - 1] ?? start);
       const b = this.center(cells[i] as number);
       const c = this.center(cells[i + 1] as number);
-      if (Math.sign(b[0] - a[0]) !== Math.sign(c[0] - b[0]) || Math.sign(b[1] - a[1]) !== Math.sign(c[1] - b[1])) pts.push(b);
+      const jump = (p: Point, q: Point) => Math.abs(q[1] - p[1]) > 2 * NAV_CELL || Math.abs(q[0] - p[0]) > 2 * NAV_CELL;
+      if (jump(a, b) || jump(b, c) || Math.sign(b[0] - a[0]) !== Math.sign(c[0] - b[0]) || Math.sign(b[1] - a[1]) !== Math.sign(c[1] - b[1])) pts.push(b);
     }
     pts.push(to);
     return pts;
   }
 }
 
+/** Longueur d'un morceau de chemin : un escalier compte pour sa volée, pas pour l'écart entre les niveaux. */
+function segLength(a: Point, b: Point): number {
+  return levelOfZ(a[1]) !== levelOfZ(b[1]) ? STAIRS_COST : Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+
 export function pathLength(from: Point, path: Point[]): number {
   let len = 0;
   let prev = from;
   for (const p of path) {
-    len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+    len += segLength(prev, p);
     prev = p;
   }
   return len;
 }
 
-/** Position le long d'un chemin après une distance parcourue. */
-export function pointAlong(from: Point, path: Point[], dist: number): { p: Point; heading: number } {
+/**
+ * Position le long d'un chemin après une distance parcourue. Dans un escalier, le point reste dans le plan
+ * du niveau de départ et `lift` dit de combien d'étages on est monté (fraction, négative en descendant).
+ */
+export function pointAlong(from: Point, path: Point[], dist: number): { p: Point; heading: number; lift?: number } {
   let prev = from;
   let left = Math.max(0, dist);
   for (const p of path) {
-    const seg = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+    const seg = segLength(prev, p);
     if (left <= seg && seg > 0) {
       const k = left / seg;
+      const dl = levelOfZ(p[1]) - levelOfZ(prev[1]);
+      if (dl) {
+        const q: Point = [p[0], p[1] - dl * LEVEL_STRIDE];
+        return { p: [prev[0] + (q[0] - prev[0]) * k, prev[1] + (q[1] - prev[1]) * k], heading: Math.atan2(q[0] - prev[0], q[1] - prev[1]), lift: dl * k };
+      }
       return { p: [prev[0] + (p[0] - prev[0]) * k, prev[1] + (p[1] - prev[1]) * k], heading: Math.atan2(p[0] - prev[0], p[1] - prev[1]) };
     }
     left -= seg;

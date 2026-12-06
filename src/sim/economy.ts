@@ -5,6 +5,7 @@ import type { Game, System } from './game';
 import { cannotAfford, changeMoney, euros, LEDGER_INFO, ledgerTotal, weekStats } from './money';
 import { chance } from './rng';
 import { notify } from './inbox';
+import { buildingArea } from './levels';
 import { annexUpkeep, churnReduction, comboAvailable } from './annexes';
 import { proBonus } from './pros';
 import { dailySalaryCost, interimDayCost } from './staff';
@@ -172,7 +173,7 @@ export function wallAreaM2(state: GameState): number {
 /** Charges de la journée facturées à minuit (hors ouverture). */
 export function midnightCharges(state: GameState): { cat: 'loyer' | 'assurance' | 'energie' | 'entretien' | 'frais'; cents: number; label: string }[] {
   const b = state.building;
-  const area = b.widthM * b.depthM;
+  const area = buildingArea(b);
   const openH = (CLOSE_MINUTE - OPEN_MINUTE) / 60;
   const matsM2 = state.gym.walls.filter((w) => w.mats).reduce((a, w) => a + wallMatsAreaM2(w), 0);
   return [
@@ -190,7 +191,7 @@ export function openingCharges(state: GameState): { cat: 'salaires' | 'energie';
   const openH = (CLOSE_MINUTE - OPEN_MINUTE) / 60;
   return [
     { cat: 'salaires', cents: interimDayCost(state), label: 'Intérim à l’accueil (heures non couvertes)' },
-    { cat: 'energie', cents: Math.round(b.widthM * b.depthM * CHARGES.energyOpenPerM2HourCents * openH), label: 'Énergie (ouverture)' },
+    { cat: 'energie', cents: Math.round(buildingArea(b) * CHARGES.energyOpenPerM2HourCents * openH), label: 'Énergie (ouverture)' },
   ];
 }
 
