@@ -414,6 +414,7 @@ const PATTERNS: Rule[] = [
   ],
   [/^Lavage terminé : (\d+) prises propres sont de retour en stock\.$/, (n) => `Washing done: ${n} clean holds are back in stock.`],
   [/^L'entretien a lavé (\d+) prises\.$/, (n) => `The upkeep staff washed ${n} holds.`],
+  [/^Pas les bonnes prises en stock pour un bloc (\S+) : achète un pack \(bacs, prises de pied\)$/, (c) => `Not the right holds in stock for a ${w(c)} problem: buy a pack (jugs, foot holds)`],
   // Banque
   [/^💸 (.+)$/, (a) => `💸 ${a.split(' · ').map(x).join(' · ')}`],
   [/^Découvert dépassé depuis (\d+) j : faillite dans (\d+) j$/, (a, b) => `Overdraft limit exceeded for ${a} days: bankruptcy in ${b} days`],

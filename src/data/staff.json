@@ -13,7 +13,9 @@
   "staffOnDutyNeeded": 1.5,
   "candidates": { "perWeek": [3, 5], "keep": 6 },
   "setterShift": { "start": 420, "end": 840, "rushEnd": 1140, "rushSaturday": true },
-  "setting": { "minutesPerBlocAtSpeed1": 420, "stripMinutesPerHold": 1.5 },
+  "setting": { "minutesPerBlocAtSpeed1": 420, "stripMinutesPerHold": 1.5,
+    "playerSkill": 0.8,
+    "quickSetSeconds": 10 },
   "grading": { "baseSd": 0.25, "skillSd": 1.3 },
   "morale": {
     "start": 0.75,

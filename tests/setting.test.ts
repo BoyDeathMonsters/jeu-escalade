@@ -224,3 +224,39 @@ describe('Échelle de couleurs (3.8)', () => {
     expect(game.dispatch({ type: 'setGradeScale', scale: bad }).ok).toBe(false);
   });
 });
+
+describe('Ouverture simplifiée (12.7)', () => {
+  const setup = () => {
+    const g = Game.create(3, { day: 0, minute: 8 * 60 }, 'normal', { mode: 'libre', budgetCents: 100_000_000 });
+    const w = g.dispatch({ type: 'buildWall', spec: { x: 5, z: 0.5, rot: 0, width: 6, segments: [{ length: 4.2, angle: 0 }], mats: true } });
+    expect(w.ok).toBe(true);
+    for (const p of ['pack-mixte', 'pack-pieds']) for (const c of ['vert', 'rouge'] as const) g.dispatch({ type: 'buyPack', pack: p, color: c });
+    return { g, wallId: g.state.gym.walls[0]!.id };
+  };
+
+  it('mode rapide : un bloc ouvert de la couleur demandée, prises prises dans le stock', () => {
+    const { g, wallId } = setup();
+    const before = Object.values(g.state.gym.holdStock).reduce((a, b) => a + b, 0);
+    const res = g.dispatch({ type: 'quickSetBloc', wallId, color: 'vert' });
+    expect(res.ok).toBe(true);
+    const b = g.state.gym.blocs.find((x) => x.id === (res as { id: number }).id)!;
+    expect(b.status).toBe('open');
+    expect(b.color).toBe('vert');
+    const used = g.state.gym.holds.filter((h) => h.blocId === b.id).length;
+    expect(Object.values(g.state.gym.holdStock).reduce((a, b) => a + b, 0)).toBe(before - used);
+  });
+
+  it('mode guidé : les prises prévues se posent d’un clic chacune, puis le bloc s’ouvre', () => {
+    const { g, wallId } = setup();
+    const res = g.dispatch({ type: 'startGuidedBloc', wallId, color: 'rouge' });
+    expect(res.ok).toBe(true);
+    const b = g.state.gym.blocs.find((x) => x.id === (res as { id: number }).id)!;
+    expect(b.status).toBe('draft');
+    expect(b.guide!.length).toBeGreaterThanOrEqual(3);
+    for (const p of [...b.guide!]) expect(g.dispatch({ type: 'placeHold', blocId: b.id, ...p }).ok).toBe(true);
+    expect(b.guide).toEqual([]);
+    expect(g.dispatch({ type: 'finishBloc', id: b.id }).ok).toBe(true);
+    expect(b.status).toBe('open');
+    expect(b.guide).toBeUndefined();
+  });
+});

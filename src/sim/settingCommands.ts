@@ -9,6 +9,8 @@ import { blocHolds, canPlaceHold, checkBloc, nextBlocName, type HoldRole } from 
 import { returnHolds } from './upkeep';
 
 import CLIENT_DATA from '../data/clients.json';
+import STAFF_DATA from '../data/staff.json';
+import { autoSetBloc, planBloc } from './autoSetter';
 
 /** Commandes d'achat de prises et d'ouverture de blocs. */
 export type SettingCommand =
@@ -23,7 +25,9 @@ export type SettingCommand =
   | { type: 'reopenBloc'; id: number }
   | { type: 'removeBloc'; id: number }
   | { type: 'setGradeScale'; scale: GradeScale }
-  | { type: 'setBlocLabel'; id: number; color: GradeColor };
+  | { type: 'setBlocLabel'; id: number; color: GradeColor }
+  | { type: 'quickSetBloc'; wallId: number; color: GradeColor }
+  | { type: 'startGuidedBloc'; wallId: number; color: GradeColor };
 
 type Handlers = {
   [K in SettingCommand['type']]: (game: Game, cmd: Extract<SettingCommand, { type: K }>) => CommandResult;
@@ -110,6 +114,7 @@ export const SETTING_HANDLERS: Handlers = {
     const id = gym.nextId++;
     gym.holds.push({ id, model, color: bloc.color, wallId: wall.id, blocId, seg, ix, iy, rot: normRot(rot), role: role ?? (m.usage === 'foot' ? 'foot' : 'hand') });
     addToStock(gym.holdStock, model, bloc.color, -1);
+    if (bloc.guide) bloc.guide = bloc.guide.filter((g) => !(g.seg === seg && g.ix === ix && g.iy === iy));
     game.bus.emit('stock:changed', {});
     changed(game, wall.id);
     return { ok: true, id };
@@ -147,6 +152,7 @@ export const SETTING_HANDLERS: Handlers = {
     if (check.errors.length) return fail(check.errors[0] as string);
     bloc.status = 'open';
     bloc.incident = null;
+    delete bloc.guide;
     bloc.gradeIdx = check.estimate?.index ?? null;
     bloc.trueIdx =
       bloc.gradeIdx === null ? null : Math.max(0, Math.min(MAX_GRADE, bloc.gradeIdx + nextNormal(game.state.rng, 0, CLIENT_DATA.behaviour.settingNoiseSd)));
@@ -173,6 +179,25 @@ export const SETTING_HANDLERS: Handlers = {
     game.bus.emit('stock:changed', {});
     changed(game, bloc.wallId);
     return OK;
+  },
+  /** Ouverture rapide (12.7) : le gérant ouvre un bloc tout seul (bouton maintenu 10 s). */
+  quickSetBloc(game, { wallId, color }) {
+    if (!isColor(color)) return fail('Couleur inconnue');
+    if (game.state.gym.walls.find((w) => w.id === wallId)?.closed) return fail('Fermé (ouverture)');
+    const res = autoSetBloc(game, wallId, color, STAFF_DATA.setting.playerSkill, 'varie', true);
+    return res.ok ? { ok: true, id: res.id } : fail(res.reason);
+  },
+  /** Ouverture guidée (12.7) : un brouillon avec les prises prévues en transparence ; on clique pour les poser. */
+  startGuidedBloc(game, { wallId, color }) {
+    if (!isColor(color)) return fail('Couleur inconnue');
+    const plan = planBloc(game, wallId, color, STAFF_DATA.setting.playerSkill, 'varie', true);
+    if (!plan.ok) return fail(plan.reason);
+    const res = SETTING_HANDLERS.createBloc(game, { type: 'createBloc', wallId, color });
+    if (!res.ok) return res;
+    const bloc = game.state.gym.blocs.find((b) => b.id === res.id)!;
+    bloc.guide = plan.holds.map((h) => ({ model: h.model, seg: h.seg, ix: h.ix, iy: h.iy, role: h.role }));
+    changed(game, wallId);
+    return res;
   },
   /** Change la cotation affichée (étiquette) sans démonter ni rouvrir le bloc. */
   setBlocLabel(game, { id, color }) {

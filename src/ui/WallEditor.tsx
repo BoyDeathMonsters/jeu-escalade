@@ -4,11 +4,56 @@ import { ANGLE_LABELS, profilePoints, type Wall } from '../sim/building';
 import type { Game } from '../sim/game';
 import { COLOR_INFO, describeRange, gradeLabel, GRADE_COLORS, MAX_GRADE, type GradeColor } from '../sim/grades';
 import { HOLD_MODELS, HOLD_TYPE_INFO, holdModel, holdRadius, insertGrid, insertLocal, insertPoint, INSERT_STEP, stockOf } from '../sim/holds';
-import { canPlaceHold, checkBloc, gradeColorOf, ROLE_LABELS, type HoldRole, type PlacedHold } from '../sim/setting';
+import { canPlaceHold, checkBloc, gradeColorOf, ROLE_LABELS, type Bloc, type HoldRole, type PlacedHold } from '../sim/setting';
+
+type Guide = NonNullable<Bloc['guide']>[number];
 import { HoldIcon, HoldShape } from './HoldIcon';
 import { WallEditorView, type EditorHandlers, type EditorSceneState, type WallHit } from '../render/wallEditorView';
 import { useStore } from './store';
+import STAFF_DATA from '../data/staff.json';
 import type { ToolController } from './tools';
+
+const STAFF_SETTING = STAFF_DATA.setting;
+
+/** Bouton à maintenir : un rond blanc se remplit, et le bloc s'ouvre tout seul à la fin (12.7). */
+function HoldToSet({ seconds, onDone }: { seconds: number; onDone: () => void }) {
+  const [p, setP] = useState(0);
+  const raf = useRef(0);
+  const start = useRef(0);
+  const stop = () => {
+    cancelAnimationFrame(raf.current);
+    setP(0);
+  };
+  const begin = () => {
+    start.current = performance.now();
+    const loop = () => {
+      const k = Math.min(1, (performance.now() - start.current) / (seconds * 1000));
+      setP(k);
+      if (k >= 1) {
+        setP(0);
+        onDone();
+        return;
+      }
+      raf.current = requestAnimationFrame(loop);
+    };
+    raf.current = requestAnimationFrame(loop);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const C = 2 * Math.PI * 15;
+  return (
+    <button class="hold-to-set primary" onPointerDown={begin} onPointerUp={stop} onPointerLeave={stop} title={frEn(`Maintiens ${seconds} s : le bloc s'ouvre tout seul`, `Hold ${seconds} s: the problem sets itself`)}>
+      <svg viewBox="0 0 36 36" width="34" height="34">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" />
+        <circle cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray={`${C * p} ${C}`} transform="rotate(-90 18 18)" />
+        <circle cx="18" cy="18" r={4 + 7 * p} fill="#fff" />
+      </svg>
+      <span>
+        <b>⚡ {frEn('Ouvrir en', 'Set in')} {seconds} s</b>
+        <em>{p > 0 ? `${Math.ceil(seconds * (1 - p))} s…` : frEn('maintiens le bouton', 'hold the button')}</em>
+      </span>
+    </button>
+  );
+}
 
 const NEXT_ROLE: Record<HoldRole, HoldRole> = { hand: 'foot', foot: 'start', start: 'top', top: 'hand' };
 const ROLE_BADGE: Partial<Record<HoldRole, { t: string; c: string }>> = {
@@ -67,6 +112,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
   const wall = editor ? state.gym.walls.find((w) => w.id === editor.wallId) : undefined;
   const [hover, setHover] = useState<Hover>({ insert: null, holdId: null });
   const [newColor, setNewColor] = useState<GradeColor | null>(null);
+  const pick: GradeColor = newColor ?? 'vert';
   const [showScale, setShowScale] = useState(false);
   const [mode, setMode] = useState<'3d' | 'flat'>('3d');
   const svgRef = useRef<SVGSVGElement>(null);
@@ -182,6 +228,11 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
   // Actions communes aux deux vues : elles reçoivent ce qui est visé au moment de l'événement.
   const doClick = (here: Hover) => {
     setHover(here);
+    // Mode guidé : un clic près d'une prise en transparence la pose (la bonne prise, au bon endroit)
+    if (active?.status === 'draft' && active.guide?.length && here.holdId === null && here.insert) {
+      const g = nearestGuide(here.insert);
+      if (g) return placeGuide(g);
+    }
     const hh = holdOf(here);
     if (hh) {
       if (hh.blocId === active?.id) {
@@ -196,6 +247,28 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     const { seg, ix, iy } = here.insert;
     run({ type: 'placeHold', blocId: active.id, model: editor.model, seg, ix, iy, rot: editor.rot });
   };
+
+  function nearestGuide(at: { u: number; s: number }) {
+    let best: Guide | null = null;
+    let d = 0.45;
+    for (const g of active?.guide ?? []) {
+      const q = pos(g as unknown as PlacedHold);
+      const dist = Math.hypot(q.u - at.u, q.s - at.s);
+      if (dist < d) {
+        d = dist;
+        best = g;
+      }
+    }
+    return best;
+  }
+
+  function placeGuide(g: Guide) {
+    if (!active) return;
+    if (!run({ type: 'placeHold', blocId: active.id, model: g.model, seg: g.seg, ix: g.ix, iy: g.iy, role: g.role })) return;
+    const left = state.gym.blocs.find((b) => b.id === active.id)?.guide ?? [];
+    if (left.length === 0 && run({ type: 'finishBloc', id: active.id })) tools.ui.set({ message: null });
+    else if (left[0]) tools.updateEditor({ model: left[0].model });
+  }
 
   const doContext = (here: Hover) => {
     setHover(here);
@@ -235,10 +308,11 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
   };
   rotateRef.current = (delta) => doRotate(delta, null);
 
-  // Aperçu de la prochaine prise sous le pointeur
+  const guided = active?.status === 'draft' && !!active.guide?.length;
+  // Aperçu de la prochaine prise sous le pointeur (pas en mode guidé : les prises prévues sont déjà affichées)
   let ghost = null;
   let ghost3d: EditorSceneState['ghost'] = null;
-  if (hover.insert && !hoveredHold && active?.status === 'draft' && editor.model) {
+  if (hover.insert && !hoveredHold && active?.status === 'draft' && editor.model && !guided) {
     const m = holdModel(editor.model);
     const ref = { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy };
     const err = canPlaceHold(state, wall, ref, m.id) ?? (stockOf(state.gym.holdStock, m.id, active.color) < 1 ? 'Plus en stock' : null);
@@ -251,12 +325,14 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     );
   }
 
+  const colorStock = (c: GradeColor) => HOLD_MODELS.reduce((a, m) => a + stockOf(state.gym.holdStock, m.id, c), 0);
+
   const palette = active
     ? HOLD_MODELS.map((m) => ({ m, n: stockOf(state.gym.holdStock, m.id, active.color) })).filter((x) => x.n > 0)
     : [];
   const status = hoveredHold
     ? `${holdModel(hoveredHold.model).name} · ${tr(ROLE_LABELS[hoveredHold.role])} · ${fmtM(pos(hoveredHold).y)} ${frEn('du sol', 'off the ground')}`
-    : hover.insert && active && editor.model
+    : hover.insert && active && editor.model && !guided
       ? canPlaceHold(state, wall, hover.insert, editor.model) ?? 'Clic : poser la prise'
       : '';
 
@@ -268,6 +344,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
     hoverHoldId: hover.holdId,
     hoverInsert: hover.insert ? { seg: hover.insert.seg, ix: hover.insert.ix, iy: hover.insert.iy } : null,
     ghost: ghost3d,
+    guides: active?.status === 'draft' ? (active.guide ?? []).map((g) => ({ ref: { seg: g.seg, ix: g.ix, iy: g.iy }, model: g.model, color: active.color })) : [],
   };
 
   return (
@@ -292,31 +369,66 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                 </button>
               );
             })}
-            {newColor === null ? (
-              <button class="link" onClick={() => setNewColor('jaune')}>{tr("+ Nouveau bloc")}</button>
-            ) : (
-              <div class="new-bloc">
-                <div class="muted small">{tr("Couleur (niveau visé) :")}</div>
-                <div class="colors">
-                  {GRADE_COLORS.map((c) => (
-                    <button key={c} class={`swatch ${newColor === c ? 'active' : ''}`} title={`${tr(COLOR_INFO[c].label)} : ${describeRange(state.gym.gradeScale, c)}`} style={{ background: COLOR_INFO[c].hex }} onClick={() => setNewColor(c)} />
-                  ))}
-                </div>
-                <div class="muted small">{tr(COLOR_INFO[newColor].label)} : {describeRange(state.gym.gradeScale, newColor)}</div>
-                <button
-                  class="wide primary"
-                  onClick={() => {
-                    const res = game.dispatch({ type: 'createBloc', wallId: wall.id, color: newColor });
-                    if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: null });
-                    setNewColor(null);
-                  }}
-                >
-                  {tr("Créer le bloc")}</button>
-              </div>
-            )}
           </div>
 
-          {active && check && (
+          {!guided && (
+          <section class="new-bloc">
+            <b>{tr("Nouveau bloc")}</b>
+            <div class="colors">
+              {GRADE_COLORS.map((c) => (
+                <button
+                  key={c}
+                  class={`swatch ${pick === c ? 'active' : ''}`}
+                  title={`${tr(COLOR_INFO[c].label)} : ${describeRange(state.gym.gradeScale, c)} · ${colorStock(c)} ${frEn('prises en stock', 'holds in stock')}`}
+                  style={{ background: COLOR_INFO[c].hex }}
+                  onClick={() => setNewColor(c)}
+                />
+              ))}
+            </div>
+            <div class="muted small">
+              {tr(COLOR_INFO[pick].label)} · {describeRange(state.gym.gradeScale, pick)} · {colorStock(pick)} {frEn('prises en stock', 'holds in stock')}
+            </div>
+            {colorStock(pick) < 6 ? (
+              <button class="wide" onClick={() => tools.setShop(true)}>🛒 {frEn('Acheter des prises de cette couleur', 'Buy holds in this colour')}</button>
+            ) : (
+              <>
+                <HoldToSet
+                  seconds={STAFF_SETTING.quickSetSeconds}
+                  onDone={() => {
+                    const res = game.dispatch({ type: 'quickSetBloc', wallId: wall.id, color: pick });
+                    if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: null });
+                    else tools.ui.set({ message: res.reason });
+                  }}
+                />
+                <div class="set-modes">
+                  <button
+                    onClick={() => {
+                      const res = game.dispatch({ type: 'startGuidedBloc', wallId: wall.id, color: pick });
+                      if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: state.gym.blocs.find((b) => b.id === res.id)?.guide?.[0]?.model ?? null });
+                      else tools.ui.set({ message: res.reason });
+                    }}
+                    title={frEn('Les prises apparaissent en transparence : clique dessus pour les poser', 'Holds appear see-through: click them to place them')}
+                  >
+                    👆 {frEn('Guidé', 'Guided')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const res = game.dispatch({ type: 'createBloc', wallId: wall.id, color: pick });
+                      if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: null });
+                    }}
+                    title={frEn('Tu poses chaque prise toi-même', 'You place every hold yourself')}
+                  >
+                    ✏️ {frEn('Libre', 'Free')}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+          )}
+          <div>
+          </div>
+
+          {active && check && !guided && (
             <section class="bloc-detail">
               <div class="row">
                 <b>{active.name}</b>
@@ -363,7 +475,14 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
             </section>
           )}
 
-          {active?.status === 'draft' && (
+          {guided && active && (
+            <section class="guide-hint">
+              👆 {frEn(`Clique sur les prises en transparence : encore ${active.guide!.length}.`, `Click the see-through holds: ${active.guide!.length} left.`)}
+              <span class="muted small">{frEn('Le bloc s’ouvre tout seul à la dernière.', 'The problem opens by itself after the last one.')}</span>
+              <button class="link" onClick={() => run({ type: 'removeBloc', id: active.id })}>{frEn('Annuler ce bloc', 'Cancel this problem')}</button>
+            </section>
+          )}
+          {active?.status === 'draft' && !guided && (
             <section class="palette">
               <div class="row">
                 <b>{tr("Prises ")}{tr(COLOR_INFO[active.color].label).toLowerCase()}{tr("s en stock")}</b>
@@ -432,13 +551,26 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
                 </g>
               );
             })}
+            {active?.status === 'draft' &&
+              (active.guide ?? []).map((g, i) => {
+                const m = holdModel(g.model);
+                const p = pos(g as unknown as PlacedHold);
+                return (
+                  <g key={`guide-${i}`} transform={`translate(${p.u} ${toSvgY(p.s)})`} pointer-events="none" class="guide-hold">
+                    <HoldShape type={m.type} w={m.widthCm / 100} color={active.color} opacity={0.35} />
+                    <circle r={holdRadius(m) + 0.04} fill="none" stroke="#fff" stroke-width={2} stroke-dasharray="4 3" vector-effect="non-scaling-stroke" />
+                  </g>
+                );
+              })}
             {ghost}
           </svg>
           )}
           <div class="editor-status">
             <span>{tr(status)}</span>
             <span class="muted">
-              {mode === '3d'
+              {guided
+                ? frEn('Clic sur une prise en transparence : la poser · Molette : zoom', 'Click a see-through hold: place it · Wheel: zoom')
+                : mode === '3d'
                 ? frEn(
                     'Clic : poser · Clic sur une prise : main → pied → départ → top · Clic droit : retirer · Molette enfoncée glissée : tourner la vue · Molette : zoom · R ou Maj + molette : tourner la prise',
                     'Click: place · Click a hold: hand → foot → start → top · Right click: remove · Middle drag: rotate view · Wheel: zoom · R or Shift + wheel: rotate hold',

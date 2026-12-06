@@ -21,7 +21,7 @@ const STYLE_TYPES: Record<SetStyle, string[]> = {
 
 type Result = { ok: true; id: number } | { ok: false; reason: string };
 
-interface Planned {
+export interface Planned {
   model: string;
   seg: number;
   ix: number;
@@ -29,7 +29,8 @@ interface Planned {
   role: PlacedHold['role'];
 }
 
-export function autoSetBloc(game: Game, wallId: number, color: GradeColor, skill: number, style: SetStyle): Result {
+/** Ce que ferait l'ouvreur : prises (du stock), inserts libres et rôles, sans rien poser (12.7, mode guidé). */
+export function planBloc(game: Game, wallId: number, color: GradeColor, skill: number, style: SetStyle, strict = false): { ok: true; holds: Planned[] } | { ok: false; reason: string } {
   const s = game.state;
   const wall = s.gym.walls.find((w) => w.id === wallId);
   if (!wall) return { ok: false, reason: 'pan introuvable' };
@@ -129,28 +130,44 @@ export function autoSetBloc(game: Game, wallId: number, color: GradeColor, skill
     if (est > hi && grip < -0.4) height = Math.max(2.2, height - 0.6); // trop dur même avec des bacs : bloc plus court
   }
   if (!best) return { ok: false, reason: 'pas assez de prises pour un bloc complet' };
+  // Le gérant (modes rapide et guidé) refuse un bloc qui ne tomberait pas dans la couleur voulue
+  if (strict && (best.est < lo - 1 || best.est > hi + 1)) return { ok: false, reason: `Pas les bonnes prises en stock pour un bloc ${color} : achète un pack (bacs, prises de pied)` };
 
-  // Pose réelle (en évitant les inserts déjà pris)
-  const id = s.gym.nextId++;
-  const holds: PlacedHold[] = [];
+  // Inserts réellement libres (les prises prévues se gênent aussi entre elles)
+  const out: Planned[] = [];
+  const temp: PlacedHold[] = [];
   for (const x of best.p) {
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]] as const) {
       const ref = { seg: x.seg, ix: x.ix + dx, iy: x.iy + dy };
       if (!canPlaceHold(s, wall, ref, x.model)) {
-        const h: PlacedHold = { id: s.gym.nextId++, model: x.model, color, wallId: wall.id, blocId: id, ...ref, rot: 0, role: x.role };
+        const h: PlacedHold = { id: -1000 - out.length, model: x.model, color, wallId: wall.id, blocId: -1, ...ref, rot: 0, role: x.role };
         s.gym.holds.push(h);
-        holds.push(h);
-        s.gym.holdStock[stockKey(x.model, color)]! -= 1;
+        temp.push(h);
+        out.push({ ...x, ...ref });
         break;
       }
     }
   }
-  if (holds.filter((h) => h.role !== 'foot').length < 3) {
-    for (const h of holds) s.gym.holdStock[stockKey(h.model, color)] = (s.gym.holdStock[stockKey(h.model, color)] ?? 0) + 1;
-    s.gym.holds = s.gym.holds.filter((h) => h.blocId !== id);
-    return { ok: false, reason: 'pas assez de place pour poser les prises' };
+  s.gym.holds = s.gym.holds.filter((h) => !temp.includes(h));
+  if (out.filter((h) => h.role !== 'foot').length < 3) return { ok: false, reason: 'pas assez de place pour poser les prises' };
+  if (!out.some((h) => h.role === 'top')) out.filter((h) => h.role !== 'foot').sort((a, b) => b.seg - a.seg || b.iy - a.iy)[0]!.role = 'top';
+  return { ok: true, holds: out };
+}
+
+export function autoSetBloc(game: Game, wallId: number, color: GradeColor, skill: number, style: SetStyle, strict = false): Result {
+  const s = game.state;
+  const wall = s.gym.walls.find((w) => w.id === wallId);
+  if (!wall) return { ok: false, reason: 'pan introuvable' };
+  const planned = planBloc(game, wallId, color, skill, style, strict);
+  if (!planned.ok) return planned;
+  const id = s.gym.nextId++;
+  const holds: PlacedHold[] = planned.holds.map((x) => ({ id: s.gym.nextId++, model: x.model, color, wallId: wall.id, blocId: id, seg: x.seg, ix: x.ix, iy: x.iy, rot: 0, role: x.role }));
+  for (const h of holds) {
+    s.gym.holds.push(h);
+    s.gym.holdStock[stockKey(h.model, color)]! -= 1;
   }
-  if (!holds.some((h) => h.role === 'top')) holds.filter((h) => h.role !== 'foot').sort((a, b) => b.seg - a.seg || b.iy - a.iy)[0]!.role = 'top';
+  const [lo, hi] = colorRange(s.gym.gradeScale, color);
+  const target = (lo + Math.min(hi, MAX_GRADE)) / 2;
   const real = estimateGrade(wall, holds)?.index ?? target;
   const shown = Math.max(0, Math.min(MAX_GRADE, Math.round(real + nextNormal(s.rng, 0, gradingSd(skill)))));
   const shownColor = colorForGrade(s.gym.gradeScale, shown);

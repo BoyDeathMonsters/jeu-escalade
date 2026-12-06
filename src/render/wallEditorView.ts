@@ -26,6 +26,8 @@ export interface EditorSceneState {
   hoverHoldId: number | null;
   hoverInsert: InsertRef | null;
   ghost: { ref: InsertRef; model: string; rot: number; color: GradeColor; valid: boolean } | null;
+  /** Ouverture guidée (12.7) : prises prévues, en transparence. */
+  guides?: { ref: InsertRef; model: string; color: GradeColor }[];
 }
 
 export interface EditorHandlers {
@@ -190,6 +192,15 @@ export class WallEditorView {
         this.overlay.add(sp);
       }
       if (h.id === s.hoverHoldId) this.overlay.add(this.ring(f, r + 0.04, '#ffd23f'));
+    }
+    for (const gd of s.guides ?? []) {
+      const f = insertFrame(s.wall, gd.ref);
+      const g = this.oriented(f);
+      const m = buildHoldMesh(gd.model, gd.color, 0.6);
+      m.scale.setScalar(HOLD_VISUAL_SCALE);
+      g.add(m);
+      this.overlay.add(g);
+      this.overlay.add(this.ring(f, holdRadius(holdModel(gd.model)) * HOLD_VISUAL_SCALE + 0.05, '#ffffff'));
     }
     if (s.hoverInsert && !s.ghost) this.overlay.add(this.ring(insertFrame(s.wall, s.hoverInsert), 0.035, '#ff7a3d'));
     if (s.ghost) {

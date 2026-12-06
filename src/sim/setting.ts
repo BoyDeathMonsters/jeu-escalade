@@ -44,6 +44,8 @@ export interface Bloc {
   wear?: number;
   /** Prise tournée ou cassée : le bloc est fermé jusqu'à la réparation. */
   incident?: { kind: 'spun' | 'broken'; holdId: number; day: number } | null;
+  /** Ouverture guidée (12.7) : les prises prévues, montrées en transparence jusqu'à ce qu'on les pose. */
+  guide?: { model: string; seg: number; ix: number; iy: number; role: HoldRole }[];
 }
 
 /** Couleur de cotation annoncée aux grimpeurs (étiquette, sinon couleur des prises). */
