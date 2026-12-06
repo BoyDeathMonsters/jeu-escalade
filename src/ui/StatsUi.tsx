@@ -1,4 +1,5 @@
-import { L, tr } from './i18n';
+import { tr } from './i18n';
+import { annexEffects } from './effects';
 import { useEffect } from 'preact/hooks';
 import type { AbsenceReport } from '../sim/clientSystem';
 import type { FinanceAlert } from '../sim/economy';
@@ -159,13 +160,7 @@ function AnnexStats({ game }: { game: Game }) {
           {built.map(({ id, def }) => {
             const v = days.reduce((a, d) => a + (d.annex?.[def.id]?.visits ?? 0), 0);
             const r = days.reduce((a, d) => a + (d.annex?.[def.id]?.revenue ?? 0), 0);
-            const effects = [
-              def.demand ? L(`+${Math.round(def.demand * 100)} % de visiteurs`, `+${Math.round(def.demand * 100)} % visitors`) : '',
-              def.arrivals ? L(`~${def.arrivals.perDay} sportifs / jour`, `~${def.arrivals.perDay} athletes / day`) : '',
-              def.churnReduction ? L('abonnés plus fidèles', 'more loyal members') : '',
-              def.profileBoost ? L('plus de familles et de découvertes', 'more families and first-timers') : '',
-              def.visit.mood ? L(`humeur +${Math.round(def.visit.mood * 100)}`, `mood +${Math.round(def.visit.mood * 100)}`) : '',
-            ].filter(Boolean);
+            const effects = annexEffects(def);
             return (
               <tr key={id}>
                 <th>{def.icon} {def.label}</th>

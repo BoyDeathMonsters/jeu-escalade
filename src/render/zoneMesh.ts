@@ -30,7 +30,27 @@ export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: n
     lineMat(color),
   );
   root.add(outline);
-  if (opts.ghost) return root;
+  if (opts.ghost) {
+    // Aperçu (12.11) : les meubles en transparence, comme ils seront posés
+    for (const it of opts.layout?.items ?? []) {
+      const o = it.prefab === 'board' ? buildBoard(zone) : buildItem(it);
+      o.position.set(it.x - zone.x, 0, it.z - zone.z);
+      o.rotation.y = it.facing;
+      o.traverse((m) => {
+        const mesh = m as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const src = mesh.material as THREE.MeshStandardMaterial;
+        const g = src.clone();
+        g.transparent = true;
+        g.opacity = 0.45;
+        g.depthWrite = false;
+        mesh.material = g;
+        mesh.castShadow = false;
+      });
+      root.add(o);
+    }
+    return root;
+  }
 
   const label = textSprite(zoneDef(zone.type).label, { bg: color, scale: 0.75 });
   label.position.set(zone.w / 2, 2.3, zone.d / 2);

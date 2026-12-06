@@ -14,6 +14,7 @@ import {
   type WallSpec,
 } from '../src/sim/building';
 import { Game } from '../src/sim/game';
+import { insertPoint } from '../src/sim/holds';
 
 const V4: Segment[] = [{ length: 4, angle: 0 }];
 const spec = (over: Partial<WallSpec> = {}): WallSpec => ({ x: 4, z: 0.5, rot: 0, width: 4, segments: V4, mats: true, ...over });
@@ -183,7 +184,7 @@ describe('Zones et ouverture (2.6)', () => {
     const game = newGame();
     game.dispatch({ type: 'buildZone', spec: { type: 'accueil', x: 2, z: 1, w: 3, d: 2 } });
     build(game, { x: 6, z: 6, rot: 2, width: 12 });
-    const second = build(game, { x: 16, z: 6, rot: 2, width: 8 });
+    const second = build(game, { x: 16, z: 6, rot: 2, width: 8, segments: [{ length: 3, angle: 0 }] }); // un profil différent : pas de fusion
     expect(wallIssues(game.state, game.state.gym.walls[0]!)).toEqual(["Inaccessible depuis l'entrée"]);
     expect(gymStatus(game.state).reasons).toEqual([
       "L'accueil n'est pas accessible depuis l'entrée",
@@ -218,5 +219,71 @@ describe('Décor : brosses à long manche', () => {
     expect(game.dispatch({ type: 'removeDecor', id: (r as { id: number }).id }).ok).toBe(true);
     expect(game.state.gym.decor).toEqual([]);
     expect(game.state.gym.money).toBe(before - 9000 + 2700);
+  });
+});
+
+describe('Fusion de pans identiques (12.12)', () => {
+  const v = [{ length: 4.2, angle: 0 }];
+  const mk = () => Game.create(5, { day: 0, minute: 8 * 60 }, 'normal', { mode: 'libre', budgetCents: 100_000_000 });
+
+  it('un pan identique posé bout à bout prolonge le premier (à droite comme à gauche), sans déplacer ses prises', () => {
+    const g = mk();
+    const s = g.state;
+    expect(g.dispatch({ type: 'buildWall', spec: { x: 6, z: 0.5, rot: 0, width: 4, segments: v, mats: true } }).ok).toBe(true);
+    const w = s.gym.walls[0]!;
+    const b = g.dispatch({ type: 'createBloc', wallId: w.id, color: 'vert' });
+    const model = Object.keys(s.gym.holdStock).find((k) => k.endsWith(':vert'))!.split(':')[0]!;
+    expect(g.dispatch({ type: 'placeHold', blocId: (b as { id: number }).id, model, seg: 0, ix: 3, iy: 4 }).ok).toBe(true);
+    const where = () => insertPoint(s.gym.walls[0]!, s.gym.holds[0]!);
+    const before = where();
+    const worldX = (p: { u: number }) => s.gym.walls[0]!.x + p.u;
+
+    // à droite
+    expect(g.dispatch({ type: 'buildWall', spec: { x: 10, z: 0.5, rot: 0, width: 4, segments: v, mats: true } }).ok).toBe(true);
+    expect(s.gym.walls.length).toBe(1);
+    expect(s.gym.walls[0]!.width).toBe(8);
+    expect(worldX(where())).toBeCloseTo(6 + before.u, 6);
+    // à gauche
+    expect(g.dispatch({ type: 'buildWall', spec: { x: 2, z: 0.5, rot: 0, width: 4, segments: v, mats: true } }).ok).toBe(true);
+    expect(s.gym.walls.length).toBe(1);
+    expect(s.gym.walls[0]!.width).toBe(12);
+    expect(worldX(where())).toBeCloseTo(6 + before.u, 6);
+  });
+
+  it('un profil différent reste un pan à part', () => {
+    const g = mk();
+    g.dispatch({ type: 'buildWall', spec: { x: 6, z: 0.5, rot: 0, width: 4, segments: v, mats: true } });
+    g.dispatch({ type: 'buildWall', spec: { x: 10, z: 0.5, rot: 0, width: 4, segments: [{ length: 1.8, angle: 0 }, { length: 2.4, angle: 30 }], mats: true } });
+    expect(g.state.gym.walls.length).toBe(2);
+  });
+});
+
+describe('Déplacer et redimensionner sans démolir (12.13)', () => {
+  it('un pan déplacé et tourné garde ses prises ; une zone agrandie coûte la surface en plus', () => {
+    const g = Game.create(6, { day: 0, minute: 8 * 60 }, 'normal', { mode: 'libre', budgetCents: 100_000_000 });
+    const s = g.state;
+    g.dispatch({ type: 'buildWall', spec: { x: 6, z: 0.5, rot: 0, width: 4, segments: [{ length: 4.2, angle: 0 }], mats: true } });
+    const w = s.gym.walls[0]!;
+    const b = g.dispatch({ type: 'createBloc', wallId: w.id, color: 'vert' }) as { id: number };
+    const model = Object.keys(s.gym.holdStock).find((k) => k.endsWith(':vert'))!.split(':')[0]!;
+    g.dispatch({ type: 'placeHold', blocId: b.id, model, seg: 0, ix: 3, iy: 4 });
+    const money = s.gym.money;
+    const res = g.dispatch({ type: 'moveWall', id: w.id, x: 0.5, z: 6, rot: 1 });
+    expect(res.ok).toBe(true);
+    expect([w.x, w.z, w.rot]).toEqual([0.5, 6, 1]);
+    expect(s.gym.holds.filter((h) => h.wallId === w.id).length).toBe(1);
+    expect(s.gym.money).toBeLessThan(money); // 10 % de travaux
+    expect(s.gym.walls.length).toBe(1);
+
+    expect(g.dispatch({ type: 'buildZone', spec: { type: 'repos', x: 8, z: 8, w: 3, d: 2 } }).ok).toBe(true);
+    const z = s.gym.zones[0]!;
+    const before = s.gym.money;
+    const cost = z.costCents;
+    expect(g.dispatch({ type: 'moveZone', id: z.id, spec: { type: 'repos', x: 8, z: 8, w: 4, d: 2 } }).ok).toBe(true);
+    expect(z.w).toBe(4);
+    expect(z.costCents).toBeGreaterThan(cost);
+    expect(before - s.gym.money).toBeGreaterThanOrEqual(z.costCents - cost);
+    // se déplacer sur soi-même n'est pas un chevauchement
+    expect(g.dispatch({ type: 'moveZone', id: z.id, spec: { type: 'repos', x: 8.5, z: 8, w: 4, d: 2 } }).ok).toBe(true);
   });
 });

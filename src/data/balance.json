@@ -36,7 +36,7 @@
     "matMarginM": 2,
     "maxBoulderHeightM": 4.5,
     "minWallWidthM": 1,
-    "maxWallWidthM": 12,
+    "maxWallWidthM": 24,
     "maxSegments": 3,
     "minSegmentM": 0.5,
     "maxSegmentM": 5,

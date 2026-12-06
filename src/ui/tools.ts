@@ -24,9 +24,11 @@ import { formatMoney } from './format';
 import { Store } from './store';
 import type { StaffTab } from './StaffUi';
 import type { AgendaTab } from './AgendaUi';
+import { zoneEffect } from './effects';
+import { L } from './i18n';
 import type { ProgressTab } from './ProgressUi';
 
-export type ToolKind = 'select' | 'wall' | 'zone' | 'decor' | 'demolish';
+export type ToolKind = 'select' | 'wall' | 'zone' | 'decor' | 'demolish' | 'move' | 'resize';
 
 export interface WallDraft {
   presetId: string;
@@ -40,6 +42,8 @@ export interface Hover {
   errors: string[];
   costCents: number;
   label: string;
+  /** Ce que ça apporte (12.11). */
+  effect?: string;
 }
 
 export interface EditorState {
@@ -74,6 +78,9 @@ export interface UiState {
   hover: Hover | null;
   selection: Pick | null;
   message: string | null;
+  /** Déplacer / redimensionner (12.13) : l'objet en cours, et l'orientation choisie pour un pan. */
+  moving: Pick | null;
+  moveRot: Rot;
 }
 
 export const WALL_PRESETS = presets as { id: string; label: string; segments: Segment[] }[];
@@ -104,6 +111,8 @@ export class ToolController {
     hover: null,
     selection: null,
     message: null,
+    moving: null,
+    moveRot: 0,
   });
   private pointer: { x: number; y: number } | null = null;
   private dragStart: { x: number; z: number } | null = null;
@@ -153,8 +162,35 @@ export class ToolController {
   setTool(tool: ToolKind, zoneType?: ZoneType): void {
     this.dragStart = null;
     this.scene.rig.setLeftDragPan(tool === 'select');
-    this.ui.set({ tool, ...(zoneType ? { zoneType } : {}), hover: null, message: null, ...(tool !== 'select' ? { selection: null } : {}) });
+    this.ui.set({ tool, ...(zoneType ? { zoneType } : {}), hover: null, message: null, ...(tool !== 'select' ? { selection: null } : {}), ...(tool !== 'move' && tool !== 'resize' ? { moving: null } : {}) });
     this.refresh();
+  }
+
+  /** Déplacer (ou redimensionner, pour une zone) un objet déjà construit, sans le démolir (12.13). */
+  startMove(pick: Pick, mode: 'move' | 'resize' = 'move'): void {
+    const s = this.game.state;
+    const rot = pick.kind === 'wall' ? (s.gym.walls.find((w) => w.id === pick.id)?.rot ?? 0) : 0;
+    const zone = pick.kind === 'zone' ? s.gym.zones.find((z) => z.id === pick.id) : undefined;
+    this.setTool(mode, zone?.type);
+    this.ui.set({ moving: pick, moveRot: rot });
+    this.refresh();
+  }
+
+  /** Ce que deviendrait l'objet déplacé, posé sous le pointeur. */
+  private moveSpec(p: { x: number; z: number }) {
+    const { moving, moveRot } = this.ui.get();
+    const s = this.game.state;
+    if (!moving) return null;
+    if (moving.kind === 'wall') {
+      const w = s.gym.walls.find((x) => x.id === moving.id);
+      return w ? { kind: 'wall' as const, id: w.id, spec: { x: snap(p.x), z: snap(p.z), rot: moveRot, width: w.width, segments: w.segments, mats: w.mats } } : null;
+    }
+    if (moving.kind === 'zone') {
+      const z = s.gym.zones.find((x) => x.id === moving.id);
+      return z ? { kind: 'zone' as const, id: z.id, spec: { type: z.type, x: snap(p.x - z.w / 2), z: snap(p.z - z.d / 2), w: z.w, d: z.d } } : null;
+    }
+    const d = s.gym.decor.find((x) => x.id === moving.id);
+    return d ? { kind: 'decor' as const, id: d.id, spec: snapDecor(s.building, d.type, p) } : null;
   }
 
   updateWall(patch: Partial<WallDraft>): void {
@@ -168,6 +204,11 @@ export class ToolController {
   }
 
   rotate(): void {
+    if (this.ui.get().tool === 'move') {
+      this.ui.set((s) => ({ moveRot: ((s.moveRot + 1) % 4) as Rot }));
+      this.refresh();
+      return;
+    }
     this.updateWall({ rot: (((this.ui.get().wall.rot + 1) % 4) as Rot) });
   }
 
@@ -251,7 +292,32 @@ export class ToolController {
       const cost = DECOR_DEFS[spec.type].costCents;
       if (!errors.length && cost > state.gym.money) errors.push(`Pas assez d'argent (${formatMoney(cost)})`);
       this.scene.setGhostDecor(spec, errors.length === 0);
-      hover = { errors, costCents: cost, label: `${DECOR_DEFS[spec.type].label} : ${formatMoney(cost)} (contre le mur le plus proche)` };
+      hover = { errors, costCents: cost, label: `${DECOR_DEFS[spec.type].label} : ${formatMoney(cost)} (contre le mur le plus proche)`, effect: L('les prises s’usent moins · propreté + (avis)', 'holds wear less · cleanliness + (reviews)') };
+    } else if (tool === 'move' && p) {
+      const m = this.moveSpec(p);
+      if (m?.kind === 'wall') {
+        const errors = validateWallSpec(state, m.spec, m.id);
+        this.scene.setGhostWall(m.spec, errors.length === 0);
+        hover = { errors, costCents: 0, label: L('Clique pour poser ici · R : tourner · Échap : annuler', 'Click to place here · R: rotate · Esc: cancel') };
+      } else if (m?.kind === 'zone') {
+        const errors = validateZone(state, m.spec, m.id);
+        this.scene.setGhostZone(m.spec, errors.length === 0);
+        hover = { errors, costCents: 0, label: L('Clique pour poser ici · Échap : annuler', 'Click to place here · Esc: cancel') };
+      } else if (m?.kind === 'decor') {
+        const errors = validateDecor(state, m.spec, m.id);
+        this.scene.setGhostDecor(m.spec, errors.length === 0);
+        hover = { errors, costCents: 0, label: L('Clique pour poser ici · Échap : annuler', 'Click to place here · Esc: cancel') };
+      }
+    } else if (tool === 'resize' && p) {
+      const moving = this.ui.get().moving;
+      const spec = this.zoneSpecBetween(this.dragStart ?? p, p);
+      const errors = this.dragStart && moving ? validateZone(state, spec, moving.id) : [];
+      this.scene.setGhostZone(spec, errors.length === 0);
+      hover = {
+        errors,
+        costCents: 0,
+        label: this.dragStart ? `${spec.w} × ${spec.d} m = ${spec.w * spec.d} m²` : L('Clique-glisse pour tracer la nouvelle taille', 'Click and drag to draw the new size'),
+      };
     } else if (tool === 'zone' && p) {
       const spec = this.zoneSpecBetween(this.dragStart ?? p, p);
       const errors = this.dragStart ? validateZone(state, spec) : [];
@@ -261,6 +327,7 @@ export class ToolController {
       hover = {
         errors,
         costCents: cost,
+        effect: zoneEffect(spec.type),
         label: this.dragStart
           ? `${spec.w} × ${spec.d} m = ${spec.w * spec.d} m² · ${formatMoney(cost)}`
           : `Clique-glisse pour tracer (${zoneDef(spec.type).minAreaM2} m² min.)`,
@@ -285,7 +352,21 @@ export class ToolController {
     } else if (tool === 'decor' && p) {
       if (this.run({ type: 'placeDecor', spec: snapDecor(this.game.state.building, 'brosses', p) })) this.afterPlace(e.shiftKey);
       this.refresh();
-    } else if (tool === 'zone' && p) {
+    } else if (tool === 'move' && p) {
+      const m = this.moveSpec(p);
+      const ok =
+        m?.kind === 'wall'
+          ? this.run({ type: 'moveWall', id: m.id, x: m.spec.x, z: m.spec.z, rot: m.spec.rot })
+          : m?.kind === 'zone'
+            ? this.run({ type: 'moveZone', id: m.id, spec: m.spec })
+            : m?.kind === 'decor'
+              ? this.run({ type: 'moveDecor', id: m.id, spec: m.spec })
+              : false;
+      if (ok && m) {
+        this.setTool('select');
+        this.select({ kind: m.kind, id: m.id });
+      }
+    } else if ((tool === 'zone' || tool === 'resize') && p) {
       this.dragStart = p;
       this.scene.canvas.setPointerCapture(e.pointerId);
       this.refresh();
@@ -298,7 +379,18 @@ export class ToolController {
   }
 
   private onPrimaryUp(e?: PointerEvent): void {
-    if (this.ui.get().tool !== 'zone' || !this.dragStart) return;
+    const { tool, moving } = this.ui.get();
+    if (tool === 'resize' && this.dragStart && moving) {
+      const spec = this.zoneSpecBetween(this.dragStart, this.floorAtPointer() ?? this.dragStart);
+      this.dragStart = null;
+      if (this.run({ type: 'moveZone', id: moving.id, spec })) {
+        this.setTool('select');
+        this.select(moving);
+      }
+      this.refresh();
+      return;
+    }
+    if (tool !== 'zone' || !this.dragStart) return;
     const p = this.floorAtPointer() ?? this.dragStart;
     const spec = this.zoneSpecBetween(this.dragStart, p);
     this.dragStart = null;
@@ -329,7 +421,7 @@ export class ToolController {
       }
       return;
     }
-    if (k === 'r' && this.ui.get().tool === 'wall') this.rotate();
+    if (k === 'r' && (this.ui.get().tool === 'wall' || this.ui.get().tool === 'move')) this.rotate();
     else if (k === 'escape') {
       this.setTool('select');
       this.select(null);

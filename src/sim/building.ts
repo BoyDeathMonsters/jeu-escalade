@@ -252,6 +252,33 @@ export function snapDecor(b: Building, type: DecorType, p: { x: number; z: numbe
   return { type, x: b.widthM, z: along(p.z, b.depthM), rot };
 }
 
+// ---------------------------------------------------------------- Fusion de pans (12.12)
+
+/**
+ * Un pan posé juste à côté d'un pan identique (même profil, même orientation, tapis pareils, bout à bout)
+ * le prolonge au lieu d'en faire un deuxième. Renvoie le pan à agrandir et le décalage des inserts
+ * (en colonnes) quand on l'agrandit par la gauche ; null si la fusion n'est pas possible.
+ */
+export function mergeCandidate(state: GameState, spec: WallSpec): { wall: Wall; shift: number; x: number; z: number } | null {
+  const f = wallFrame(spec.rot);
+  const same = (a: Segment[], b: Segment[]) => a.length === b.length && a.every((s, i) => s.angle === b[i]!.angle && Math.abs(s.length - b[i]!.length) < EPS);
+  for (const w of state.gym.walls) {
+    if (w.rot !== spec.rot || w.mats !== spec.mats || !same(w.segments, spec.segments) || w.closed) continue;
+    const dx = spec.x - w.x;
+    const dz = spec.z - w.z;
+    const along = dx * f.tx + dz * f.tz;
+    const across = dx * f.nx + dz * f.nz;
+    if (Math.abs(across) > EPS || Math.abs(Math.abs(along) - (w.width + spec.width) / 2) > EPS) continue;
+    if (w.width + spec.width > CONSTRUCTION.maxWallWidthM + EPS) continue;
+    // Agrandi par la gauche : les prises gardent leur place si le décalage tombe sur la grille d'inserts
+    const cols = along < 0 ? spec.width / 0.2 : 0;
+    if (Math.abs(cols - Math.round(cols)) > 1e-6) continue;
+    const half = (along > 0 ? spec.width : -spec.width) / 2;
+    return { wall: w, shift: Math.round(cols), x: w.x + f.tx * half, z: w.z + f.tz * half };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- Validation
 
 export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: number): string[] {
@@ -297,7 +324,7 @@ export function validateWallSpec(state: GameState, spec: WallSpec, ignoreId?: nu
   return [...new Set(errors)];
 }
 
-export function validateDecor(state: GameState, spec: DecorSpec): string[] {
+export function validateDecor(state: GameState, spec: DecorSpec, ignoreId?: number): string[] {
   if (!DECOR_DEFS[spec.type]) return ['Décor inconnu'];
   const errors: string[] = [];
   const r = decorRect(spec);
@@ -305,13 +332,13 @@ export function validateDecor(state: GameState, spec: DecorSpec): string[] {
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Gêne ${w.name}`);
   for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Dans la zone ${zoneDef(z.type).label}`);
-  for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push('Il y a déjà quelque chose ici');
+  for (const d of state.gym.decor) if (d.id !== ignoreId && rectsOverlap(r, decorRect(d))) errors.push('Il y a déjà quelque chose ici');
   const e = state.building.entrance;
   if (rectsOverlap(r, { minX: e.x - 1.5, maxX: e.x + 1.5, minZ: e.z - 1.5, maxZ: e.z + 0.5 })) errors.push("Devant l'entrée");
   return [...new Set(errors)];
 }
 
-export function validateZone(state: GameState, spec: ZoneSpec): string[] {
+export function validateZone(state: GameState, spec: ZoneSpec, ignoreId?: number): string[] {
   const def = zoneDef(spec.type);
   if (!def) return ['Type de zone inconnu'];
   const errors: string[] = [];
@@ -320,13 +347,13 @@ export function validateZone(state: GameState, spec: ZoneSpec): string[] {
   const minSide = (ANNEXES[spec.type] as { minSideM?: number } | undefined)?.minSideM;
   if (minSide && Math.min(spec.w, spec.d) < minSide - EPS) errors.push(`${def.label} : ${minSide} m minimum de chaque côté`);
   if (spec.w * spec.d < def.minAreaM2 - EPS) errors.push(`${def.label} : ${def.minAreaM2} m² minimum`);
-  if (state.gym.zones.filter((z) => z.type === spec.type).length >= def.max)
+  if (state.gym.zones.filter((z) => z.type === spec.type && z.id !== ignoreId).length >= def.max)
     errors.push(def.max === 1 ? `Il y a déjà un ${def.label.toLowerCase()}` : `${def.max} ${def.label.toLowerCase()} maximum`);
   const r = zoneRect(spec);
   if (!rectInside(r, state.building)) errors.push('La zone dépasse du bâtiment');
   for (const w of state.gym.walls)
     if (rectsOverlap(r, wallFootprint(w)) || rectsOverlap(r, wallMatsRect(w))) errors.push(`Chevauche ${w.name}`);
-  for (const z of state.gym.zones) if (rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${zoneDef(z.type).label}`);
+  for (const z of state.gym.zones) if (z.id !== ignoreId && rectsOverlap(r, zoneRect(z))) errors.push(`Chevauche la zone ${zoneDef(z.type).label}`);
   for (const d of state.gym.decor) if (rectsOverlap(r, decorRect(d))) errors.push(`Chevauche des ${DECOR_DEFS[d.type].label.toLowerCase()}`);
   return [...new Set(errors)];
 }

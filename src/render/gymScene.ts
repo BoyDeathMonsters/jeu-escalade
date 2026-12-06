@@ -249,7 +249,13 @@ export class GymScene {
     const key = JSON.stringify(['zone', spec, valid]);
     if (key === this.ghostKey) return;
     this.clearGhost();
-    this.ghost.add(buildZoneMesh(spec, { ghost: valid ? 'ok' : 'bad' }));
+    let layout: ReturnType<typeof zoneLayout> | undefined;
+    try {
+      layout = this.lastState ? zoneLayout(this.lastState, spec) : undefined;
+    } catch {
+      layout = undefined; // zone trop petite pour ses meubles : pas d'aperçu
+    }
+    this.ghost.add(buildZoneMesh(spec, { ghost: valid ? 'ok' : 'bad', layout }));
     this.ghostKey = key;
   }
 

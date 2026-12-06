@@ -62,6 +62,12 @@ export function buildWallMesh(
     root.add(panel);
     if (!ghost) {
       panel.add(tNuts(W, s.length));
+      // Délimitation (12.12) : liseré sombre sur les deux bords, pour voir où finit chaque pan
+      for (const side of [-1, 1]) {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, s.length, 0.012), mat('#2a2d35'));
+        edge.position.set(side * (W / 2 - 0.03), 0, PANEL_T / 2 + 0.006);
+        panel.add(edge);
+      }
       const focus = opts.focusBlocId;
       for (const h of opts.holds ?? [])
         if (h.seg === i && !h.broken) panel.add(placeHold(h, W, s.length, focus !== undefined && focus !== null && h.blocId !== focus, opts.labels?.get(h.blocId), opts.letters?.get(h.blocId)));

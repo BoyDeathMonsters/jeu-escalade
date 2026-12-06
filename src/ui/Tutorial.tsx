@@ -121,7 +121,9 @@ export function Tutorial({ game, tools }: { game: Game; tools: ToolController })
     wasDone.current = allDone;
   }, [allDone]);
 
-  const action = !allDone ? list[current]!.action(s, ui) : null;
+  // Pendant une autre construction (déplacer, démolir, une annexe…), la bulle se fait discrète
+  const elsewhere = ui.tool !== 'select' && !(ui.tool === 'zone' && ui.zoneType === 'accueil' && current === 0) && !(ui.tool === 'wall' && current === 1);
+  const action = !allDone && !elsewhere ? list[current]!.action(s, ui) : null;
   const [placed, setPlaced] = useState<Placed | null>(null);
   const actionRef = useRef(action);
   actionRef.current = action;

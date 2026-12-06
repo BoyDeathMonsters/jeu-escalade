@@ -11,7 +11,9 @@ import {
   wallMatsRect,
   zoneCost,
   zoneRect,
+  mergeCandidate,
   type Rect,
+  type Rot,
   type WallSpec,
   type ZoneSpec,
 } from './building';
@@ -46,6 +48,9 @@ export type Command =
   | { type: 'removeZone'; id: number }
   | { type: 'placeDecor'; spec: DecorSpec }
   | { type: 'removeDecor'; id: number }
+  | { type: 'moveWall'; id: number; x: number; z: number; rot: Rot }
+  | { type: 'moveZone'; id: number; spec: ZoneSpec }
+  | { type: 'moveDecor'; id: number; spec: DecorSpec }
   | SettingCommand
   | EconomyCommand
   | UpkeepCommand
@@ -53,6 +58,9 @@ export type Command =
   | ExtensionCommand
   | AgendaCommand
   | ProsCommand;
+
+/** Frais de déplacement d'un pan ou d'une zone (part de son prix). */
+const MOVE_FEE = 0.1;
 
 export type CommandResult = { ok: true; id?: number } | { ok: false; reason: string };
 
@@ -127,6 +135,22 @@ export const COMMAND_HANDLERS: Handlers = {
     const broke = cannotAfford(game, total);
     if (broke) return broke;
     const gym = game.state.gym;
+    // Deux pans identiques côte à côte n'en font qu'un (12.12)
+    const merge = mergeCandidate(game.state, s);
+    if (merge) {
+      const w = merge.wall;
+      w.width += s.width;
+      w.x = merge.x;
+      w.z = merge.z;
+      w.wallCostCents += cost.wall;
+      w.matsCostCents += s.mats ? cost.mats : 0;
+      if (merge.shift) for (const h of gym.holds) if (h.wallId === w.id) h.ix += merge.shift;
+      changeMoney(game, -total, `Agrandissement de ${w.name}`, 'construction');
+      moneyFx(game, -total, mid(wallFootprint(s)));
+      game.bus.emit('wall:built', { id: w.id });
+      game.bus.emit('setting:changed', { wallId: w.id });
+      return { ok: true, id: w.id };
+    }
     const id = gym.nextId++;
     const name = nextWallName(game.state);
     gym.walls.push({
@@ -203,6 +227,49 @@ export const COMMAND_HANDLERS: Handlers = {
     game.state.gym.decor.push({ ...s, id, costCents: cost });
     changeMoney(game, -cost, `Décor : ${DECOR_DEFS[s.type].label}`, 'construction');
     moneyFx(game, -cost, { x: s.x, z: s.z });
+    game.bus.emit('decor:built', { id });
+    return { ok: true, id };
+  },
+  // ------------------------------------------------ Déplacer, tourner, redimensionner (12.13)
+  /** Un pan déplacé ou tourné garde ses prises et ses blocs ; les travaux coûtent 10 % du pan. */
+  moveWall(game, { id, x, z, rot }) {
+    const w = game.state.gym.walls.find((x) => x.id === id);
+    if (!w) return fail('Pan introuvable');
+    const spec: WallSpec = { x, z, rot, width: w.width, segments: w.segments, mats: w.mats };
+    const errors = validateWallSpec(game.state, spec, id);
+    if (errors.length) return fail(errors[0] as string);
+    const fee = Math.round((w.wallCostCents + w.matsCostCents) * MOVE_FEE / 100) * 100;
+    const broke = cannotAfford(game, fee);
+    if (broke) return broke;
+    Object.assign(w, { x, z, rot });
+    if (fee) changeMoney(game, -fee, `Déplacement de ${w.name}`, 'construction');
+    game.bus.emit('wall:built', { id });
+    return { ok: true, id };
+  },
+  /** Une zone ou une annexe déplacée ou redimensionnée : 10 % de travaux, plus (ou moins) la surface en plus. */
+  moveZone(game, { id, spec }) {
+    const z = game.state.gym.zones.find((x) => x.id === id);
+    if (!z) return fail('Zone introuvable');
+    const s: ZoneSpec = { type: z.type, x: spec.x, z: spec.z, w: spec.w, d: spec.d };
+    const errors = validateZone(game.state, s, id);
+    if (errors.length) return fail(errors[0] as string);
+    const newCost = zoneCost(s);
+    const diff = newCost - z.costCents;
+    const fee = Math.round((z.costCents * MOVE_FEE) / 100) * 100 + (diff > 0 ? diff : -refundOf(-diff));
+    const broke = fee > 0 ? cannotAfford(game, fee) : null;
+    if (broke) return broke;
+    Object.assign(z, { x: s.x, z: s.z, w: s.w, d: s.d, costCents: newCost });
+    if (fee) changeMoney(game, -fee, `Travaux : ${s.type}`, 'construction');
+    game.bus.emit('zone:built', { id });
+    return { ok: true, id };
+  },
+  moveDecor(game, { id, spec }) {
+    const d = game.state.gym.decor.find((x) => x.id === id);
+    if (!d) return fail('Décor introuvable');
+    const s: DecorSpec = { type: d.type, x: spec.x, z: spec.z, rot: spec.rot };
+    const errors = validateDecor(game.state, s, id);
+    if (errors.length) return fail(errors[0] as string);
+    Object.assign(d, { x: s.x, z: s.z, rot: s.rot });
     game.bus.emit('decor:built', { id });
     return { ok: true, id };
   },

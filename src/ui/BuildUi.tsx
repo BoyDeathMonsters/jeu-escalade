@@ -74,6 +74,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
         {ui.hover && ui.tool !== 'select' && (
           <section class="panel hover">
             <div>{tr(ui.hover.label)}</div>
+            {ui.hover.effect && <div class="hover-effect">✨ {ui.hover.effect}</div>}
             {ui.hover.errors.map((e) => (
               <div class="error" key={e}>⚠ {tr(e)}</div>
             ))}
@@ -333,6 +334,11 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
         <WallUpkeep game={game} tools={tools} wallId={w.id} />
         <WallBlocs game={game} tools={tools} wallId={w.id} />
         <button class="wide primary" data-tuto="open-editor" onClick={() => tools.openEditor(w.id)}>{tr("🧗 Ouvrir des blocs")}</button>
+        <div class="move-row">
+          <button onClick={() => tools.startMove(selection)} title={L('Déplacer ou tourner le pan, avec ses blocs (10 % du prix du pan)', 'Move or rotate the wall, with its problems (10 % of the wall’s price)')}>
+            ✥ {L('Déplacer', 'Move')}
+          </button>
+        </div>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Démolir (+")}{formatMoney(refund)})</button>
       </section>
     );
@@ -345,6 +351,9 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
       <section class="panel">
         <h3>🧹 {DECOR_DEFS[d.type].label}</h3>
         <p class="muted small">{tr("Râtelier de 3 brosses à long manche.")}</p>
+        <div class="move-row">
+          <button onClick={() => tools.startMove(selection)}>✥ {L('Déplacer', 'Move')}</button>
+        </div>
         <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Retirer (+")}{formatMoney(refundOf(d.costCents))})</button>
       </section>
     );
@@ -375,6 +384,10 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
           );
         })()}
       </dl>
+      <div class="move-row">
+        <button onClick={() => tools.startMove(selection)} title={L('Déplacer sans démonter (10 % du prix)', 'Move without dismantling (10 % of the price)')}>✥ {L('Déplacer', 'Move')}</button>
+        <button onClick={() => tools.startMove(selection, 'resize')} title={L('Retracer la zone : tu paies la surface en plus', 'Redraw the area: you pay for the extra surface')}>↔ {L('Agrandir / réduire', 'Resize')}</button>
+      </div>
       <button class="wide danger" onClick={() => tools.demolish(selection)}>{tr("Démonter (+")}{formatMoney(refundOf(z.costCents))})</button>
     </section>
   );
