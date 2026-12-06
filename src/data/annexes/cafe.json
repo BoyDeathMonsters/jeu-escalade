@@ -15,7 +15,7 @@
     "minutes": [15, 35],
     "spendCents": [300, 1100],
     "costRatio": 0.35,
-    "mood": 0.07,
+    "mood": 0.12,
     "pose": "bench"
   },
   "furniture": [

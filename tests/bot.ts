@@ -108,7 +108,7 @@ export function play(days: number, seed = 2026, difficulty: Difficulty = 'normal
   setBlocs();
   mark('Salle ouverte (accueil, 1 pan)');
 
-  const weekly: { week: number; money: number; visitors: number; members: number; blocs: number; age: number }[] = [];
+  const weekly: { week: number; money: number; visitors: number; members: number; blocs: number; age: number; stars: number; tier: number }[] = [];
   for (let d = 0; d < days; d++) {
     driver.catchUp(24 * 60 * 60_000);
     game.takeAbsenceReport();
@@ -150,6 +150,8 @@ export function play(days: number, seed = 2026, difficulty: Difficulty = 'normal
         members: s.finance.members.length,
         blocs: openBlocs(s).length,
         age: meanAgeDays(s) ?? 0,
+        stars: Math.round(s.gym.reputation.stars * 100) / 100,
+        tier: s.career?.tier ?? 0,
       });
   }
   return { milestones, weekly, game };

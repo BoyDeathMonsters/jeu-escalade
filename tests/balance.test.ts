@@ -43,8 +43,8 @@ describe('Équilibrage sur 52 semaines (9.3, 9.4)', () => {
         ...details,
       ].join('\n'),
     );
-    // Les difficultés se distinguent : le facile devient rentable au moins aussi vite que le difficile
-    expect(result.facile!.payback ?? 99).toBeLessThanOrEqual(result.difficile!.payback ?? 99);
+    // Les difficultés se distinguent (le « rentable » dépend du budget de départ, plus petit en difficile : on compare les fins de partie)
+    expect(result.facile!.members).toBeGreaterThan(result.difficile!.members);
     expect(result.facile!.final).toBeGreaterThan(result.difficile!.final);
     expect(result.normal!.bankrupt).toBe(false);
   }, 600_000);

@@ -17,7 +17,7 @@ import { Game } from '../src/sim/game';
 
 const V4: Segment[] = [{ length: 4, angle: 0 }];
 const spec = (over: Partial<WallSpec> = {}): WallSpec => ({ x: 4, z: 0.5, rot: 0, width: 4, segments: V4, mats: true, ...over });
-const START = 12_000_000;
+const START = 9_000_000;
 
 function newGame() {
   return Game.create(1, { day: 0, minute: 600 });

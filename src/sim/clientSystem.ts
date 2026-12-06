@@ -48,8 +48,9 @@ import { annexDemand, ANNEXES, comboAvailable, isAnnex, profileBoost, type Annex
 import { boardDef, boardGrade, boardPlacement, pickAngle } from './board';
 import type { ProfileId } from './clients';
 import { NavGrid, pathLength, type Point } from './nav';
+import { qualityBonus } from './quality';
 import { freshnessDemand, stalenessMoodLoss, UPKEEP, UpkeepSystem, wearAfterAttempt } from './upkeep';
-import { StaffSystem, welcomeBonus } from './staff';
+import { StaffSystem } from './staff';
 import { ExtensionSystem } from './extension';
 import { CareerSystem } from './career';
 import { proBonus, ProsSystem } from './pros';
@@ -262,7 +263,7 @@ export class ClientSystem implements System {
     const s = game.state;
     const regular = c.memberId !== undefined || c.profile === 'habitue' || c.profile === 'fort';
     const loss = stalenessMoodLoss(s, regular);
-    c.mood = Math.max(0, Math.min(1, c.mood - loss + welcomeBonus(s) + modifierValue(s, 'mood') + proBonus(s, 'mood') + DIFFICULTIES[s.finance.difficulty].moodOffset));
+    c.mood = Math.max(0, Math.min(1, c.mood - loss + qualityBonus(s) + modifierValue(s, 'mood') + proBonus(s, 'mood') + DIFFICULTIES[s.finance.difficulty].moodOffset));
     if (now !== undefined && regular && loss >= UPKEEP.age.moodLossPerWeek * UPKEEP.age.complainAfterWeeks && 'bubble' in c)
       c.bubble = { mood: 'bof', text: 'Toujours les mêmes blocs…', untilMs: now + 2 * MIN };
   }
@@ -274,7 +275,7 @@ export class ClientSystem implements System {
     const s = game.state;
     c.mood = Math.max(0, c.mood - 0.25);
     if (agent && now !== undefined) this.say(agent, 'frustre', 'Une prise a cassé !', now);
-    if (chance(s.rng, 0.5)) this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: 2, text: 'Une prise a cassé pendant mon essai', profile: c.profile });
+    if (chance(s.rng, 0.3)) this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: 2, text: 'Une prise a cassé pendant mon essai', profile: c.profile });
   }
 
   /** Fin de séance : un abonné met à jour sa satisfaction ; un client content peut s'abonner. */
@@ -453,7 +454,7 @@ export class ClientSystem implements System {
       ...(member ? { memberId: member.id } : {}),
       level: plan?.level ?? member?.level ?? (kid ? Math.min(2, rollLevel(s.rng, profile)) : rollLevel(s.rng, profile)),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
-      mood: 0.65 + 0.1 * nextFloat(s.rng),
+      mood: 0.5 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
       arrivedTick: s.time.tick,
       leaveTick: plan ? plan.leaveTick : s.time.tick + session,
@@ -754,10 +755,9 @@ export class ClientSystem implements System {
       const complaint = gradeComplaint(s.rng, s.gym.gradeScale, bloc, c.level);
       if (complaint) {
         c.complaints.push(complaint);
-        c.mood -= 0.05;
+        c.mood -= 0.03;
         st.complaints++;
         this.say(c, 'frustre', complaint, now);
-        if (chance(s.rng, 0.5)) this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: 2, text: complaint, profile: c.profile });
       }
     }
     // On ne reste pas sur les tapis : pause par terre, au coin repos, ou on va voir un autre bloc.
@@ -819,7 +819,7 @@ export class ClientSystem implements System {
       ...(member ? { memberId: member.id } : {}),
       level: plan?.level ?? member?.level ?? rollLevel(s.rng, profile),
       stamina: p.stamina * (0.85 + 0.3 * nextFloat(s.rng)),
-      mood: 0.65 + 0.1 * nextFloat(s.rng),
+      mood: 0.5 + 0.1 * nextFloat(s.rng),
       fatigue: 0,
       ...(plan?.wallId !== undefined ? { only: plan.wallId } : {}),
       sends: [] as number[],
@@ -861,9 +861,8 @@ export class ClientSystem implements System {
         const complaint = gradeComplaint(s.rng, s.gym.gradeScale, bloc, c.level);
         if (complaint) {
           c.complaints.push(complaint);
-          c.mood -= 0.05;
+          c.mood -= 0.03;
           st.complaints++;
-          if (chance(s.rng, 0.5)) this.postReview(game, { day: s.time.day, minute: s.time.minute, stars: 2, text: complaint, profile });
         }
       }
       c.fatigue = Math.max(0, c.fatigue - 0.1); // pause entre deux essais

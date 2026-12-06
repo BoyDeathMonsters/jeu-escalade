@@ -62,7 +62,7 @@ Tu ouvres ta salle de bloc dans un vieux hangar. Tu dessines les murs, tu achèt
 
 ## 8. Départ type (mode carrière, niveau normal, valeurs provisoires)
 - Hangar de 250 m², 4,5 m sous plafond, loyer de 2 500 € par mois.
-- Trésorerie de départ : 120 000 €, avec la possibilité d'emprunter 50 000 € de plus.
+- Trésorerie de départ : 90 000 € (mise à jour du 2026-12-06), avec la possibilité d'emprunter 50 000 € de plus.
 - Un pack de prises « starter » offert (≈ 80 prises de toutes couleurs, sans volumes).
 - Pas d'employé : le joueur ouvre lui-même. Le premier ouvreur se recrute vers la semaine 3 ou 4.
 

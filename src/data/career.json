@@ -18,7 +18,7 @@
         { "metric": "walls", "value": 2, "label": "2 pans" },
         { "metric": "stars", "value": 3, "label": "réputation 3 ★" }
       ],
-      "reward": { "unlocks": ["annex:cafe", "annex:crossfit", "competitions"], "packs": { "standard": 1 }, "moneyCents": 1000000 }
+      "reward": { "unlocks": ["staff:ouvreur", "annex:cafe", "annex:crossfit", "competitions"], "packs": { "standard": 1 }, "moneyCents": 1000000 }
     },
     {
       "name": "Salle qui compte",
@@ -66,7 +66,8 @@
     "groups": "Réservations de groupes",
     "competitions": "Compétitions",
     "extension:est": "1er agrandissement",
-    "extension:est2": "2e agrandissement"
+    "extension:est2": "2e agrandissement",
+    "staff:ouvreur": "Ouvreurs salariés"
   },
   "free": { "minBudgetCents": 3000000, "maxBudgetCents": 100000000, "startPacks": { "standard": 2 } },
   "careerStartPacks": { "standard": 1 },

@@ -102,7 +102,7 @@
     "leaveFatigue": 0.85,
     "leaveMood": 0.2,
     "reviewChance": 0.3,
-    "complaintThreshold": 0.6,
+    "complaintThreshold": 0.9,
     "settingNoiseSd": 0.6,
     "reputationWindow": 100,
     "startStars": 3,

@@ -1,4 +1,5 @@
 import { L, tr } from './i18n';
+import { isUnlocked, lockReason } from '../sim/career';
 import { ActiveEffects } from './AgendaUi';
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../sim/game';
@@ -146,7 +147,11 @@ function Hiring({ game, tools }: { game: Game; tools: ToolController }) {
               <b>{formatMoney(c.salaryMonthCents)} {tr(" brut")}</b>
             </div>
             <span class="muted small">{tr("soit ")}{formatMoney(employerMonthCost(c))} {tr(" / mois pour la salle")}</span>
-            <button class="primary" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>{tr("Embaucher")}</button>
+            {c.role === 'ouvreur' && !isUnlocked(game.state, 'staff:ouvreur') ? (
+              <button disabled title={lockReason('staff:ouvreur')}>🔒 {tr("Embaucher")}</button>
+            ) : (
+              <button class="primary" onClick={() => tools.run({ type: 'hire', candidateId: c.id })}>{tr("Embaucher")}</button>
+            )}
           </div>
         ))}
       </div>

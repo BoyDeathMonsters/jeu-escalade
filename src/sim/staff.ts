@@ -5,6 +5,7 @@ import { notify } from './inbox';
 import { cannotAfford, changeMoney, euros } from './money';
 import { chance, nextFloat, nextInt } from './rng';
 import { autoSetBloc } from './autoSetter';
+import { isUnlocked, lockReason } from './career';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, dayOfWeek, DAYS_PER_WEEK, OPEN_MINUTE } from './time';
 import { returnHolds, stockCount } from './upkeep';
@@ -326,6 +327,7 @@ export const STAFF_HANDLERS = {
     const c = st.candidates.find((x) => x.id === candidateId);
     if (!c) return fail('Candidat introuvable');
     if (game.state.gym.money < 0) return fail('Embauche impossible à découvert');
+    if (c.role === 'ouvreur' && !isUnlocked(game.state, 'staff:ouvreur')) return fail(lockReason('staff:ouvreur'));
     st.candidates = st.candidates.filter((x) => x !== c);
     st.employees.push({ ...c, hiredDay: game.state.time.day, morale: data.morale.start, fatigue: 0, weekMinutes: 0, overtimeWeeks: 0 });
     notify(game, 'info', `${c.name} rejoint l'équipe (${data.roles[c.role].label.toLowerCase()}, ${euros(c.salaryMonthCents)} brut/mois).`);

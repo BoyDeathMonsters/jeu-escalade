@@ -277,7 +277,7 @@ export function attemptDurationMs(handMoves: number): number {
  * et qu'il s'en approche). Si elle sort nettement de la tranche de la couleur, il râle.
  */
 export function gradeComplaint(r: RngState, scale: GradeScale, b: Bloc, level: number): string | null {
-  const felt = trueGrade(b) + nextNormal(r, 0, 0.35 + 0.1 * Math.abs(trueGrade(b) - level));
+  const felt = trueGrade(b) + nextNormal(r, 0, 0.3 + 0.05 * Math.abs(trueGrade(b) - level));
   const [lo, hi] = colorRange(scale, gradeColorOf(b));
   const color = COLOR_INFO[gradeColorOf(b)].label.toLowerCase();
   if (felt > hi + BEHAVIOUR.complaintThreshold) return pick(r, [`Trop dur pour un ${color} !`, `Ce ${color} est sous-coté…`, `${b.name} : vraiment pas un ${color}`]);
@@ -292,11 +292,12 @@ export function moodOf(value: number): Mood {
 }
 
 export function starsFor(mood: number): number {
-  return Math.max(1, Math.min(5, Math.round(1 + 4 * mood)));
+  return Math.max(1, Math.min(5, Math.round(1.2 + 4 * mood)));
 }
 
 export function reviewText(r: RngState, c: Pick<Client, 'mood' | 'sends' | 'complaints'>, noBloc: boolean): string {
-  if (c.complaints.length) return c.complaints[0] as string;
+  // Une plainte de cotation ne fait le texte de l'avis que si la séance a déçu
+  if (c.complaints.length && starsFor(c.mood) <= 3) return c.complaints[0] as string;
   if (noBloc) return 'Pas assez de blocs à mon niveau';
   if (c.mood >= 0.75) return pick(r, ['Super ouverture, on revient !', 'Blocs variés, très bonne ambiance', 'Top, des blocs pour tout le monde']);
   if (c.mood >= 0.5) return c.sends.length ? pick(r, ['Sympa, quelques bons blocs', 'Bonne session']) : 'Correct, mais rien enchaîné';
