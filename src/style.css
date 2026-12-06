@@ -529,3 +529,15 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 .summary-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0; font-size: 13px; }
 .summary-line b { margin-left: auto; font-size: 15px; }
 .summary-line .bad, .summary-line b.bad { color: #b8382f; }
+
+/* Prestige (12.18) */
+.prestige-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.prestige-ready { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.prestige-tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+.prestige-tree .branch h4 { margin: 0 0 6px; }
+.prestige-tree .node { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--bg); margin-bottom: 6px; border: 1px solid var(--line); }
+.prestige-tree .node.has { border-color: #f2c230; background: #fff8e1; }
+.prestige-tree .node.locked { opacity: .55; }
+.prestige-tree .node .name { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.prestige-tree .node .name em { font-style: normal; font-size: 12px; color: var(--muted); }
+.prestige-tree .node .lvl { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }

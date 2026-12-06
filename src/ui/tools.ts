@@ -25,6 +25,7 @@ import { Store } from './store';
 import type { StaffTab } from './StaffUi';
 import type { AgendaTab } from './AgendaUi';
 import { zoneEffect } from './effects';
+import type { NewGameChoice } from './StartScreen';
 import { L } from './i18n';
 import type { ProgressTab } from './ProgressUi';
 
@@ -232,6 +233,9 @@ export class ToolController {
   setShop(open: boolean): void {
     this.ui.set({ shopOpen: open, message: null });
   }
+
+  /** Nouvelle partie (prestige, 12.18) : branché par main.tsx. */
+  newGameHandler: ((choice: NewGameChoice) => void) | null = null;
 
   /** Position à l'écran d'un point de la salle (tutoriel). */
   worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {

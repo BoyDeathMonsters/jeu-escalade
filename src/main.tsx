@@ -53,6 +53,7 @@ const game = installSystems(
         budgetCents: chosen.budgetCents,
         gymName: chosen.gymName,
         pseudo: chosen.pseudo,
+        prestige: chosen.prestige,
       }),
 );
 const driver = new TimeDriver(game);
@@ -92,6 +93,7 @@ function newGame(choice: NewGameChoice): void {
 // ---------- Boucle d'affichage ----------
 const scene = new GymScene(document.getElementById('viewport') as HTMLElement, game.state);
 const tools = new ToolController(game, scene);
+tools.newGameHandler = (c) => newGame(c);
 game.bus.on('fx:money', ({ cents, x, z }) => {
   if (x !== undefined && z !== undefined) scene.moneyFx(x, z, cents);
   if (cents > 0) sound.cash();

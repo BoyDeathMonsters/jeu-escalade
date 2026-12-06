@@ -1,0 +1,25 @@
+{
+  "comment": "Prestige (12.18). Une fois la carrière terminée, on recommence une salle de zéro et on gagne des points de prestige à dépenser dans cet arbre. Chaque compétence a un niveau max ; le niveau n coûte n points. 'requires' : il faut au moins 1 niveau dans la compétence indiquée. 'start' : l'effet joue au départ de la prochaine salle.",
+  "points": { "base": 5, "perMembers": 150, "perHalfStarAbove": 3.5, "perRevenueCents": 100000000, "maxPerRun": 15 },
+  "branches": [
+    { "id": "clients", "icon": "👥", "label": "Clients" },
+    { "id": "ambiance", "icon": "😊", "label": "Ambiance" },
+    { "id": "gestion", "icon": "💼", "label": "Gestion" },
+    { "id": "ouverture", "icon": "🧗", "label": "Ouverture" }
+  ],
+  "nodes": [
+    { "id": "frequentation", "branch": "clients", "icon": "🚪", "label": "Fréquentation", "kind": "arrivals", "perLevel": 0.05, "max": 5, "unit": "pct" },
+    { "id": "fidelite", "branch": "clients", "icon": "💳", "label": "Abonnés fidèles", "kind": "churn", "perLevel": 0.06, "max": 5, "unit": "pctLess", "requires": "frequentation" },
+    { "id": "adhesion", "branch": "clients", "icon": "📝", "label": "Abonnements", "kind": "join", "perLevel": 0.08, "max": 5, "unit": "pct", "requires": "fidelite" },
+    { "id": "humeur", "branch": "ambiance", "icon": "😊", "label": "Humeur", "kind": "mood", "perLevel": 0.02, "max": 5, "unit": "pts" },
+    { "id": "reputation", "branch": "ambiance", "icon": "⭐", "label": "Réputation de départ", "kind": "startStars", "perLevel": 0.2, "max": 5, "unit": "stars", "requires": "humeur", "start": true },
+    { "id": "annexes", "branch": "ambiance", "icon": "☕", "label": "Recettes des annexes", "kind": "annexes", "perLevel": 0.08, "max": 5, "unit": "pct", "requires": "humeur" },
+    { "id": "capital", "branch": "gestion", "icon": "💰", "label": "Argent de départ", "kind": "startMoney", "perLevel": 0.2, "max": 5, "unit": "pct", "start": true },
+    { "id": "loyer", "branch": "gestion", "icon": "🏠", "label": "Loyer", "kind": "rent", "perLevel": 0.05, "max": 4, "unit": "pctLess", "requires": "capital", "start": true },
+    { "id": "salaires", "branch": "gestion", "icon": "👷", "label": "Salaires", "kind": "salaries", "perLevel": 0.05, "max": 4, "unit": "pctLess", "requires": "capital" },
+    { "id": "prises", "branch": "ouverture", "icon": "🛒", "label": "Prix des prises", "kind": "holdsPrice", "perLevel": 0.06, "max": 5, "unit": "pctLess" },
+    { "id": "rapide", "branch": "ouverture", "icon": "⚡", "label": "Ouverture rapide", "kind": "quickSet", "perLevel": 1.5, "max": 5, "unit": "secondsLess" },
+    { "id": "ouvreurs", "branch": "ouverture", "icon": "🧗", "label": "Ouvreurs plus rapides", "kind": "setterSpeed", "perLevel": 1, "max": 4, "unit": "blocs", "requires": "rapide" },
+    { "id": "packs", "branch": "ouverture", "icon": "🎴", "label": "Packs de pros au départ", "kind": "startPacks", "perLevel": 1, "max": 3, "unit": "packs", "requires": "prises", "start": true }
+  ]
+}

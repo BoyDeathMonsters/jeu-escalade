@@ -4,16 +4,18 @@ import { CAREER, careerMetrics, goalsStatus, isUnlocked, TIERS, unlockTier, type
 import type { Game } from '../sim/game';
 import { countryCode, managerXpFor, PACK_TYPES, proBonusValue, proDef, PRO_DEFS, PROS, proSlots, RARITIES, type Opening, type ProDef } from '../sim/pros';
 import { formatMoney } from './format';
+import { canPrestige, emptyPrestige, nextPrestige, nodeCost, nodeLocked, PRESTIGE, PRESTIGE_NODES, prestigeMaxed, prestigePointsFor, type PrestigeNode } from '../sim/prestige';
 import { sound } from '../audio';
 import { useModal } from './StatsUi';
 import { useStore } from './store';
 import type { ToolController } from './tools';
 
-export type ProgressTab = 'carriere' | 'pros' | 'packs';
+export type ProgressTab = 'carriere' | 'pros' | 'packs' | 'prestige';
 const TABS: [ProgressTab, string][] = [
   ['carriere', '🎯 Carrière'],
   ['pros', '⭐ Pros'],
   ['packs', '🎴 Packs'],
+  ['prestige', '🏆 Prestige'],
 ];
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
@@ -43,6 +45,7 @@ export function ProgressModal({ game, tools }: { game: Game; tools: ToolControll
         {ui.message && <p class="error-box">⚠ {ui.message}</p>}
         {tab === 'carriere' && <CareerTab game={game} />}
         {tab === 'pros' && <ProsTab game={game} tools={tools} />}
+        {tab === 'prestige' && <PrestigeTab game={game} tools={tools} />}
         {tab === 'packs' && (
           <PacksTab
             game={game}
@@ -241,5 +244,95 @@ function PackOpening({ opening, onClose }: { opening: Opening; onClose: () => vo
         <span class="muted">{all ? L('Clique pour fermer', 'Click to close') : L('Clique pour retourner la carte suivante', 'Click to flip the next card')}</span>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Prestige (12.18)
+
+function effectText(n: PrestigeNode, level: number): string {
+  const v = n.perLevel * Math.max(1, level);
+  const nb = (x: number) => (Math.round(x * 10) / 10).toLocaleString('fr-FR');
+  switch (n.unit) {
+    case 'pct':
+      return `+${Math.round(v * 100)} %`;
+    case 'pctLess':
+      return `−${Math.round(v * 100)} %`;
+    case 'pts':
+      return L(`humeur +${Math.round(v * 100)}`, `mood +${Math.round(v * 100)}`);
+    case 'stars':
+      return L(`+${nb(v)} ★ au départ`, `+${nb(v)} ★ at start`);
+    case 'secondsLess':
+      return `−${nb(v)} s`;
+    case 'blocs':
+      return L(`+${nb(v)} bloc/j`, `+${nb(v)} problem/day`);
+    case 'packs':
+      return L(`+${nb(v)} pack`, `+${nb(v)} pack`);
+  }
+}
+
+function PrestigeTab({ game, tools }: { game: Game; tools: ToolController }) {
+  const s = game.state;
+  const p = s.prestige ?? emptyPrestige();
+  const ready = canPrestige(s);
+  const gain = prestigePointsFor(s);
+  const doPrestige = () => {
+    if (!tools.newGameHandler) return;
+    const ok = confirm(
+      L(
+        `Prestige : ta salle repart de zéro (argent, murs, clients), tu gardes tes compétences et gagnes ${gain} points. Continuer ?`,
+        `Prestige: your gym restarts from scratch (money, walls, customers); you keep your skills and earn ${gain} points. Continue?`,
+      ),
+    );
+    if (ok) tools.newGameHandler({ difficulty: s.finance.difficulty, mode: 'carriere', gymName: s.gym.name, pseudo: s.player?.pseudo, prestige: nextPrestige(s) });
+  };
+  return (
+    <section class="prestige">
+      <div class="prestige-head">
+        <div>
+          <b>🏆 {L('Prestige', 'Prestige')} {p.level}</b>
+          <span class="muted"> · {p.points} {L('point(s) à dépenser', 'point(s) to spend')}</span>
+        </div>
+        {prestigeMaxed(p) && <span class="pos">✨ {L('Arbre au maximum', 'Tree maxed out')}</span>}
+      </div>
+      {s.career?.mode !== 'carriere' ? (
+        <p class="card muted">{L('Le prestige se joue en mode carrière.', 'Prestige is played in career mode.')}</p>
+      ) : ready ? (
+        <div class="card prestige-ready">
+          <span>{L(`Carrière finie ! Recommence une salle avec tes bonus : +${gain} points.`, `Career done! Start a new gym with your bonuses: +${gain} points.`)}</span>
+          <button class="primary" onClick={doPrestige}>🏆 {L('Faire un prestige', 'Prestige now')}</button>
+        </div>
+      ) : (
+        <p class="card muted">
+          {L(`Termine les ${TIERS.length} paliers de la carrière pour faire un prestige (palier ${s.career.tier} / ${TIERS.length}).`, `Finish the ${TIERS.length} career tiers to prestige (tier ${s.career.tier} / ${TIERS.length}).`)}
+        </p>
+      )}
+      <div class="prestige-tree">
+        {PRESTIGE.branches.map((b) => (
+          <div key={b.id} class="branch">
+            <h4>{b.icon} {tr(b.label)}</h4>
+            {PRESTIGE_NODES.filter((n) => n.branch === b.id).map((n) => {
+              const lvl = p.tree[n.id] ?? 0;
+              const cost = nodeCost(p, n);
+              const locked = nodeLocked(p, n);
+              return (
+                <div key={n.id} class={`node ${lvl ? 'has' : ''} ${locked ? 'locked' : ''}`} title={n.start ? L('S’applique à la prochaine salle', 'Applies to the next gym') : undefined}>
+                  <span class="ico">{locked ? '🔒' : n.icon}</span>
+                  <span class="name">
+                    <b>{tr(n.label)}</b>
+                    <em>{lvl ? effectText(n, lvl) : effectText(n, 1)} {lvl ? '' : L('(niv. 1)', '(lvl 1)')}{n.start ? ' ⏭' : ''}</em>
+                  </span>
+                  <span class="lvl">{lvl}/{n.max}</span>
+                  {cost !== null && (
+                    <button disabled={locked || p.points < cost} onClick={() => tools.run({ type: 'buyPrestige', node: n.id })}>
+                      +{cost}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

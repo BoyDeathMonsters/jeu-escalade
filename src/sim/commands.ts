@@ -24,6 +24,7 @@ import { STAFF_HANDLERS, type StaffCommand } from './staff';
 import { EXTENSION_HANDLERS, type ExtensionCommand } from './extension';
 import { AGENDA_HANDLERS, type AgendaCommand } from './agenda';
 import { PROS_HANDLERS, type ProsCommand } from './pros';
+import { PRESTIGE_HANDLERS, type PrestigeCommand } from './prestige';
 import { isUnlocked, lockReason } from './career';
 import { isAnnex } from './annexes';
 import { UPKEEP_HANDLERS, type UpkeepCommand } from './upkeep';
@@ -57,7 +58,8 @@ export type Command =
   | StaffCommand
   | ExtensionCommand
   | AgendaCommand
-  | ProsCommand;
+  | ProsCommand
+  | PrestigeCommand;
 
 /** Frais de déplacement d'un pan ou d'une zone (part de son prix). */
 const MOVE_FEE = 0.1;
@@ -88,6 +90,7 @@ export const COMMAND_HANDLERS: Handlers = {
   ...EXTENSION_HANDLERS,
   ...AGENDA_HANDLERS,
   ...PROS_HANDLERS,
+  ...PRESTIGE_HANDLERS,
   setSpeed(game, { speed }) {
     if (!isValidSpeed(speed)) return fail(`Vitesse : un nombre entier de ×1 à ×${MAX_SPEED}`);
     if (game.state.clock.speed !== speed) {

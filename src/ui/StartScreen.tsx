@@ -5,6 +5,7 @@ import type { Game } from '../sim/game';
 import type { GameMode } from '../sim/career';
 import { formatMoney } from './format';
 import { L, tr } from './i18n';
+import type { PrestigeState } from '../sim/prestige';
 
 export interface NewGameChoice {
   difficulty: Difficulty;
@@ -12,6 +13,8 @@ export interface NewGameChoice {
   budgetCents?: number;
   gymName?: string;
   pseudo?: string;
+  /** Prestige gardé de la salle précédente (12.18). */
+  prestige?: PrestigeState;
 }
 
 const PSEUDO_KEY = 'crux-pseudo';

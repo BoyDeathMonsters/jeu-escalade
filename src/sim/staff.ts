@@ -6,6 +6,7 @@ import { cannotAfford, changeMoney, euros } from './money';
 import { chance, nextFloat, nextInt } from './rng';
 import { autoSetBloc } from './autoSetter';
 import { isUnlocked, lockReason } from './career';
+import { prestigeBonus } from './prestige';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, dayOfWeek, DAYS_PER_WEEK, OPEN_MINUTE } from './time';
 import { returnHolds, stockCount } from './upkeep';
@@ -225,7 +226,7 @@ export class StaffSystem implements System {
   }
 
   private paySalaries(game: Game): void {
-    const total = game.state.staff.employees.reduce((a, e) => a + dailySalaryCost(e), 0);
+    const total = Math.round(game.state.staff.employees.reduce((a, e) => a + dailySalaryCost(e), 0) * (1 - prestigeBonus(game.state, 'salaries')));
     if (total) changeMoney(game, -total, 'Salaires (au jour)', 'salaires');
   }
 
@@ -258,7 +259,7 @@ export class StaffSystem implements System {
       return;
     }
     if (job.blocs.length && crew.length) {
-      job.progress += crew.reduce((a, e) => a + e.speed, 0) / data.setting.minutesPerBlocAtSpeed1;
+      job.progress += crew.reduce((a, e) => a + e.speed + prestigeBonus(s, 'setterSpeed'), 0) / data.setting.minutesPerBlocAtSpeed1;
       while (job.progress >= 1 && job.blocs.length) {
         job.progress -= 1;
         const color = job.blocs.shift()!;

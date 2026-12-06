@@ -7,6 +7,7 @@ import { cannotAfford, changeMoney, moneyFx } from './money';
 import { nextFloat, nextInt, type RngState } from './rng';
 import type { GameState } from './state';
 import { CLOSE_MINUTE, isOpen, OPEN_MINUTE } from './time';
+import { prestigeBonus, type PrestigeKind } from './prestige';
 
 /**
  * Grimpeurs pros (9.5) : une collection de pros (vrais noms), chacun avec une rareté liée à son niveau
@@ -86,6 +87,8 @@ export function proBonus(state: GameState, kind: BonusKind): number {
     const own = p.owned.find((o) => o.id === id);
     if (def && own && def.bonus === kind) sum += proBonusValue(def, own.level);
   }
+  // Prestige (12.18) : ses bonus s'ajoutent à ceux des pros
+  if (kind === 'arrivals' || kind === 'churn' || kind === 'join' || kind === 'mood' || kind === 'annexes') sum += prestigeBonus(state, kind as PrestigeKind);
   return kind === 'churn' ? Math.min(0.8, sum) : sum;
 }
 

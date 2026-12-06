@@ -11,6 +11,7 @@ import { HoldIcon, HoldShape } from './HoldIcon';
 import { WallEditorView, type EditorHandlers, type EditorSceneState, type WallHit } from '../render/wallEditorView';
 import { useStore } from './store';
 import STAFF_DATA from '../data/staff.json';
+import { prestigeBonus } from '../sim/prestige';
 import type { ToolController } from './tools';
 
 const STAFF_SETTING = STAFF_DATA.setting;
@@ -393,7 +394,7 @@ export function WallEditor({ game, tools }: { game: Game; tools: ToolController 
             ) : (
               <>
                 <HoldToSet
-                  seconds={STAFF_SETTING.quickSetSeconds}
+                  seconds={Math.max(2, STAFF_SETTING.quickSetSeconds - prestigeBonus(state, 'quickSet'))}
                   onDone={() => {
                     const res = game.dispatch({ type: 'quickSetBloc', wallId: wall.id, color: pick });
                     if (res.ok) tools.updateEditor({ blocId: res.id ?? null, model: null });

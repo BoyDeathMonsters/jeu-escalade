@@ -1,4 +1,5 @@
 import ALEAS from '../data/aleas.json';
+import { prestigeBonus } from './prestige';
 import DATA from '../data/agenda.json';
 import STAFF_DATA from '../data/staff.json';
 import { gymStatus, zoneRect } from './building';
@@ -179,7 +180,7 @@ export function modifierValue(state: GameState, kind: ModifierKind): number {
 
 /** Prix des prises avec la promo éventuelle d'un fournisseur. */
 export function holdsPrice(state: GameState, cents: number): number {
-  return Math.round(cents * modifierValue(state, 'holdsPrice'));
+  return Math.round(cents * modifierValue(state, 'holdsPrice') * (1 - prestigeBonus(state, 'holdsPrice')));
 }
 
 function moneyEffect(game: Game, cents: number, label: string): void {

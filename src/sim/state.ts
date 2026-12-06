@@ -11,6 +11,7 @@ import { emptyInbox, type Inbox } from './inbox';
 import { emptyStaff, type Job, type Staff } from './staff';
 import { emptyAgenda, type Agenda } from './agenda';
 import { CAREER, emptyCareer, type Career, type GameMode } from './career';
+import { prestigeBonus, type PrestigeState } from './prestige';
 import { emptyPros, type ProsState } from './pros';
 
 /** Multiplicateur de temps : ×1 = temps réel. Boutons rapides ×1, ×3, ×10, ou un multiple libre (×56, ×100…). */
@@ -85,6 +86,8 @@ export interface GameState {
   stats: { days: DayStats[]; weeks: WeekStats[] };
   /** Le joueur (12.8) : pseudo pour un futur classement entre amis. */
   player?: { pseudo: string };
+  /** Prestige (12.18) : gardé d'une salle à l'autre. */
+  prestige?: PrestigeState;
 }
 
 /** Nouvelle partie : mode carrière ou libre ; en libre, budget de départ au choix. */
@@ -94,6 +97,8 @@ export interface NewGameOptions {
   /** Page d'accueil (12.8) : nom de la salle et pseudo du joueur. */
   gymName?: string;
   pseudo?: string;
+  /** Prestige gardé de la salle précédente. */
+  prestige?: PrestigeState;
 }
 
 export interface StartTime {
@@ -116,23 +121,32 @@ export function createInitialState(
   const D = DIFFICULTIES[difficulty];
   const budget = mode === 'libre' && opts.budgetCents ? Math.max(CAREER.free.minBudgetCents, Math.min(CAREER.free.maxBudgetCents, opts.budgetCents)) : D.startMoneyCents;
   const building = defaultBuilding();
-  building.rentPerMonthCents = Math.round((building.rentPerMonthCents * D.rentFactor) / 100) * 100;
+  const pr = { prestige: opts.prestige };
+  building.rentPerMonthCents = Math.round((building.rentPerMonthCents * D.rentFactor * (1 - prestigeBonus(pr, 'rent'))) / 100) * 100;
+  const reputation = initialReputation();
+  if (opts.prestige) {
+    reputation.recent = reputation.recent.map((x) => Math.min(5, x + prestigeBonus(pr, 'startStars')));
+    reputation.stars = reputation.recent.reduce((a, b) => a + b, 0) / reputation.recent.length;
+  }
+  const pros = emptyPros(mode === 'libre' ? CAREER.free.startPacks : CAREER.careerStartPacks);
+  pros.packs.standard += prestigeBonus(pr, 'startPacks');
   return {
     seed,
     rng: createRng(seed),
     time: { tick: 0, day: start.day, minute: start.minute },
     clock: { speed: 1, paused: false, carryMs: 0 },
     building,
-    gym: { name: opts.gymName?.trim().slice(0, 40) || balance.start.gymName, money: budget, walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation: initialReputation(), nextId: 1 },
+    gym: { name: opts.gymName?.trim().slice(0, 40) || balance.start.gymName, money: Math.round(budget * (1 + prestigeBonus(pr, 'startMoney'))), walls: [], zones: [], decor: [], holdStock: starterStock(), dirtyStock: {}, washing: null, holds: [], blocs: [], gradeScale: defaultGradeScale(), reputation, nextId: 1 },
     finance: initialFinance(difficulty),
     staff: emptyStaff(),
     jobs: [],
     inbox: emptyInbox(),
     agenda: emptyAgenda(start.day),
     career: emptyCareer(mode),
-    pros: emptyPros(mode === 'libre' ? CAREER.free.startPacks : CAREER.careerStartPacks),
+    pros,
     clients: [],
     stats: { days: [], weeks: [] },
     ...(opts.pseudo?.trim() ? { player: { pseudo: opts.pseudo.trim().slice(0, 24) } } : {}),
+    ...(opts.prestige ? { prestige: structuredClone(opts.prestige) } : {}),
   };
 }
