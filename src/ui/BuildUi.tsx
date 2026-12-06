@@ -47,7 +47,7 @@ import { WALL_PRESETS, type ToolController, type ToolKind } from './tools';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 const fmtM = (x: number) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR')} m`;
-const BASE_ICONS: Record<string, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️' };
+const BASE_ICONS: Record<string, string> = { accueil: '🛎️', vestiaire: '🚿', repos: '🛋️', escalier: '🪜' };
 const zoneIcon = (t: ZoneType) => BASE_ICONS[t] ?? ANNEXES[t]?.icon ?? '▫️';
 
 export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) {
@@ -93,6 +93,7 @@ export function BuildUi({ game, tools }: { game: Game; tools: ToolController }) 
       {ui.agendaOpen && <AgendaModal game={game} tools={tools} />}
       {ui.settingsOpen && <SettingsModal game={game} tools={tools} />}
       <Tutorial game={game} tools={tools} />
+      <LevelSwitch game={game} tools={tools} />
       {ui.progressOpen && <ProgressModal game={game} tools={tools} />}
       {ui.extensionOpen && <ExtensionModal game={game} tools={tools} />}
     </>
@@ -112,6 +113,7 @@ interface MenuEntry {
 const BUILD_MENU: MenuEntry[] = [
   { tool: 'wall', icon: '🧗', label: 'Pan de bloc', key: 'M' },
   ...ZONE_TYPES.map((z): MenuEntry => ({ tool: 'zone', zone: z, icon: zoneIcon(z), label: tr(zoneDef(z).label) })),
+  { tool: 'zone', zone: 'escalier', icon: '🪜', label: 'Escalier' },
   { tool: 'decor', icon: '🧹', label: 'Brosses', key: 'B' },
   { tool: 'demolish', icon: '🔨', label: 'Démolir', key: 'X' },
   { section: 'Annexes', tool: 'select', icon: '', label: 'Annexes' },
@@ -148,7 +150,7 @@ function Toolbar({ game, tools }: { game: Game; tools: ToolController }) {
     <nav class="dock" aria-label={tr("Outils")} ref={ref}>
       {open && (
         <ul class="dock-menu" role="menu">
-          {BUILD_MENU.map((m) =>
+          {BUILD_MENU.filter((m) => m.zone !== 'escalier' || (game.state.building.floors?.length ?? 0) > 0).map((m) =>
             m.section ? (
               <li key={tr(m.label)} class="menu-section">{tr(m.section)}</li>
             ) : (
@@ -625,5 +627,22 @@ function ExpectedAttendance({ game }: { game: Game }) {
       {s.gym.reputation.stars.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ★
       {n < 10 && <b> {tr(" · Ouvre plus de blocs pour attirer du monde")}</b>}
     </div>
+  );
+}
+
+/** Étages (11.4) : choisir le niveau regardé et construit (aussi avec Page préc. / Page suiv.). */
+function LevelSwitch({ game, tools }: { game: Game; tools: ToolController }) {
+  const ui = useStore(tools.ui);
+  const floors = game.state.building.floors ?? [];
+  if (!floors.length || ui.editor) return null;
+  const levels = [...floors.map((_, i) => i + 1).reverse(), 0];
+  return (
+    <nav class="level-switch" aria-label={L('Niveau', 'Level')}>
+      {levels.map((l) => (
+        <button key={l} class={ui.viewLevel === l ? 'active' : ''} onClick={() => tools.setViewLevel(l)} title={L('Page préc. / Page suiv. pour changer de niveau', 'Page Up / Page Down to switch level')}>
+          {l === 0 ? L('RDC', 'Ground') : L(`Étage ${l}`, `Floor ${l}`)}
+        </button>
+      ))}
+    </nav>
   );
 }

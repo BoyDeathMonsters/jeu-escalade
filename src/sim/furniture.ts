@@ -314,6 +314,7 @@ export function zoneLayout(state: GameState, zone: ZoneSpec): ZoneLayout {
   if (isAnnex(zone.type)) return { ...annexItems(zone), seats: [] };
   if (zone.type === 'accueil') return { ...deskItems(state, zone), seats: [] };
   if (zone.type === 'vestiaire') return { ...lockerItems(state, zone), seats: [] };
+  if (zone.type === 'escalier') return { items: [], seats: [], spots: [] }; // les marches sont dessinées à part
   const { kind, items } = restItems(state, zoneRect(zone));
   return { kind, items, seats: items.filter((i) => i.kind === 'bench').flatMap(benchSeats), spots: [] };
 }

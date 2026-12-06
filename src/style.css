@@ -541,3 +541,10 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 .prestige-tree .node .name { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
 .prestige-tree .node .name em { font-style: normal; font-size: 12px; color: var(--muted); }
 .prestige-tree .node .lvl { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+
+/* Étages (11.4) */
+.level-switch { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 12; display: flex; flex-direction: column; gap: 4px; }
+.level-switch button { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+.level-switch button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.floors { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.floors h4 { margin: 0 0 6px; }

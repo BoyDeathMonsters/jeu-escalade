@@ -9,6 +9,7 @@ import { ENV_COLORS } from './palette';
 import { buildWallMesh, type GhostState } from './wallMesh';
 import { animateBoard, buildZoneMesh } from './zoneMesh';
 import { batchStatic } from './batch';
+import { FLOORS, floorHeight, LEVEL_STRIDE, levelCount, levelOfZ, levelRect, stairsOf } from '../sim/levels';
 import { zoneLayout } from '../sim/furniture';
 import { buildDecorMesh } from './decorMesh';
 import { MoneyFx } from './moneyFx';
@@ -48,6 +49,10 @@ export class GymScene {
   private elapsed = 0;
   private boards: { obj: THREE.Object3D; zoneId: number }[] = [];
   private readonly money: MoneyFx;
+  /** Étages (11.4) : le niveau regardé ; chaque niveau est un groupe décalé en hauteur. */
+  private viewLevel = 0;
+  private levelGroups: THREE.Group[] = [];
+  private floorH = 4.85;
 
   constructor(private readonly container: HTMLElement, state: GameState) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -200,10 +205,44 @@ export class GymScene {
     if (this.lastState) this.syncWorld(this.lastState);
   }
 
+  /** Groupe d'un niveau : il remonte de L étages et ramène le plan virtuel (z + L × 100) à sa place. */
+  private levelGroup(L: number): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(0, L * this.floorH, -L * LEVEL_STRIDE);
+    g.userData.levelIndex = L;
+    return g;
+  }
+
+  /** Change le niveau regardé : on voit celui-ci et ceux du dessous ; la caméra suit en hauteur. */
+  setViewLevel(level: number): void {
+    const b = this.lastState?.building;
+    const max = b ? levelCount(b) - 1 : 0;
+    const L = Math.max(0, Math.min(max, level));
+    const dy = (L - this.viewLevel) * this.floorH;
+    this.viewLevel = L;
+    this.rig.controls.target.y += dy;
+    this.rig.camera.position.y += dy;
+    this.floorPlane.constant = -L * this.floorH;
+    this.applyLevelVisibility();
+  }
+
+  get level(): number {
+    return this.viewLevel;
+  }
+
+  private applyLevelVisibility(): void {
+    this.levelGroups.forEach((g, i) => (g.visible = i <= this.viewLevel));
+  }
+
   syncWorld(state: GameState): void {
     this.lastState = state;
     disposeTree(this.world);
     this.world.clear();
+    this.floorH = floorHeight(state.building);
+    this.levelGroups = Array.from({ length: levelCount(state.building) }, (_, L) => this.levelGroup(L));
+    this.world.add(...this.levelGroups);
+    const put = (o: THREE.Object3D) => (this.levelGroups[levelOfZ(o.position.z)] ?? this.levelGroups[0]!).add(o);
+    for (let L = 1; L < this.levelGroups.length; L++) this.levelGroups[L]!.add(buildFloorShell(state, L));
     const nav = computeNav(state);
     const labels = new Map(state.gym.blocs.filter((b) => b.label).map((b) => [b.id, COLOR_INFO[b.label!].hex]));
     const LETTERS: Record<string, string> =
@@ -212,17 +251,23 @@ export class GymScene {
         : { jaune: 'J', vert: 'V', bleu: 'B', rouge: 'R', noir: 'N', violet: 'Vi', blanc: 'Bc' };
     const letters = this.colorblind ? new Map(state.gym.blocs.map((b) => [b.id, LETTERS[b.label ?? b.color] ?? '?'])) : undefined;
     for (const w of state.gym.walls)
-      this.world.add(
-        buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels, closed: w.closed, letters }),
-      );
-    for (const z of state.gym.zones) this.world.add(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
-    for (const d of state.gym.decor) this.world.add(buildDecorMesh(d, { id: d.id }));
+      put(buildWallMesh(w, { id: w.id, issues: wallIssues(state, w, nav), holds: state.gym.holds.filter((h) => h.wallId === w.id), labels, closed: w.closed, letters }));
+    for (const z of state.gym.zones) put(buildZoneMesh(z, { id: z.id, layout: zoneLayout(state, z) }));
+    for (const d of state.gym.decor) put(buildDecorMesh(d, { id: d.id }));
     this.boards = [];
     this.world.traverse((o) => {
       if (o.userData.boardZone !== undefined) this.boards.push({ obj: o, zoneId: o.userData.boardZone as number });
     });
-    // Décor fixe fusionné par matériau (12.17) : beaucoup moins d'appels de dessin
-    this.world.add(batchStatic(this.world));
+    // Décor fixe fusionné par matériau (12.17) : beaucoup moins d'appels de dessin, niveau par niveau
+    for (const g of this.levelGroups) g.add(batchStatic(g));
+    if (this.viewLevel > this.levelGroups.length - 1) this.setViewLevel(this.levelGroups.length - 1);
+    this.applyLevelVisibility();
+  }
+
+  /** Les fantômes et la sélection se placent au niveau de ce qu'ils montrent. */
+  private placeOverlay(group: THREE.Group, z: number): void {
+    const L = levelOfZ(z);
+    group.position.set(0, L * this.floorH, -L * LEVEL_STRIDE);
   }
 
   setGhostDecor(spec: DecorSpec, valid: boolean): void {
@@ -230,6 +275,7 @@ export class GymScene {
     if (key === this.ghostKey) return;
     this.clearGhost();
     this.ghost.add(buildDecorMesh(spec, { ghost: valid ? 'ok' : 'bad' }));
+    this.placeOverlay(this.ghost, spec.z);
     this.ghostKey = key;
   }
 
@@ -245,6 +291,7 @@ export class GymScene {
     const g = this.ghost.children[0] as THREE.Object3D;
     g.position.set(spec.x, 0, spec.z);
     g.rotation.y = (spec.rot * Math.PI) / 2;
+    this.placeOverlay(this.ghost, spec.z);
   }
 
   setGhostZone(spec: ZoneSpec | null, valid: boolean): void {
@@ -259,6 +306,7 @@ export class GymScene {
       layout = undefined; // zone trop petite pour ses meubles : pas d'aperçu
     }
     this.ghost.add(buildZoneMesh(spec, { ghost: valid ? 'ok' : 'bad', layout }));
+    this.placeOverlay(this.ghost, spec.z);
     this.ghostKey = key;
   }
 
@@ -272,6 +320,7 @@ export class GymScene {
   setSelection(rects: Rect[] | null): void {
     disposeTree(this.selection);
     this.selection.clear();
+    if (rects?.[0]) this.placeOverlay(this.selection, rects[0].minZ);
     for (const r of rects ?? []) {
       const y = 0.04;
       const g = new THREE.BufferGeometry().setFromPoints([
@@ -294,7 +343,8 @@ export class GymScene {
 
   /** Position à l'écran d'un point de la salle (tutoriel : flèche vers un endroit du sol). */
   worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
-    const v = new THREE.Vector3(x, y, z).project(this.rig.camera);
+    const L = levelOfZ(z);
+    const v = new THREE.Vector3(x, y + L * this.floorH, z - L * LEVEL_STRIDE).project(this.rig.camera);
     const r = this.canvas.getBoundingClientRect();
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, visible: Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 };
   }
@@ -302,13 +352,17 @@ export class GymScene {
   pickFloor(clientX: number, clientY: number): { x: number; z: number } | null {
     this.setRay(clientX, clientY);
     const p = this.raycaster.ray.intersectPlane(this.floorPlane, new THREE.Vector3());
-    return p ? { x: p.x, z: p.z } : null;
+    return p ? { x: p.x, z: p.z + this.viewLevel * LEVEL_STRIDE } : null;
   }
 
   pickObject(clientX: number, clientY: number): Pick | null {
     this.setRay(clientX, clientY);
     for (const hit of this.raycaster.intersectObjects(this.world.children, true)) {
       if (hit.object instanceof THREE.Sprite || hit.object instanceof THREE.Line) continue;
+      // Seuls les objets du niveau regardé se sélectionnent
+      let lv: THREE.Object3D | null = hit.object;
+      while (lv && lv.userData.levelIndex === undefined) lv = lv.parent;
+      if (lv && lv.userData.levelIndex !== this.viewLevel) continue;
       let o: THREE.Object3D | null = hit.object;
       while (o && !o.userData.pick) o = o.parent;
       if (o) return o.userData.pick as Pick;
@@ -328,7 +382,7 @@ export class GymScene {
 
   /** Billets qui volent à un endroit de la salle (paiement d'un client, construction). */
   moneyFx(x: number, z: number, cents: number): void {
-    this.money.spawn(x, z, cents);
+    this.money.spawn(x, z - levelOfZ(z) * LEVEL_STRIDE, cents);
   }
 
   /** Qualité graphique (10.4) : haute = ombres et pleine résolution ; basse = pour les petits PC. */
@@ -387,10 +441,65 @@ export class GymScene {
       const z = state.gym.zones.find((x) => x.id === b.zoneId);
       if (z) animateBoard(b.obj, z.type, z.board?.angle ?? 40, z.board?.problem ?? 1, dtMs);
     }
-    this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed);
+    this.people.sync(state, state.time.tick * 60_000 + state.clock.carryMs, this.elapsed, this.viewLevel);
     this.money.update(dtMs / 1000, this.rig.camera, this.container.clientHeight);
     this.renderer.render(this.scene, this.rig.camera);
   }
+}
+
+/**
+ * Un étage (11.4) dans le repère de son groupe (plan virtuel) : la dalle percée des trémies d'escalier,
+ * son quadrillage, et un garde-corps tout autour (on voit l'intérieur depuis la caméra iso).
+ */
+function buildFloorShell(state: GameState, L: number): THREE.Group {
+  const g = new THREE.Group();
+  g.userData.noBatch = true;
+  const b = state.building;
+  const r = levelRect(b, L)!;
+  const shape = new THREE.Shape();
+  shape.moveTo(r.minX, r.minZ);
+  shape.lineTo(r.maxX, r.minZ);
+  shape.lineTo(r.maxX, r.maxZ);
+  shape.lineTo(r.minX, r.maxZ);
+  shape.closePath();
+  for (const z of state.gym.zones.filter((x) => x.type === 'escalier' && levelOfZ(x.z) === L - 1)) {
+    const h = stairsOf(z).hole;
+    const hole = new THREE.Path();
+    hole.moveTo(h.minX, h.minZ);
+    hole.lineTo(h.minX, h.maxZ);
+    hole.lineTo(h.maxX, h.maxZ);
+    hole.lineTo(h.maxX, h.minZ);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: FLOORS.slabM, bevelEnabled: false });
+  // La forme est dessinée dans (x, z) : on la couche à plat, le dessus à y = 0
+  slabGeo.rotateX(Math.PI / 2);
+  const slab = new THREE.Mesh(slabGeo, mat(ENV_COLORS.concrete));
+  slab.receiveShadow = true;
+  g.add(slab);
+  const pts: number[] = [];
+  for (let x = r.minX; x <= r.maxX + 1e-6; x += 1) pts.push(x, 0.004, r.minZ, x, 0.004, r.maxZ);
+  for (let z = r.minZ; z <= r.maxZ + 1e-6; z += 1) pts.push(r.minX, 0.004, z, r.maxX, 0.004, z);
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), lineMat(ENV_COLORS.gridLine, 0.45)));
+  const rail = mat(ENV_COLORS.wall);
+  const W = r.maxX - r.minX;
+  const D = r.maxZ - r.minZ;
+  for (const [w, d, x, z] of [
+    [W, WALL_T, r.minX + W / 2, r.minZ - WALL_T / 2],
+    [W, WALL_T, r.minX + W / 2, r.maxZ + WALL_T / 2],
+    [WALL_T, D, r.minX - WALL_T / 2, r.minZ + D / 2],
+    [WALL_T, D, r.maxX + WALL_T / 2, r.minZ + D / 2],
+  ] as const) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, STUB_H, d), rail);
+    m.position.set(x, STUB_H / 2, z);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+  }
+  const label = textSprite(`Étage ${L}`, { bg: '#1f2430', scale: 0.8 });
+  label.position.set(r.minX + 1.2, 1.6, r.minZ + 0.5);
+  g.add(label);
+  return g;
 }
 
 /** Chantier d'agrandissement : la cellule voisine, palissade et engins, derrière le mur est. */

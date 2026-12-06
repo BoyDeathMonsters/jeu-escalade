@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import balance from '../data/balance.json';
+import { FLOORS } from '../sim/levels';
 import { type ZoneSpec, type ZoneType, zoneDef } from '../sim/building';
 import { SEAT_HEIGHT, type Item, type ZoneLayout } from '../sim/furniture';
 import { ANNEXES } from '../sim/annexes';
@@ -30,6 +32,7 @@ export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: n
     lineMat(color),
   );
   root.add(outline);
+  if (zone.type === 'escalier') root.add(buildStairs(zone, opts.ghost));
   if (opts.ghost) {
     // Aperçu (12.11) : les meubles en transparence, comme ils seront posés
     for (const it of opts.layout?.items ?? []) {
@@ -63,6 +66,37 @@ export function buildZoneMesh(zone: ZoneSpec, opts: { ghost?: GhostState; id?: n
     root.add(o);
   }
   return root;
+}
+
+/** Escalier (11.3) : une volée de marches qui monte jusqu'à l'étage, avec une rampe. */
+function buildStairs(zone: ZoneSpec, ghost?: GhostState): THREE.Group {
+  const g = new THREE.Group();
+  const H = balance.building.ceilingM + FLOORS.slabM;
+  const alongZ = zone.d >= zone.w;
+  const len = alongZ ? zone.d : zone.w;
+  const wid = (alongZ ? zone.w : zone.d) - 0.1;
+  const n = Math.max(8, Math.round(len / 0.28));
+  const step = len / n;
+  const m = ghost ? ghostMat(ghost === 'ok' ? '#3fae5a' : '#d6453d', 0.5) : mat('#b8b2a6');
+  const rail = ghost ? m : mat('#2a2d35');
+  for (let i = 0; i < n; i++) {
+    const h = ((i + 1) * H) / n;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(alongZ ? wid : step, h, alongZ ? step : wid), m);
+    const t = (i + 0.5) * step;
+    b.position.set(alongZ ? zone.w / 2 : t, h / 2, alongZ ? t : zone.d / 2);
+    b.castShadow = b.receiveShadow = !ghost;
+    g.add(b);
+  }
+  // Rampe des deux côtés, en pente
+  for (const side of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 0.05 : Math.hypot(len, H), 0.05, alongZ ? Math.hypot(len, H) : 0.05), rail);
+    const off = side * (wid / 2);
+    r.position.set(alongZ ? zone.w / 2 + off : len / 2, H / 2 + 0.95, alongZ ? len / 2 : zone.d / 2 + off);
+    if (alongZ) r.rotation.x = -Math.atan2(H, len);
+    else r.rotation.z = Math.atan2(H, len);
+    g.add(r);
+  }
+  return g;
 }
 
 function box(w: number, h: number, d: number, color: string, x: number, y: number, z: number, parent?: THREE.Object3D): THREE.Mesh {

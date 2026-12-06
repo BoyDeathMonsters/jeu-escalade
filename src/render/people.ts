@@ -10,6 +10,7 @@ import { isOpen } from '../sim/time';
 import { boardDef, boardGrid, boardMatsRect, boardProblem, boardWall } from '../sim/board';
 import { insertLocal } from '../sim/holds';
 import { pointAlong } from '../sim/nav';
+import { floorHeight, LEVEL_STRIDE, levelOfZ } from '../sim/levels';
 import type { GameState } from '../sim/state';
 import { textSprite } from './materials';
 
@@ -37,6 +38,8 @@ interface Person {
   glow?: THREE.Sprite;
   /** Position lissée affichée (pour écarter les bonshommes qui se chevauchent). */
   shown: THREE.Vector2 | null;
+  /** Dans un escalier : étages montés (fraction ; négatif en descendant). */
+  lift?: number;
 }
 
 const bubbleTextures = new Map<Mood, THREE.CanvasTexture>();
@@ -508,7 +511,31 @@ export class PeopleLayer {
     return this.mats.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
   }
 
-  sync(state: GameState, nowMs: number, t: number): void {
+  /** Étages (11.4) : un groupe par niveau, décalé en hauteur ; on voit le niveau regardé et ceux du dessous. */
+  private readonly levels = new Map<number, THREE.Group>();
+
+  private placeLevels(state: GameState, viewLevel: number): void {
+    const H = floorHeight(state.building);
+    const all = [...this.people.values(), ...this.staff.values()];
+    for (const p of all) {
+      const L = levelOfZ(p.root.position.z);
+      let g = this.levels.get(L);
+      if (!g) {
+        g = new THREE.Group();
+        g.position.set(0, L * H, -L * LEVEL_STRIDE);
+        this.levels.set(L, g);
+        this.group.add(g);
+      }
+      if (p.root.parent !== g) g.add(p.root);
+      if (p.lift) p.root.position.y += p.lift * H;
+    }
+    for (const [L, g] of this.levels) {
+      g.position.y = L * H;
+      g.visible = L <= viewLevel;
+    }
+  }
+
+  sync(state: GameState, nowMs: number, t: number, viewLevel = 0): void {
     const alive = new Set<number>();
     const ground: { p: Person; x: number; z: number }[] = [];
     const seated: { x: number; z: number }[] = [];
@@ -542,7 +569,7 @@ export class PeopleLayer {
     }
     for (const [id, p] of this.people)
       if (!alive.has(id)) {
-        this.group.remove(p.root);
+        p.root.removeFromParent();
         if (p.label) {
           p.label.material.map?.dispose();
           p.label.material.dispose();
@@ -557,6 +584,7 @@ export class PeopleLayer {
     }
     for (const st of this.syncStaff(state, t)) seated.push(st);
     this.separate(ground, seated);
+    this.placeLevels(state, viewLevel);
   }
 
   private resetPose(p: Person): void {
@@ -648,7 +676,7 @@ export class PeopleLayer {
   private syncStaff(state: GameState, t: number): { x: number; z: number }[] {
     const s = state;
     if (s.gym.name !== this.staffName) {
-      for (const p of this.staff.values()) this.group.remove(p.root);
+      for (const p of this.staff.values()) p.root.removeFromParent();
       this.staff.clear();
       this.staffName = s.gym.name;
     }
@@ -730,7 +758,7 @@ export class PeopleLayer {
     const positions: { x: number; z: number }[] = [];
     for (const [key, p] of this.staff)
       if (!want.has(key)) {
-        this.group.remove(p.root);
+        p.root.removeFromParent();
         this.staff.delete(key);
       }
     for (const [key, apply] of want) {
@@ -760,10 +788,12 @@ export class PeopleLayer {
       }
     }
     reset();
+    p.lift = 0;
     if ((c.state === 'walking' || c.state === 'arriving' || c.state === 'leaving') && c.path.length && now < c.untilMs + 1000) {
       const dist = ((now - c.moveStartMs) / 1000) * BEHAVIOUR.walkSpeed;
-      const { p: pos, heading } = pointAlong([c.x, c.z], c.path, dist);
+      const { p: pos, heading, lift } = pointAlong([c.x, c.z], c.path, dist);
       p.root.position.set(pos[0], 0, pos[1]);
+      p.lift = lift ?? 0;
       p.root.rotation.y = heading;
       if (now < c.untilMs) {
         const sw = Math.sin(t * 8 + c.id) * 0.5;

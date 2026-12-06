@@ -18,5 +18,6 @@ export function zoneEffect(type: string): string {
   if (annex) return annexEffects(annex).join(' · ');
   if (type === 'accueil') return L('obligatoire pour ouvrir · les clients paient ici', 'required to open · customers pay here');
   if (type === 'vestiaire' || type === 'repos') return L('humeur + (confort) · avis meilleurs', 'mood + (comfort) · better reviews');
+  if (type === 'escalier') return L('relie ce niveau à l’étage du dessus', 'links this level to the floor above');
   return '';
 }

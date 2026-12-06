@@ -84,6 +84,8 @@ export interface UiState {
   /** Déplacer / redimensionner (12.13) : l'objet en cours, et l'orientation choisie pour un pan. */
   moving: Pick | null;
   moveRot: Rot;
+  /** Étages (11.4) : niveau regardé et construit. */
+  viewLevel: number;
 }
 
 export const WALL_PRESETS = presets as { id: string; label: string; segments: Segment[] }[];
@@ -117,6 +119,7 @@ export class ToolController {
     message: null,
     moving: null,
     moveRot: 0,
+    viewLevel: 0,
   });
   private pointer: { x: number; y: number } | null = null;
   private dragStart: { x: number; z: number } | null = null;
@@ -232,6 +235,14 @@ export class ToolController {
 
   setShop(open: boolean): void {
     this.ui.set({ shopOpen: open, message: null });
+  }
+
+  /** Regarder et construire à un autre niveau (11.4). */
+  setViewLevel(level: number): void {
+    this.scene.setViewLevel(level);
+    this.ui.set({ viewLevel: this.scene.level, selection: null, hover: null });
+    this.scene.setSelection(null);
+    this.refresh();
   }
 
   /** Nouvelle partie (prestige, 12.18) : branché par main.tsx. */
@@ -437,6 +448,8 @@ export class ToolController {
     else if (k === 'm') this.setTool('wall');
     else if (k === 'x') this.setTool('demolish');
     else if (k === 'b') this.setTool('decor');
+    else if (k === 'pageup') this.setViewLevel(this.scene.level + 1);
+    else if (k === 'pagedown') this.setViewLevel(this.scene.level - 1);
     else if (k === 'delete') {
       const sel = this.ui.get().selection;
       if (sel) this.demolish(sel);
