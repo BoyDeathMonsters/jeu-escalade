@@ -81,17 +81,17 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
   return (
     <section>
       <div class="kpis">
-        <div><b>{team.length}</b><span>{tr("employés")}</span><em>{formatMoney(team.reduce((a, e) => a + employerMonthCost(e), 0))} {tr(" / mois (coût employeur)")}</em></div>
-        <div><b>{pct(accueilCoverage(s))}</b><span>{tr("de l'accueil couvert")}</span><em>{tr("le reste en intérim : ")}{formatMoney(interimDayCost(s))} {tr(" / jour d'ouverture")}</em></div>
-        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>{tr("ouvreurs")}</span><em>{tr("ils démontent et ouvrent les blocs (onglet Ouvertures)")}</em></div>
-        <div><b>{team.filter((e) => e.role === 'entretien').length}</b><span>{tr("à l'entretien")}</span><em>{tr("lavage chaque matin, moins d'usure des prises")}</em></div>
+        <div><b>{team.length}</b><span>{tr("employés")}</span><em>{formatMoney(team.reduce((a, e) => a + employerMonthCost(e), 0))}{L('/mois', '/month')}</em></div>
+        <div><b>{pct(accueilCoverage(s))}</b><span>{tr("de l'accueil couvert")}</span><em>{L('intérim', 'temps')} {formatMoney(interimDayCost(s))}{L('/j', '/d')}</em></div>
+        <div><b>{team.filter((e) => e.role === 'ouvreur').length}</b><span>{tr("ouvreurs")}</span></div>
+        <div><b>{team.filter((e) => e.role === 'entretien').length}</b><span>{tr("à l'entretien")}</span></div>
       </div>
       {team.length === 0 ? (
         <p class="muted">{tr("Personne pour l'instant : l'accueil tourne en intérim. Va voir les CV dans l'onglet Recrutement.")}</p>
       ) : (
         <table class="ledger staff">
           <thead>
-            <tr><th>{tr("Nom")}</th><td>{tr("Poste")}</td><td>{tr("Compétence")}</td><td>{tr("Salaire brut")}</td><td>{tr("Moral")}</td><td>{tr("Fatigue")}</td><td>{tr("Heures (sem.)")}</td><td>{tr("Démission")}</td><td /></tr>
+            <tr><th>{tr("Nom")}</th><td>{tr("Poste")}</td><td>{tr("Compétence")}</td><td>{tr("Salaire brut")}</td><td>{tr("Moral")}</td><td>{tr("Fatigue")}</td><td title={L(`Au-delà de ${STAFF.hoursWeek} h, heures sup payées +${Math.round(STAFF.overtimeRate * 100 - 100)} % : fatigue, moral en baisse, risque de démission`, `Over ${STAFF.hoursWeek} h, overtime paid +${Math.round(STAFF.overtimeRate * 100 - 100)} %: tiredness, lower morale, resignation risk`)}>{tr("Heures (sem.)")} ⓘ</td><td>{tr("Démission")}</td><td /></tr>
           </thead>
           <tbody>
             {team.map((e) => {
@@ -134,8 +134,6 @@ function Team({ game, tools }: { game: Game; tools: ToolController }) {
           </tbody>
         </table>
       )}
-      <p class="muted small">
-        {tr("Au-delà de ")}{STAFF.hoursWeek} {tr(" h par semaine, les heures sup sont payées à ")}{Math.round(STAFF.overtimeRate * 100)} {tr(" % et fatiguent : le moral baisse et le risque de démission monte. Un salaire sous le marché pèse aussi sur le moral.")}</p>
     </section>
   );
 }

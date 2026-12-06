@@ -525,3 +525,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 .advice-list li.moyen { border-left-color: #f2c230; }
 .advice-list .ico { font-size: 18px; }
 .advice-list .txt { flex: 1; line-height: 1.35; }
+
+.summary-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0; font-size: 13px; }
+.summary-line b { margin-left: auto; font-size: 15px; }
+.summary-line .bad, .summary-line b.bad { color: #b8382f; }

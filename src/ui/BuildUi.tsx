@@ -20,12 +20,12 @@ import { expectedVisitorsPerDay, openBlocs, REFERENCE_BLOCS } from '../sim/clien
 import { COLOR_INFO, gradeLabel } from '../sim/grades';
 import { stockTotal } from '../sim/holds';
 import { checkBloc, estimatedColorOf, gradeColorOf } from '../sim/setting';
-import { dayName } from '../sim/time';
 import { Shop } from './Shop';
 import { StatsModal, useModal } from './StatsUi';
 import { FinanceModal } from './FinanceUi';
 import { InboxModal, StaffModal } from './StaffUi';
 import { AdviceModal, urgentAdvice } from './AdviceUi';
+import { zoneEffect } from './effects';
 import { ANNEXES, ANNEX_IDS, isAnnex } from '../sim/annexes';
 import { availableExtensions } from '../sim/extension';
 import { ExtensionModal } from './ExtensionUi';
@@ -203,6 +203,7 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
   const tooHigh = metrics.height > CONSTRUCTION.maxBoulderHeightM + 1e-6;
   const setSeg = (i: number, patch: Partial<{ length: number; angle: number }>) =>
     tools.updateWall({ presetId: 'custom', segments: wall.segments.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const [custom, setCustom] = useState(false);
 
   return (
     <section class="panel">
@@ -223,6 +224,8 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
         </span>
       </label>
 
+      <button class="link" onClick={() => setCustom(!custom)}>{custom ? '▾' : '▸'} {L('Profil sur mesure', 'Custom profile')}</button>
+      {(custom || wall.presetId === 'custom') && (
       <div class="segments">
         <div class="muted small">{tr("Profil, de bas en haut")}</div>
         {wall.segments.map((s, i) => (
@@ -249,28 +252,18 @@ function WallPanel({ game, tools }: { game: Game; tools: ToolController }) {
             {tr("+ Ajouter un segment")}</button>
         )}
       </div>
+      )}
 
       <label class="row check">
         <input type="checkbox" checked={wall.mats} onChange={(e) => tools.updateWall({ mats: (e.target as HTMLInputElement).checked })} />
         {tr("Poser les tapis (")}{formatMoney(cost.mats)})
       </label>
+      <div class="summary-line" title={L(`Pan ${formatMoney(cost.wall)} · tapis ${formatMoney(cost.mats)} · dévers ${fmtM(metrics.vMax)}`, `Wall ${formatMoney(cost.wall)} · mats ${formatMoney(cost.mats)} · overhang ${fmtM(metrics.vMax)}`)}>
+        <span class={tooHigh ? 'bad' : ''}>{fmtM(metrics.height)} {L('de haut', 'high')}{tooHigh && ` (max ${fmtM(CONSTRUCTION.maxBoulderHeightM)})`}</span>
+        <span>{(Math.round(wallSurfaceM2(wall) * 10) / 10).toLocaleString('fr-FR')} m²</span>
+        <b class={total > game.state.gym.money ? 'bad' : ''}>{formatMoney(total)}</b>
+      </div>
       <button class="wide" onClick={() => tools.rotate()}>{tr("↻ Tourner (R)")}</button>
-
-      <dl class="stats">
-        <dt>{tr("Hauteur")}</dt>
-        <dd class={tooHigh ? 'bad' : ''}>{fmtM(metrics.height)} {tooHigh && `(max ${fmtM(CONSTRUCTION.maxBoulderHeightM)})`}</dd>
-        <dt>{tr("Dévers")}</dt>
-        <dd>{fmtM(metrics.vMax)}</dd>
-        <dt>{tr("Surface grimpable")}</dt>
-        <dd>{(Math.round(wallSurfaceM2(wall) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
-        <dt>{tr("Pan")}</dt>
-        <dd>{formatMoney(cost.wall)}</dd>
-        <dt>{tr("Tapis")}</dt>
-        <dd>{wall.mats ? formatMoney(cost.mats) : '—'}</dd>
-        <dt>{tr("Total")}</dt>
-        <dd class={total > game.state.gym.money ? 'bad' : 'total'}>{formatMoney(total)}</dd>
-      </dl>
-      <p class="muted small">{tr("Clic gauche : poser · R : tourner · Échap : annuler")}</p>
     </section>
   );
 }
@@ -285,16 +278,14 @@ function ZonePanel({ tools }: { tools: ToolController }) {
   };
   return (
     <section class="panel">
-      <h3>{zoneIcon(zoneType)} {def.label}</h3>
-      <p class="muted">{tr(hint[zoneType] ?? ANNEXES[zoneType]?.description ?? '')}</p>
-      {ANNEXES[zoneType] && <p class="muted small">{tr("Entretien : ")}{formatMoney(ANNEXES[zoneType]!.upkeepDayCents)} {tr(" / jour")}</p>}
-      <dl class="stats">
-        <dt>{tr("Prix")}</dt>
-        <dd>{formatMoney(def.costPerM2Cents)} / m²</dd>
-        <dt>{tr("Surface min.")}</dt>
-        <dd>{def.minAreaM2} m²</dd>
-      </dl>
-      <p class="muted small">{tr("Clique-glisse sur le sol pour tracer la zone.")}</p>
+      <h3 title={tr(hint[zoneType] ?? ANNEXES[zoneType]?.description ?? '')}>{zoneIcon(zoneType)} {tr(def.label)}</h3>
+      {zoneEffect(zoneType) && <div class="hover-effect">✨ {zoneEffect(zoneType)}</div>}
+      <div class="summary-line">
+        <span>{formatMoney(def.costPerM2Cents)} / m²</span>
+        <span>{def.minAreaM2} m² min.</span>
+        {ANNEXES[zoneType] && <span>{L('entretien', 'upkeep')} {formatMoney(ANNEXES[zoneType]!.upkeepDayCents)}{L('/j', '/d')}</span>}
+      </div>
+      <p class="muted small">{L('Clique-glisse sur le sol', 'Click and drag on the floor')}</p>
     </section>
   );
 }
@@ -312,20 +303,12 @@ function SelectionPanel({ game, tools }: { game: Game; tools: ToolController }) 
     const issues = wallIssues(state, w, computeNav(state));
     return (
       <section class="panel">
-        <h3>🧗 {w.name}</h3>
-        <p class="muted small">{describeProfile(w.segments)}</p>
-        <dl class="stats">
-          <dt>{tr("Largeur")}</dt>
-          <dd>{fmtM(w.width)}</dd>
-          <dt>{tr("Hauteur")}</dt>
-          <dd>{fmtM(m.height)}</dd>
-          <dt>{tr("Dévers")}</dt>
-          <dd>{fmtM(m.vMax)}</dd>
-          <dt>{tr("Surface")}</dt>
-          <dd>{(Math.round(wallSurfaceM2(w) * 10) / 10).toLocaleString('fr-FR')} m²</dd>
-          <dt>{tr("Construit")}</dt>
-          <dd>{tr(dayName(w.builtDay))} {tr(" (jour ")}{w.builtDay + 1})</dd>
-        </dl>
+        <h3 title={describeProfile(w.segments)}>🧗 {w.name}</h3>
+        <div class="summary-line">
+          <span>{fmtM(w.width)} × {fmtM(m.height)}</span>
+          <span>{(Math.round(wallSurfaceM2(w) * 10) / 10).toLocaleString('fr-FR')} m²</span>
+          {m.vMax > 0.05 && <span>{L('dévers', 'overhang')} {fmtM(m.vMax)}</span>}
+        </div>
         {issues.length === 0 ? (
           <div class="ok">{tr("✅ Conforme, ouvert au public")}</div>
         ) : (
